@@ -1,6 +1,7 @@
 -- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：wangchuanliang.t7recalllist_1030
+-- 名单补充：1030 批次剔除策略为空的用户（NULL、空字符串及纯空格）。
 -- 日历起点：2026-10-30；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：o.remit_date::date
@@ -30,7 +31,8 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
        DATE '2026-10-30' AS recall_dt
 FROM wangchuanliang.t7recalllist_1030
 WHERE churn_user_id IS NOT NULL
-  AND churn_user_id <> 5101518;
+  AND churn_user_id <> 5101518
+  AND NULLIF(BTRIM(strat), '') IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
 -- 2) KPI（提单率、本周提单/新增提单、放款、到期盈利与逾期）

@@ -16,7 +16,7 @@ import html as html_lib
 import json
 import os
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -75,6 +75,7 @@ BATCHES = [
         "table": "wangchuanliang.t7recalllist_1030",
         "recall_date": "2026-10-30",
         "filter_recall_date": False,
+        "exclude_empty_strat": True,
     },
     {
         "slug": "1106",
@@ -119,6 +120,8 @@ def list_cte(batch) -> str:
             f"\n  AND recall_date = DATE '{batch['recall_date']}'"
             "\n  AND recall_date <> DATE '2026-08-19'"
         )
+    if batch.get("exclude_empty_strat"):
+        extra += "\n  AND NULLIF(BTRIM(strat), '') IS NOT NULL"
     return f"""
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
@@ -128,6 +131,14 @@ FROM {batch['table']}
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518{extra}
 """
+
+
+def cohort_note(batch) -> str:
+    if batch.get("exclude_empty_strat"):
+        return "1030 批次剔除策略为空的用户（NULL、空字符串及纯空格）。"
+    if batch.get("cumulative"):
+        return "1030 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。"
+    return ""
 
 
 def md_label(recall_date: str) -> str:
@@ -376,6 +387,7 @@ def fetch(batch):
     overdue = n_due_od / n_due if n_due else None
 
     kpi_out = {
+        "generated_at_beijing": datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S"),
         "n_user": n_user,
         "n_apply": n_apply,
         "apply_rate": round(100.0 * n_apply / n_user, 2) if n_user else 0,
@@ -549,6 +561,7 @@ def build_sql(batch, remit_day: str) -> str:
     return f"""-- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：{LIST_TABLE}
+-- 名单补充：{cohort_note(batch) or "该批次名单筛选口径不变"}
 -- 日历起点：{RECALL_DATE}；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：{remit_day}
@@ -765,7 +778,7 @@ def write_html(data, batch):
     due_note = (f"到期 {k['n_due']:,} 单" if k['n_due'] else "尚无到期订单") if batch['slug'] in ('1010','1016') else "到期订单"
     list_note = ""
     period_label = "首次召回后" if batch.get("cumulative") else md + "至今"
-    scope_note = ""
+    scope_note = f'<p class="meta">{cohort_note(batch)}</p>' if cohort_note(batch) else ""
     HTML_PATH = HERE / f"t7-{batch['slug']}.html"
     json_name = f"t7_{batch['slug']}_dashboard_data.json"
 
@@ -1027,9 +1040,9 @@ new Chart(document.getElementById('c10'), {type:'bar', data:{labels:D.churn.map(
         + (
             "仅 <code>recall_date = 2026-08-18</code>，不含同表 2026-08-19 批次。"
             if batch.get("filter_recall_date")
-            else "该表无可用召回日日期字段，以整表为该批次名单。"
+            else ("合并各批次合格名单后，每位用户取首次入选日期。" if batch.get("cumulative") else "以整表为该批次名单。")
         )
-        + "</li>\n"
+        + cohort_note(batch) + "</li>\n"
         f"<li>提单：<code>apply_date</code> 在 <code>{RECALL_DATE}</code> 至 <code>CURRENT_DATE-1</code>。总提单人数=召回后任意提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=召回后首次提单日期落在本周（周一 <code>DATE_TRUNC('week', CURRENT_DATE-1)</code> 至 <code>CURRENT_DATE-1</code>）。</li>\n"
         "<li>放款：<code>is_remit = 1</code> 且 <code>remit_amt &gt; 0</code>，放款日不超过 <code>CURRENT_DATE-1</code>；本周新增放款按放款日（本页为 <code>"
         + html_lib.escape(str(k["remit_day"]))
@@ -1091,7 +1104,7 @@ def panel_body(data, batch, pfx):
     due_note = (f"到期 {k['n_due']:,} 单" if k['n_due'] else "尚无到期订单") if batch['slug'] in ('1010','1016') else "到期订单"
     list_note = ""
     period_label = "首次召回后" if batch.get("cumulative") else md + "至今"
-    scope_note = ""
+    scope_note = f'<p class="meta">{cohort_note(batch)}</p>' if cohort_note(batch) else ""
     return f"""
 <div class="top">
   <div class="kicker">DASHBOARD · T7+ RECALL · {'累计召回' if batch.get('cumulative') else rd}</div>
@@ -1214,6 +1227,7 @@ new Chart(document.getElementById('__P__c10'), {type:'bar', data:{labels:D.churn
 def write_hub(items):
     items = sorted(items, key=lambda item: (0 if item[0].get("cumulative") else 1, item[0]["recall_date"]))
     payload = {batch["slug"]: data for batch, data in items}
+    generated_at = max((data["kpi"].get("generated_at_beijing", "") for _, data in items), default="")
     btns = []
     panels = []
     draws = []
@@ -1275,7 +1289,8 @@ h1{{font-size:24px;margin:8px 0 6px}}
 <div class="page-top">
   <div class="kicker">T7+ RECALL · MULTI-BATCH</div>
   <h1>流失 7 天以上召回 · 看板</h1>
-  <p class="meta">统计至库内 CURRENT_DATE-1 · 到期 due_date &lt; CURRENT_DATE · 本机每天下午 17:30 自动刷新</p>
+  <p class="meta">统计至业务昨日（CURRENT_DATE-1） · 到期 due_date &lt; CURRENT_DATE · 每天北京时间 17:30 自动更新</p>
+  <p class="meta">本次生成（北京）：{generated_at} · 业务时区：America/Belize（UTC−6）</p>
   <div class="tabs">{"".join(btns)}</div>
 </div>
 {"".join(panels)}
