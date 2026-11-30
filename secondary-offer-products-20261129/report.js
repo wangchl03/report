@@ -24,7 +24,32 @@ function trend(rows){
  const months=[...new Set(rows.map(x=>x.month))].sort(),w=940,h=280,left=70,top=25,ph=185,pw=780;
  let out='';for(let i=0;i<=4;i++){let y=top+ph-i*ph/4;out+=`<line x1="${left}" y1="${y}" x2="${left+pw}" y2="${y}" stroke="#24364a"/><text x="${left-12}" y="${y+4}" text-anchor="end" fill="#8aa1b8" font-size="11">${i*25}%</text>`;}
  months.forEach((m,i)=>{let x=left+(months.length>1?i*pw/(months.length-1):pw/2);out+=`<text x="${x}" y="${top+ph+27}" text-anchor="middle" fill="#9cb2c6" font-size="12">${esc(m)}</text>`;});
- for(const [group,c] of [['单产品',colors.long],['多产品',colors.short]]){let points=[];months.forEach((m,i)=>{const z=metric(rows.filter(x=>x.month===m&&x.group===group));if(!z.n)return;const x=left+(months.length>1?i*pw/(months.length-1):pw/2),y=top+ph*(1-z.k/z.n);points.push(`${x},${y}`);out+=`<circle cx="${x}" cy="${y}" r="5" fill="${c}"><title>${m} ${group} ${fmt(z.k)}/${fmt(z.n)}，${pct(z.k/z.n)}</title></circle><text x="${x}" y="${y-11}" text-anchor="middle" fill="${c}" font-size="12">${pct(z.k/z.n)}</text>`;});out+=`<polyline points="${points.join(' ')}" fill="none" stroke="${c}" stroke-width="2" opacity=".7"/>`;}
+ const monthLabels=new Map(months.map(m=>[m,[]]));
+ for(const [group,c] of [['单产品',colors.long],['多产品',colors.short]]){
+  const points=[];
+  months.forEach((m,i)=>{
+   const z=metric(rows.filter(x=>x.month===m&&x.group===group));if(!z.n)return;
+   const x=left+(months.length>1?i*pw/(months.length-1):pw/2),y=top+ph*(1-z.k/z.n),value=pct(z.k/z.n),tip=`${m} ${group} ${fmt(z.k)}/${fmt(z.n)}，${value}`;
+   points.push(`${x},${y}`);monthLabels.get(m).push({x,y,value,group,color:c,tip});
+   out+=`<circle cx="${x}" cy="${y}" r="5" fill="${c}"><title>${tip}</title></circle>`;
+  });
+  out+=`<polyline points="${points.join(' ')}" fill="none" stroke="${c}" stroke-width="2" opacity=".7"/>`;
+ }
+ for(const [month,labels] of monthLabels){
+  labels.sort((a,b)=>a.y-b.y);
+  if(labels.length===2&&labels[0].value===labels[1].value){
+   labels.splice(0,2,{...labels[0],group:'单产品、多产品',color:'#dce6ef',tip:labels.map(p=>p.tip).join('；')});
+  }
+  labels.forEach(p=>{p.labelY=p.y-11;});
+  if(labels.length===2&&labels[1].y-labels[0].y<24){
+   labels[1].labelY=labels[1].y+20;
+   if(labels[1].labelY>top+ph+9){
+    labels[1].labelY=labels[1].y-11;
+    labels[0].labelY=Math.min(labels[0].labelY,labels[1].labelY-18);
+   }
+  }
+  for(const p of labels)out+=`<text class="trend-label" data-month="${esc(month)}" data-value="${p.value}" x="${p.x}" y="${p.labelY}" text-anchor="middle" fill="${p.color}" font-size="12" stroke="#121d2b" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${p.value}<title>${esc(p.tip)}</title></text>`;
+ }
  return svg(w,h,out,'按获额月份的累计提单率');
 }
 function heatmap(rows){
