@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 T7+ 召回看板 · 后端
-默认跑十一个召回批次及累计召回。
+默认跑十二个召回批次及累计召回。
 
   export PGPASSWORD='...'
   python3 appendix_t7_0818_dashboard.py
@@ -82,16 +82,25 @@ BATCHES = [
         "table": "wangchuanliang.t7recalllist_1106",
         "recall_date": "2026-11-06",
         "filter_recall_date": False,
+        "exclude_empty_strat": True,
     },
     {
         "slug": "1116",
         "table": "wangchuanliang.t7recalllist_1116",
         "recall_date": "2026-11-16",
         "filter_recall_date": False,
+        "exclude_empty_strat": True,
+    },
+    {
+        "slug": "1123",
+        "table": "wangchuanliang.t7recalllist_1123",
+        "recall_date": "2026-11-23",
+        "filter_recall_date": False,
+        "exclude_empty_strat": True,
     },
     {
         "slug": "cumulative",
-        "table": "十一批召回名单合并（跨批次按用户去重）",
+        "table": "十二批召回名单合并（跨批次按用户去重）",
         "recall_date": "2026-08-18",
         "filter_recall_date": False,
         "cumulative": True,
@@ -135,9 +144,9 @@ WHERE churn_user_id IS NOT NULL
 
 def cohort_note(batch) -> str:
     if batch.get("exclude_empty_strat"):
-        return "1030 批次剔除策略为空的用户（NULL、空字符串及纯空格）。"
+        return f"{batch['slug']} 批次剔除策略为空的用户（NULL、空字符串及纯空格）。"
     if batch.get("cumulative"):
-        return "1030 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。"
+        return "1030、1106、1116、1123 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。"
     return ""
 
 
@@ -1085,6 +1094,7 @@ TAB_LABEL = {
     "1030": "10月30日批次",
     "1106": "11月6日批次",
     "1116": "11月16日批次",
+    "1123": "11月23日批次",
     "cumulative": "累计召回",
 }
 
@@ -1261,8 +1271,8 @@ def write_hub(items):
 .page-top{{text-align:center}}
 .kicker{{color:var(--cy);font-size:12px;letter-spacing:2px;font-weight:700}}
 h1{{font-size:24px;margin:8px 0 6px}}
-.tabs{{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,31.5px);gap:7.5px;width:100%;max-width:802.5px;margin:18px auto 8px}}
-.tabs button{{appearance:none;width:100%;height:31.5px;min-width:0;border:1px solid var(--line);background:#0c2944;color:var(--text);border-radius:999px;padding:0 9px;font-size:12px;line-height:18px;font-weight:700;cursor:pointer}}
+.tabs{{display:flex;flex-wrap:wrap;justify-content:center;gap:7.5px;width:100%;max-width:940px;margin:18px auto 8px}}
+.tabs button{{appearance:none;flex:0 0 127.5px;max-width:100%;height:31.5px;min-width:0;border:1px solid var(--line);background:#0c2944;color:var(--text);border-radius:999px;padding:0 9px;font-size:12px;line-height:18px;font-weight:700;cursor:pointer}}
 .tabs button:hover{{border-color:var(--cy)}}
 .tabs button.on{{background:var(--cy);color:#062033;border-color:var(--cy)}}
 .panel{{display:none}}
