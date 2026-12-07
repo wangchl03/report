@@ -42,20 +42,20 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
   <div class="kicker">DASHBOARD · T7+ RECALL · 2026-09-17</div>
   <h1>流失 7 天以上召回 · 看板</h1>
   <p class="meta">名单 1,493 人 · 统计至 2026-12-06 · 本周 2026-11-30 起（周一）</p>
-</div>
+<p class="meta">按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。</p></div>
 <section class="kpis">
-  <article class="card"><div class="label">提单率</div><div class="num a">53.99%</div><div class="sub">806 / 1,493 · 9/17至今去重用户</div></article>
-  <article class="card"><div class="label">总提单人数</div><div class="num g">806</div><div class="sub">9/17至今任意提单用户</div></article>
-  <article class="card"><div class="label">本周提单人数</div><div class="num">86</div><div class="sub">本周有过提单的去重用户</div></article>
-  <article class="card"><div class="label">本周新增提单人数</div><div class="num p">11</div><div class="sub">召回后首次提单落在本周</div></article>
-  <article class="card"><div class="label">放款单量</div><div class="num g">1,878</div><div class="sub">9/17至今已放款订单数</div></article>
-  <article class="card"><div class="label">本周新增放款单量</div><div class="num">91</div><div class="sub">本周新放款订单数</div></article>
-  <article class="card"><div class="label">订单盈利率</div><div class="num a">17.40%</div><div class="sub">到期订单</div></article>
-  <article class="card"><div class="label">订单逾期率</div><div class="num p">35.79%</div><div class="sub">到期订单</div></article>
+  <article class="card"><div class="label">提单率</div><div class="num a">53.99%</div><div class="sub">806 / 1,493 · 9/17批次去重用户</div></article>
+  <article class="card"><div class="label">总提单人数</div><div class="num g">806</div><div class="sub">9/17批次任意提单用户</div></article>
+  <article class="card"><div class="label">本周提单人数</div><div class="num">71</div><div class="sub">本周有过提单的去重用户</div></article>
+  <article class="card"><div class="label">本周新增提单人数</div><div class="num p">11</div><div class="sub">本批归属首次提单落在本周</div></article>
+  <article class="card"><div class="label">放款单量</div><div class="num g">1,771</div><div class="sub">9/17批次已放款订单数</div></article>
+  <article class="card"><div class="label">本周新增放款单量</div><div class="num">77</div><div class="sub">本周新放款订单数</div></article>
+  <article class="card"><div class="label">订单盈利率</div><div class="num a">17.35%</div><div class="sub">到期订单</div></article>
+  <article class="card"><div class="label">订单逾期率</div><div class="num p">36.12%</div><div class="sub">到期订单</div></article>
 </section>
 <div class="grid">
-  <div class="card chart"><h3>累计提单人数与提单率</h3><p>按召回后首次提单日累计，分母=1,493</p><div class="box"><canvas id="c1"></canvas></div></div>
-  <div class="card chart"><h3>每日新增首次提单</h3><p>每人只记召回后第一笔提单所在日</p><div class="box"><canvas id="c2"></canvas></div></div>
+  <div class="card chart"><h3>累计提单人数与提单率</h3><p>按本批归属首次提单日累计，分母=1,493</p><div class="box"><canvas id="c1"></canvas></div></div>
+  <div class="card chart"><h3>每日新增首次提单</h3><p>每人只记本批归属第一笔提单所在日</p><div class="box"><canvas id="c2"></canvas></div></div>
 </div>
 <div class="grid" style="margin-top:14px">
   <div class="card chart"><h3>每日提单用户</h3><p>当日有过提单的去重用户</p><div class="box"><canvas id="c3"></canvas></div></div>
@@ -77,9 +77,9 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
 <h2>口径说明</h2>
 <ul>
 <li>名单：<code>wangchuanliang.t7recalllist_0917</code>，批次日 <code>2026-09-17</code>，按 <code>churn_user_id</code> 去重。以整表为该批次名单。</li>
-<li>提单：<code>apply_date</code> 在 <code>2026-09-17</code> 至 <code>CURRENT_DATE-1</code>。总提单人数=召回后任意提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=召回后首次提单日期落在本周（周一 <code>DATE_TRUNC('week', CURRENT_DATE-1)</code> 至 <code>CURRENT_DATE-1</code>）。</li>
+<li>提单：<code>apply_date</code> 自本批召回日起，早于该用户下一次有效召回日，且不超过 <code>CURRENT_DATE-1</code>。总提单人数=本批归属提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=本批归属首次提单日期落在本周（周一 <code>DATE_TRUNC('week', CURRENT_DATE-1)</code> 至 <code>CURRENT_DATE-1</code>）。</li>
 <li>放款：<code>is_remit = 1</code> 且 <code>remit_amt &gt; 0</code>，放款日不超过 <code>CURRENT_DATE-1</code>；本周新增放款按放款日（本页为 <code>o.remit_date::date</code>）落在本周的订单数。</li>
-<li>到期盈利 / 逾期：召回后提单且 <code>is_due = 1</code>、<code>is_remit = 1</code>、<code>remit_amt &gt; 0</code>，且 <code>due_date &lt; CURRENT_DATE</code>。盈利率 = <code>(repaid_amt − remit_amt) / remit_amt</code>；逾期率 = <code>loan_status_code = 8</code> 占到期放款单。</li>
+<li>到期盈利 / 逾期：提单归属本批且 <code>is_due = 1</code>、<code>is_remit = 1</code>、<code>remit_amt &gt; 0</code>，且 <code>due_date &lt; CURRENT_DATE</code>。盈利率 = <code>(repaid_amt − remit_amt) / remit_amt</code>；逾期率 = <code>loan_status_code = 8</code> 占到期放款单。</li>
 <li>转化结构：已提单 vs 名单中尚未提单。分层 / 流失天数：名单人数与对应提单率。</li>
 </ul>
 <h2>附录：</h2>
@@ -87,7 +87,7 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：wangchuanliang.t7recalllist_0917
 -- 名单补充：该批次名单筛选口径不变
--- 日历起点：2026-09-17；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
+-- 日历起点：2026-09-17；订单按提单前最近一次有效召回归属，窗口为 recall_dt &lt;= apply_date &lt; next_recall_dt；放款及到期跟随原提单归属
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：o.remit_date::date
 -- 本周：DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE - 1)::date（周一）
@@ -110,13 +110,128 @@ WHERE table_schema = &#x27;wangchuanliang&#x27;
 -- ---------------------------------------------------------------------------
 DROP TABLE IF EXISTS tmp_t7_u;
 CREATE TEMP TABLE tmp_t7_u AS
+WITH selected_batch AS (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, &#x27;NA&#x27;) AS strat,
        churn_days,
        DATE &#x27;2026-09-17&#x27; AS recall_dt
 FROM wangchuanliang.t7recalllist_0917
 WHERE churn_user_id IS NOT NULL
-  AND churn_user_id &lt;&gt; 5101518;
+  AND churn_user_id &lt;&gt; 5101518
+), later_recall_lists AS (
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-09-30&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_0930
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-10-10&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1010
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-10-16&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1016
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-10-23&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1023
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-10-30&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1030
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-11-06&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1106
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-11-16&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1116
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-11-23&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1123
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-11-30&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1130
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+UNION ALL
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-12-05&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1205
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+), next_recalls AS (
+    SELECT user_id, MIN(recall_dt) AS next_recall_dt
+    FROM later_recall_lists
+    GROUP BY user_id
+)
+SELECT s.*, n.next_recall_dt
+FROM selected_batch s
+LEFT JOIN next_recalls n ON n.user_id=s.user_id;
 
 -- ---------------------------------------------------------------------------
 -- 2) KPI（提单率、本周提单/新增提单、放款、到期盈利与逾期）
@@ -131,14 +246,14 @@ apply_u AS (
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of
     GROUP BY 1
 )
 SELECT
@@ -150,49 +265,49 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
+     WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt &gt;= p.week_start AND f.first_dt &lt;= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.remit_date::date &lt;= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+     WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) &gt; 0
        AND o.remit_date::date &gt;= p.week_start AND o.remit_date::date &lt;= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0 AND o.loan_status_code = 8
                AND o.due_date &lt; CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
@@ -202,13 +317,13 @@ SELECT
 -- 逾期率 = n_due_od / n_due
 
 -- ---------------------------------------------------------------------------
--- 3) 召回后首次提单日分布（累计人数、累计提单率）
+-- 3) 本批归属首次提单日分布（累计人数、累计提单率）
 -- ---------------------------------------------------------------------------
 WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -224,7 +339,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
 GROUP BY 1
 ORDER BY 1;
 
@@ -234,7 +349,7 @@ ORDER BY 1;
 SELECT o.remit_date::date::text AS d, COUNT(*) AS n
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt)
   AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND o.remit_date::date IS NOT NULL
   AND o.remit_date::date &lt;= (CURRENT_DATE - 1)
@@ -251,7 +366,7 @@ SELECT o.due_date::text AS d,
        SUM(o.remit_amt) AS remit
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt)
   AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND o.due_date IS NOT NULL
   AND o.due_date &lt; CURRENT_DATE
@@ -269,7 +384,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -293,7 +408,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1;
 </pre></details>
@@ -301,7 +416,7 @@ GROUP BY 1;
 # -*- coding: utf-8 -*-
 &quot;&quot;&quot;
 T7+ 召回看板 · 后端
-默认跑十二个召回批次及累计召回。
+默认跑十四个召回批次及累计召回。
 
   export PGPASSWORD=&#x27;...&#x27;
   python3 appendix_t7_0818_dashboard.py
@@ -398,8 +513,22 @@ BATCHES = [
         &quot;exclude_empty_strat&quot;: True,
     },
     {
+        &quot;slug&quot;: &quot;1130&quot;,
+        &quot;table&quot;: &quot;wangchuanliang.t7recalllist_1130&quot;,
+        &quot;recall_date&quot;: &quot;2026-11-30&quot;,
+        &quot;filter_recall_date&quot;: False,
+        &quot;exclude_empty_strat&quot;: True,
+    },
+    {
+        &quot;slug&quot;: &quot;1205&quot;,
+        &quot;table&quot;: &quot;wangchuanliang.t7recalllist_1205&quot;,
+        &quot;recall_date&quot;: &quot;2026-12-05&quot;,
+        &quot;filter_recall_date&quot;: False,
+        &quot;exclude_empty_strat&quot;: True,
+    },
+    {
         &quot;slug&quot;: &quot;cumulative&quot;,
-        &quot;table&quot;: &quot;十二批召回名单合并（跨批次按用户去重）&quot;,
+        &quot;table&quot;: &quot;十四批召回名单合并（跨批次按用户去重）&quot;,
         &quot;recall_date&quot;: &quot;2026-08-18&quot;,
         &quot;filter_recall_date&quot;: False,
         &quot;cumulative&quot;: True,
@@ -409,7 +538,7 @@ BATCHES = [
 
 def cumulative_list_parts():
     return [
-        &quot;SELECT d.*, &#x27;&quot; + b[&quot;slug&quot;] + &quot;&#x27;::text AS source_batch FROM (&quot; + list_cte(b) + &quot;) d&quot;
+        &quot;SELECT d.*, &#x27;&quot; + b[&quot;slug&quot;] + &quot;&#x27;::text AS source_batch FROM (&quot; + raw_list_cte(b) + &quot;) d&quot;
         for b in BATCHES if not b.get(&quot;cumulative&quot;)
     ]
 
@@ -422,6 +551,27 @@ def list_cte(batch) -&gt; str:
             FROM all_recall_lists WHERE recall_dt&lt;=CURRENT_DATE-1
         )
         SELECT user_id,strat,churn_days,recall_dt FROM ranked_users WHERE rn=1&quot;&quot;&quot;
+    selected = raw_list_cte(batch)
+    later = [b for b in BATCHES if not b.get(&quot;cumulative&quot;) and b[&quot;recall_date&quot;] &gt; batch[&quot;recall_date&quot;]]
+    if not later:
+        return &quot;SELECT s.*, NULL::date AS next_recall_dt FROM (&quot; + selected + &quot;) s&quot;
+    # A later valid recall ends this user&#x27;s current recall episode. Orders keep
+    # this attribution after funding/maturity, using their original apply_date.
+    future_lists = &quot;\nUNION ALL\n&quot;.join(raw_list_cte(b) for b in later)
+    return f&quot;&quot;&quot;WITH selected_batch AS ({selected}), later_recall_lists AS (
+{future_lists}
+), next_recalls AS (
+    SELECT user_id, MIN(recall_dt) AS next_recall_dt
+    FROM later_recall_lists
+    GROUP BY user_id
+)
+SELECT s.*, n.next_recall_dt
+FROM selected_batch s
+LEFT JOIN next_recalls n ON n.user_id=s.user_id&quot;&quot;&quot;
+
+
+def raw_list_cte(batch) -&gt; str:
+    &quot;&quot;&quot;Original eligible list; also preserves the cumulative population rules.&quot;&quot;&quot;
     extra = &quot;&quot;
     if batch.get(&quot;filter_recall_date&quot;):
         extra = (
@@ -441,11 +591,20 @@ WHERE churn_user_id IS NOT NULL
 &quot;&quot;&quot;
 
 
+def order_scope(batch) -&gt; str:
+    &quot;&quot;&quot;Assign an order by its application date; a boundary day belongs to the new recall.&quot;&quot;&quot;
+    clause = &quot;o.apply_date &gt;= u.recall_dt&quot;
+    if not batch.get(&quot;cumulative&quot;):
+        clause += &quot; AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt)&quot;
+    return clause
+
+
 def cohort_note(batch) -&gt; str:
     if batch.get(&quot;exclude_empty_strat&quot;):
         return f&quot;{batch[&#x27;slug&#x27;]} 批次剔除策略为空的用户（NULL、空字符串及纯空格）。&quot;
     if batch.get(&quot;cumulative&quot;):
-        return &quot;1030、1106、1116、1123 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。&quot;
+        filtered = &quot;、&quot;.join(b[&quot;slug&quot;] for b in BATCHES if b.get(&quot;exclude_empty_strat&quot;))
+        return f&quot;{filtered} 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。&quot;
     return &quot;&quot;
 
 
@@ -590,6 +749,7 @@ def one(cur, sql):
 
 def fetch(batch):
     U = list_cte(batch)
+    APPLY_SCOPE = order_scope(batch)
     RECALL_DATE = batch[&quot;recall_date&quot;]
     conn = connect()
     cur = conn.cursor()
@@ -618,14 +778,14 @@ def fetch(batch):
             FROM u
             INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
             CROSS JOIN params p
-            WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+            WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
         ),
         first_apply AS (
             SELECT o.user_id, MIN(o.apply_date) AS first_dt
             FROM u
             INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
             CROSS JOIN params p
-            WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+            WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
             GROUP BY 1
         )
         SELECT
@@ -635,49 +795,49 @@ def fetch(batch):
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
+             WHERE {APPLY_SCOPE} AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
             (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
              WHERE f.first_dt &gt;= p.week_start AND f.first_dt &lt;= p.as_of) AS n_first_week,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND {remit_day} &lt;= p.as_of) AS n_remit,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND {remit_day} &gt;= p.week_start AND {remit_day} &lt;= p.as_of) AS n_remit_week,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS n_due,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0 AND o.loan_status_code = 8
                AND o.due_date &lt; CURRENT_DATE) AS n_due_od,
             (SELECT SUM(COALESCE(o.repaid_amt, 0))
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_repaid,
             (SELECT SUM(o.remit_amt)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_remit,
             (SELECT week_start FROM params) AS week_start,
@@ -712,6 +872,10 @@ def fetch(batch):
         &quot;recall_date&quot;: RECALL_DATE,
         &quot;remit_day&quot;: remit_day,
     }
+    if not batch.get(&quot;cumulative&quot;):
+        # Retain additive monetary totals: combined profitability must be weighted
+        # by actual principal, never the average of rounded batch percentages.
+        kpi_out.update(due_repaid=due_repaid, due_remit=due_remit)
 
     print(&quot;daily series&quot;, flush=True)
     first_daily = rows(
@@ -722,7 +886,7 @@ def fetch(batch):
           SELECT o.user_id, MIN(o.apply_date) AS first_apply
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
           GROUP BY 1
         )
         SELECT first_apply::text AS d, COUNT(*) AS n
@@ -745,7 +909,7 @@ def fetch(batch):
                COUNT(DISTINCT o.user_id) AS n_user
         FROM u
         INNER JOIN order_loan_f_v2_copy o
-          ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+          ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
         GROUP BY 1 ORDER BY 1
         &quot;&quot;&quot;,
     )
@@ -760,7 +924,7 @@ def fetch(batch):
         SELECT {remit_day}::text AS d, COUNT(*) AS n
         FROM u
         INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-        WHERE o.apply_date &gt;= u.recall_dt
+        WHERE {APPLY_SCOPE}
           AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
           AND {remit_day} IS NOT NULL
           AND {remit_day} &lt;= (CURRENT_DATE - 1)
@@ -784,7 +948,7 @@ def fetch(batch):
                SUM(o.remit_amt) AS remit
         FROM u
         INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-        WHERE o.apply_date &gt;= u.recall_dt
+        WHERE {APPLY_SCOPE}
           AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
           AND o.due_date IS NOT NULL
           AND o.due_date &lt; CURRENT_DATE
@@ -803,7 +967,7 @@ def fetch(batch):
           SELECT DISTINCT o.user_id
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
         ) a ON a.user_id = u.user_id
         GROUP BY 1 ORDER BY n_user DESC
         &quot;&quot;&quot;,
@@ -833,7 +997,7 @@ def fetch(batch):
           SELECT DISTINCT o.user_id
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
         ) a ON a.user_id = u.user_id
         GROUP BY 1
         &quot;&quot;&quot;,
@@ -852,6 +1016,11 @@ def fetch(batch):
 
     conn.close()
     return {
+        **({&quot;attribution&quot;: {
+            &quot;mode&quot;: &quot;latest_valid_recall_before_apply&quot;,
+            &quot;user_count_unit&quot;: &quot;recall_occurrence&quot;,
+            &quot;interval&quot;: &quot;recall_dt &lt;= apply_date &lt; next_recall_dt&quot;,
+        }} if not batch.get(&quot;cumulative&quot;) else {}),
         &quot;kpi&quot;: kpi_out,
         &quot;first_daily&quot;: first_daily,
         &quot;apply_daily&quot;: apply_daily,
@@ -866,11 +1035,18 @@ def build_sql(batch, remit_day: str) -&gt; str:
     LIST_TABLE = batch[&quot;table&quot;]
     RECALL_DATE = batch[&quot;recall_date&quot;]
     u_body = list_cte(batch).strip()
+    APPLY_SCOPE = order_scope(batch)
+    scope_description = (
+        &quot;订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期&quot;
+        if batch.get(&quot;cumulative&quot;)
+        else &quot;订单按提单前最近一次有效召回归属，窗口为 recall_dt &lt;= apply_date &lt; next_recall_dt；放款及到期跟随原提单归属&quot;
+    )
+    first_scope = &quot;召回后首次&quot; if batch.get(&quot;cumulative&quot;) else &quot;本批归属首次&quot;
     return f&quot;&quot;&quot;-- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：{LIST_TABLE}
 -- 名单补充：{cohort_note(batch) or &quot;该批次名单筛选口径不变&quot;}
--- 日历起点：{RECALL_DATE}；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
+-- 日历起点：{RECALL_DATE}；{scope_description}
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：{remit_day}
 -- 本周：DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE - 1)::date（周一）
@@ -908,14 +1084,14 @@ apply_u AS (
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
     GROUP BY 1
 )
 SELECT
@@ -927,49 +1103,49 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
+     WHERE {APPLY_SCOPE} AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt &gt;= p.week_start AND f.first_dt &lt;= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND {remit_day} &lt;= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+     WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) &gt; 0
        AND {remit_day} &gt;= p.week_start AND {remit_day} &lt;= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0 AND o.loan_status_code = 8
                AND o.due_date &lt; CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
@@ -979,13 +1155,13 @@ SELECT
 -- 逾期率 = n_due_od / n_due
 
 -- ---------------------------------------------------------------------------
--- 3) 召回后首次提单日分布（累计人数、累计提单率）
+-- 3) {first_scope}提单日分布（累计人数、累计提单率）
 -- ---------------------------------------------------------------------------
 WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -1001,7 +1177,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
 GROUP BY 1
 ORDER BY 1;
 
@@ -1011,7 +1187,7 @@ ORDER BY 1;
 SELECT {remit_day}::text AS d, COUNT(*) AS n
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE {APPLY_SCOPE}
   AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND {remit_day} IS NOT NULL
   AND {remit_day} &lt;= (CURRENT_DATE - 1)
@@ -1028,7 +1204,7 @@ SELECT o.due_date::text AS d,
        SUM(o.remit_amt) AS remit
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE {APPLY_SCOPE}
   AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND o.due_date IS NOT NULL
   AND o.due_date &lt; CURRENT_DATE
@@ -1046,7 +1222,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -1070,7 +1246,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1;
 &quot;&quot;&quot;
@@ -1085,8 +1261,18 @@ def write_html(data, batch):
     md = md_label(RECALL_DATE)
     due_note = (f&quot;到期 {k[&#x27;n_due&#x27;]:,} 单&quot; if k[&#x27;n_due&#x27;] else &quot;尚无到期订单&quot;) if batch[&#x27;slug&#x27;] in (&#x27;1010&#x27;,&#x27;1016&#x27;) else &quot;到期订单&quot;
     list_note = &quot;&quot;
-    period_label = &quot;首次召回后&quot; if batch.get(&quot;cumulative&quot;) else md + &quot;至今&quot;
+    period_label = &quot;首次召回后&quot; if batch.get(&quot;cumulative&quot;) else md + &quot;批次&quot;
     scope_note = f&#x27;&lt;p class=&quot;meta&quot;&gt;{cohort_note(batch)}&lt;/p&gt;&#x27; if cohort_note(batch) else &quot;&quot;
+    if not batch.get(&quot;cumulative&quot;):
+        scope_note += &#x27;&lt;p class=&quot;meta&quot;&gt;按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。&lt;/p&gt;&#x27;
+    apply_window = (
+        f&#x27;&lt;code&gt;apply_date&lt;/code&gt; 在 &lt;code&gt;{RECALL_DATE}&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;。&#x27;
+        if batch.get(&quot;cumulative&quot;)
+        else &#x27;&lt;code&gt;apply_date&lt;/code&gt; 自本批召回日起，早于该用户下一次有效召回日，且不超过 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;。&#x27;
+    )
+    total_apply_note = &quot;召回后任意提单用户去重&quot; if batch.get(&quot;cumulative&quot;) else &quot;本批归属提单用户去重&quot;
+    first_apply_note = &quot;召回后首次提单&quot; if batch.get(&quot;cumulative&quot;) else &quot;本批归属首次提单&quot;
+    due_order_note = &quot;召回后提单&quot; if batch.get(&quot;cumulative&quot;) else &quot;提单归属本批&quot;
     HTML_PATH = HERE / f&quot;t7-{batch[&#x27;slug&#x27;]}.html&quot;
     json_name = f&quot;t7_{batch[&#x27;slug&#x27;]}_dashboard_data.json&quot;
 
@@ -1145,15 +1331,15 @@ details.code pre{{overflow:auto;max-height:520px;font-size:11px;line-height:1.45
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;{pct(k[&#x27;apply_rate&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{fmt(k[&#x27;n_apply&#x27;])} / {fmt(k[&#x27;n_user&#x27;])} · {period_label}去重用户&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人数&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;{fmt(k[&#x27;n_apply&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{period_label}任意提单用户&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人数&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;{fmt(k[&#x27;n_apply_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的去重用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;{fmt(k[&#x27;n_first_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;召回后首次提单落在本周&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;{fmt(k[&#x27;n_first_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{first_apply_note}落在本周&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;{fmt(k[&#x27;n_remit&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{period_label}已放款订单数&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;{fmt(k[&#x27;n_remit_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;{pct(k[&#x27;profit_pct&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{due_note}&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;{pct(k[&#x27;overdue_pct&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{due_note}&lt;/div&gt;&lt;/article&gt;
 &lt;/section&gt;
 &lt;div class=&quot;grid&quot;&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按召回后首次提单日累计，分母={fmt(k[&#x27;n_user&#x27;])}&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记召回后第一笔提单所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按{first_apply_note}日累计，分母={fmt(k[&#x27;n_user&#x27;])}&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记{first_apply_note.replace(&#x27;首次&#x27;, &#x27;第一笔&#x27;)}所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
   &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日提单用户&lt;/h3&gt;&lt;p&gt;当日有过提单的去重用户&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c3&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1351,11 +1537,11 @@ new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:
             else (&quot;合并各批次合格名单后，每位用户取首次入选日期。&quot; if batch.get(&quot;cumulative&quot;) else &quot;以整表为该批次名单。&quot;)
         )
         + cohort_note(batch) + &quot;&lt;/li&gt;\n&quot;
-        f&quot;&lt;li&gt;提单：&lt;code&gt;apply_date&lt;/code&gt; 在 &lt;code&gt;{RECALL_DATE}&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;。总提单人数=召回后任意提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=召回后首次提单日期落在本周（周一 &lt;code&gt;DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE-1)&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;）。&lt;/li&gt;\n&quot;
+        f&quot;&lt;li&gt;提单：{apply_window}总提单人数={total_apply_note}；本周提单=本周任意提单用户去重；本周新增提单={first_apply_note}日期落在本周（周一 &lt;code&gt;DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE-1)&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;）。&lt;/li&gt;\n&quot;
         &quot;&lt;li&gt;放款：&lt;code&gt;is_remit = 1&lt;/code&gt; 且 &lt;code&gt;remit_amt &amp;gt; 0&lt;/code&gt;，放款日不超过 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;；本周新增放款按放款日（本页为 &lt;code&gt;&quot;
         + html_lib.escape(str(k[&quot;remit_day&quot;]))
         + &quot;&lt;/code&gt;）落在本周的订单数。&lt;/li&gt;\n&quot;
-        &quot;&lt;li&gt;到期盈利 / 逾期：召回后提单且 &lt;code&gt;is_due = 1&lt;/code&gt;、&lt;code&gt;is_remit = 1&lt;/code&gt;、&lt;code&gt;remit_amt &amp;gt; 0&lt;/code&gt;，且 &lt;code&gt;due_date &amp;lt; CURRENT_DATE&lt;/code&gt;。盈利率 = &lt;code&gt;(repaid_amt − remit_amt) / remit_amt&lt;/code&gt;；逾期率 = &lt;code&gt;loan_status_code = 8&lt;/code&gt; 占到期放款单。&lt;/li&gt;\n&quot;
+        f&quot;&lt;li&gt;到期盈利 / 逾期：{due_order_note}且 &lt;code&gt;is_due = 1&lt;/code&gt;、&lt;code&gt;is_remit = 1&lt;/code&gt;、&lt;code&gt;remit_amt &amp;gt; 0&lt;/code&gt;，且 &lt;code&gt;due_date &amp;lt; CURRENT_DATE&lt;/code&gt;。盈利率 = &lt;code&gt;(repaid_amt − remit_amt) / remit_amt&lt;/code&gt;；逾期率 = &lt;code&gt;loan_status_code = 8&lt;/code&gt; 占到期放款单。&lt;/li&gt;\n&quot;
         &quot;&lt;li&gt;转化结构：已提单 vs 名单中尚未提单。分层 / 流失天数：名单人数与对应提单率。&lt;/li&gt;\n&quot;
         &quot;&lt;/ul&gt;\n&quot;
         &quot;&lt;h2&gt;附录：&lt;/h2&gt;\n&quot;
@@ -1394,6 +1580,8 @@ TAB_LABEL = {
     &quot;1106&quot;: &quot;11月6日批次&quot;,
     &quot;1116&quot;: &quot;11月16日批次&quot;,
     &quot;1123&quot;: &quot;11月23日批次&quot;,
+    &quot;1130&quot;: &quot;11月30日批次&quot;,
+    &quot;1205&quot;: &quot;12月5日批次&quot;,
     &quot;cumulative&quot;: &quot;累计召回&quot;,
 }
 
@@ -1533,29 +1721,218 @@ new Chart(document.getElementById(&#x27;__P__c10&#x27;), {type:&#x27;bar&#x27;, 
     return js.replace(&quot;__P__&quot;, pfx)
 
 
+def monthly_panel_body():
+    &quot;&quot;&quot;A single reusable panel; batch selections are aggregated in the browser.&quot;&quot;&quot;
+    return &quot;&quot;&quot;
+&lt;div class=&quot;top&quot;&gt;
+  &lt;div class=&quot;kicker&quot; id=&quot;selection-title&quot;&gt;月度召回&lt;/div&gt;
+  &lt;p class=&quot;meta&quot; id=&quot;selection-summary&quot;&gt;&lt;/p&gt;
+  &lt;p class=&quot;meta selected-batches&quot; id=&quot;selection-batches&quot;&gt;&lt;/p&gt;
+  &lt;p class=&quot;meta&quot;&gt;按召回月份分组，后续表现统计至业务昨日；订单按提单前最近一次有效召回归属，同一用户可跨批次重复计数。&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;empty-state&quot; id=&quot;selection-empty&quot; role=&quot;status&quot; hidden&gt;尚未选择批次，请点击上方批次胶囊，或选择“全选”。&lt;/div&gt;
+&lt;div id=&quot;selection-data&quot;&gt;
+&lt;section class=&quot;kpis&quot; aria-label=&quot;已选批次汇总指标&quot;&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot; data-metric=&quot;apply_rate&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot; id=&quot;selection-rate-note&quot;&gt;&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人次&lt;/div&gt;&lt;div class=&quot;num g&quot; data-metric=&quot;n_apply&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;每批次内去重，跨批次累计&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人次&lt;/div&gt;&lt;div class=&quot;num&quot; data-metric=&quot;n_apply_week&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的召回人次&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人次&lt;/div&gt;&lt;div class=&quot;num p&quot; data-metric=&quot;n_first_week&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;各批次首次提单落在本周&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot; data-metric=&quot;n_remit&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;归属于已选批次的放款订单&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot; data-metric=&quot;n_remit_week&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot; data-metric=&quot;profit_pct&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub selection-due-note&quot;&gt;&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot; data-metric=&quot;overdue_pct&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub selection-due-note&quot;&gt;&lt;/div&gt;&lt;/article&gt;
+&lt;/section&gt;
+&lt;div class=&quot;grid&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人次与提单率&lt;/h3&gt;&lt;p id=&quot;selection-first-note&quot;&gt;&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每批次各记首次提单，跨批次可重复&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日提单人次&lt;/h3&gt;&lt;p&gt;每批次内当日提单用户去重，跨批次累计&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c3&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日放款单量与累计&lt;/h3&gt;&lt;p&gt;按提单归属批次统计放款订单&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c4&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;按到期日的盈利率&lt;/h3&gt;&lt;p&gt;当天到期单 vs 累计到期单，按放款本金加权&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c5&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;按到期日的逾期率&lt;/h3&gt;&lt;p&gt;当天到期单 vs 累计到期单，逾期单量／到期单量&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c6&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;转化结构&lt;/h3&gt;&lt;p&gt;已提单 vs 尚未提单的召回人次&lt;/p&gt;&lt;div class=&quot;box pie&quot;&gt;&lt;canvas id=&quot;selection_c7&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;本周 vs 累计&lt;/h3&gt;&lt;p&gt;已选批次的提单人次与放款单量&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c8&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;分层 strat 提单率&lt;/h3&gt;&lt;p&gt;召回人次柱 + 提单率折线&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c9&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;流失天数提单率&lt;/h3&gt;&lt;p&gt;7–15 / 16–30 / 31–60 / 61–90 / 91–180 / 180d+&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c10&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&quot;&quot;&quot;
+
+
+def monthly_selection_js():
+    return r&quot;&quot;&quot;
+function rounded(value) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+function calendar(start, end) {
+  const result = [];
+  const day = new Date(start + &#x27;T00:00:00Z&#x27;);
+  while (day.toISOString().slice(0,10) &lt;= end) {
+    result.push(day.toISOString().slice(0,10)); day.setUTCDate(day.getUTCDate()+1);
+  }
+  return result;
+}
+function aggregateBatches(slugs) {
+  const parts = slugs.map(slug =&gt; DATA[slug]);
+  if (!parts.length) return null;
+  const cutoffs = [...new Set(parts.map(d =&gt; d.kpi.as_of))];
+  if (cutoffs.length !== 1) throw new Error(&#x27;批次统计截止日不一致，请刷新后重试。&#x27;);
+  const start = slugs.map(slug =&gt; BATCH_META[slug].recall_date).sort()[0];
+  const days = calendar(start, cutoffs[0]);
+  const k = {as_of:cutoffs[0], recall_date:start, week_start:parts[0].kpi.week_start};
+  [&#x27;n_user&#x27;,&#x27;n_apply&#x27;,&#x27;n_apply_week&#x27;,&#x27;n_first_week&#x27;,&#x27;n_remit&#x27;,&#x27;n_remit_week&#x27;,&#x27;n_due&#x27;,&#x27;n_due_od&#x27;].forEach(key =&gt; {
+    k[key] = parts.reduce((total,d) =&gt; total + Number(d.kpi[key] || 0), 0);
+  });
+  // Never average batch percentages: combine the actual matured-order cash amounts.
+  k.due_remit = parts.reduce((total,d) =&gt; total + Number(d.kpi.due_remit ?? d.due_daily.reduce((sum,r)=&gt;sum+Number(r.remit||0),0)), 0);
+  k.due_repaid = parts.reduce((total,d) =&gt; total + Number(d.kpi.due_repaid ?? d.due_daily.reduce((sum,r)=&gt;sum+Number(r.repaid||0),0)), 0);
+  k.apply_rate = k.n_user ? rounded(100*k.n_apply/k.n_user) : 0;
+  k.profit_pct = k.due_remit ? rounded(100*(k.due_repaid-k.due_remit)/k.due_remit) : null;
+  k.overdue_pct = k.n_due ? rounded(100*k.n_due_od/k.n_due) : null;
+  function mergeDaily(key, fields) {
+    const merged = new Map(days.map(d =&gt; [d, Object.fromEntries([[&#x27;d&#x27;,d],...fields.map(f=&gt;[f,0])])]));
+    parts.forEach(data =&gt; (data[key] || []).forEach(row =&gt; {
+      const target = merged.get(row.d);
+      if (target) fields.forEach(field =&gt; { target[field] += Number(row[field] || 0); });
+    }));
+    return [...merged.values()];
+  }
+  const first = mergeDaily(&#x27;first_daily&#x27;,[&#x27;n&#x27;]); let firstCum=0;
+  first.forEach(row =&gt; { row.cum=firstCum+=row.n; row.rate=k.n_user ? rounded(100*firstCum/k.n_user) : 0; });
+  const remit = mergeDaily(&#x27;remit_daily&#x27;,[&#x27;n&#x27;]); let remitCum=0;
+  remit.forEach(row =&gt; { row.cum=remitCum+=row.n; });
+  const due = mergeDaily(&#x27;due_daily&#x27;,[&#x27;n_due&#x27;,&#x27;n_od&#x27;,&#x27;remit&#x27;,&#x27;repaid&#x27;]);
+  let principal=0, repaid=0, dueCount=0, overdueCount=0;
+  due.forEach(row =&gt; {
+    row.profit_pct=row.remit ? rounded(100*(row.repaid-row.remit)/row.remit) : null;
+    row.overdue_pct=row.n_due ? rounded(100*row.n_od/row.n_due) : null;
+    principal+=row.remit; repaid+=row.repaid; dueCount+=row.n_due; overdueCount+=row.n_od;
+    row.cum_profit_pct=principal ? rounded(100*(repaid-principal)/principal) : null;
+    row.cum_overdue_pct=dueCount ? rounded(100*overdueCount/dueCount) : null;
+  });
+  function mergeGroups(key, field) {
+    const groups = new Map();
+    parts.forEach(data =&gt; (data[key] || []).forEach(row =&gt; {
+      const target = groups.get(row[field]) || {[field]:row[field], n_user:0, n_apply:0};
+      target.n_user += Number(row.n_user||0); target.n_apply += Number(row.n_apply||0);
+      groups.set(row[field],target);
+    }));
+    const rows = [...groups.values()];
+    rows.forEach(row =&gt; { row.pct=row.n_user ? rounded(100*row.n_apply/row.n_user) : 0; });
+    return rows;
+  }
+  const churnOrder=[&#x27;7-15d&#x27;,&#x27;16-30d&#x27;,&#x27;31-60d&#x27;,&#x27;61-90d&#x27;,&#x27;91-180d&#x27;,&#x27;180d+&#x27;];
+  return {kpi:k,first_daily:first,apply_daily:mergeDaily(&#x27;apply_daily&#x27;,[&#x27;n_user&#x27;,&#x27;n_order&#x27;]),
+    remit_daily:remit,due_daily:due,
+    strat:mergeGroups(&#x27;strat&#x27;,&#x27;strat&#x27;).sort((a,b)=&gt;b.n_user-a.n_user || a.strat.localeCompare(b.strat)),
+    churn:mergeGroups(&#x27;churn&#x27;,&#x27;bin&#x27;).sort((a,b)=&gt;churnOrder.indexOf(a.bin)-churnOrder.indexOf(b.bin))};
+}
+const monthSelections = new Map(MONTHS.map(month =&gt; [month.key,new Set(month.slugs)]));
+let activeMonth = null, selectionVersion = 0, selectionData = null;
+const numberText = value =&gt; Number(value||0).toLocaleString(&#x27;en-US&#x27;);
+const percentText = value =&gt; value == null ? &#x27;—&#x27; : Number(value).toFixed(2)+&#x27;%&#x27;;
+function setView(view) {
+  document.querySelectorAll(&#x27;.panel&#x27;).forEach(panel =&gt; panel.classList.toggle(&#x27;on&#x27;,panel.id===&#x27;p-&#x27;+view));
+  document.querySelectorAll(&#x27;.period-tabs button&#x27;).forEach(button =&gt; {
+    const selected = view===&#x27;cumulative&#x27; ? button.dataset.mode===&#x27;cumulative&#x27; : button.dataset.month===activeMonth;
+    button.classList.toggle(&#x27;on&#x27;,selected); button.setAttribute(&#x27;aria-pressed&#x27;,String(selected));
+  });
+  document.getElementById(&#x27;batch-filter&#x27;).hidden = view===&#x27;cumulative&#x27;;
+}
+function destroySelectionCharts() {
+  document.querySelectorAll(&#x27;#p-selection canvas&#x27;).forEach(canvas =&gt; { const chart=Chart.getChart(canvas); if(chart) chart.destroy(); });
+  document.querySelectorAll(&#x27;#p-selection .chart-tip&#x27;).forEach(tip=&gt;tip.remove());
+}
+function renderSelection() {
+  const month=MONTHS.find(month=&gt;month.key===activeMonth), chosen=monthSelections.get(activeMonth);
+  const slugs=month.slugs.filter(slug=&gt;chosen.has(slug));
+  const version=++selectionVersion;
+  destroySelectionCharts();
+  document.querySelectorAll(&#x27;#batch-buttons button&#x27;).forEach(button=&gt;{
+    const selected=chosen.has(button.dataset.batch);
+    button.classList.toggle(&#x27;on&#x27;,selected);button.setAttribute(&#x27;aria-pressed&#x27;,String(selected));
+  });
+  document.getElementById(&#x27;selection-count&#x27;).textContent=&#x27;已选 &#x27;+slugs.length+&#x27; / &#x27;+month.slugs.length+&#x27; 个批次&#x27;;
+  document.getElementById(&#x27;selection-title&#x27;).textContent=month.label+&#x27;召回 · 已选 &#x27;+slugs.length+&#x27; 个批次&#x27;;
+  document.getElementById(&#x27;selection-batches&#x27;).textContent=slugs.length ? &#x27;批次：&#x27;+slugs.map(slug=&gt;BATCH_META[slug].label).join(&#x27;、&#x27;) : &#x27;&#x27;;
+  const empty=document.getElementById(&#x27;selection-empty&#x27;), content=document.getElementById(&#x27;selection-data&#x27;);
+  empty.hidden=slugs.length&gt;0;content.hidden=!slugs.length;
+  document.getElementById(&#x27;selection-summary&#x27;).textContent=&#x27;&#x27;;
+  if(!slugs.length) { selectionData=null;empty.textContent=&#x27;尚未选择批次，请点击上方批次胶囊，或选择“全选”。&#x27;;return; }
+  try { selectionData=aggregateBatches(slugs); }
+  catch(error) { content.hidden=true;empty.hidden=false;empty.textContent=error.message;return; }
+  const k=selectionData.kpi;
+  document.getElementById(&#x27;selection-summary&#x27;).textContent=&#x27;召回 &#x27;+numberText(k.n_user)+&#x27; 人次 · 统计至 &#x27;+k.as_of+&#x27; · 本周 &#x27;+k.week_start+&#x27; 起（周一）&#x27;;
+  document.querySelectorAll(&#x27;#p-selection [data-metric]&#x27;).forEach(element=&gt;{
+    const key=element.dataset.metric;element.textContent=key.endsWith(&#x27;_pct&#x27;) || key===&#x27;apply_rate&#x27; ? percentText(k[key]) : numberText(k[key]);
+  });
+  document.getElementById(&#x27;selection-rate-note&#x27;).textContent=numberText(k.n_apply)+&#x27; 提单人次 / &#x27;+numberText(k.n_user)+&#x27; 召回人次&#x27;;
+  document.getElementById(&#x27;selection-first-note&#x27;).textContent=&#x27;按各批次首次提单日累计，分母=&#x27;+numberText(k.n_user)+&#x27; 召回人次&#x27;;
+  document.querySelectorAll(&#x27;.selection-due-note&#x27;).forEach(element=&gt;{element.textContent=k.n_due ? &#x27;到期 &#x27;+numberText(k.n_due)+&#x27; 单&#x27; : &#x27;尚无到期订单&#x27;;});
+  requestAnimationFrame(()=&gt;requestAnimationFrame(()=&gt;{
+    if(version===selectionVersion &amp;&amp; document.getElementById(&#x27;p-selection&#x27;).classList.contains(&#x27;on&#x27;)) draw(&#x27;selection&#x27;);
+  }));
+}
+function showMonth(key) {
+  activeMonth=key;setView(&#x27;selection&#x27;);
+  const month=MONTHS.find(month=&gt;month.key===key), buttons=document.getElementById(&#x27;batch-buttons&#x27;);
+  document.getElementById(&#x27;batch-filter-title&#x27;).textContent=month.label+&#x27;召回批次&#x27;;
+  buttons.replaceChildren();
+  month.slugs.forEach(slug=&gt;{
+    const button=document.createElement(&#x27;button&#x27;);button.type=&#x27;button&#x27;;button.dataset.batch=slug;
+    button.textContent=BATCH_META[slug].label;button.setAttribute(&#x27;aria-controls&#x27;,&#x27;p-selection&#x27;);
+    button.addEventListener(&#x27;click&#x27;,()=&gt;{
+      const selected=monthSelections.get(activeMonth); selected.has(slug) ? selected.delete(slug) : selected.add(slug);renderSelection();
+    });buttons.appendChild(button);
+  });
+  renderSelection();
+}
+function showCumulative() {
+  ++selectionVersion;setView(&#x27;cumulative&#x27;);
+  requestAnimationFrame(()=&gt;requestAnimationFrame(()=&gt;{
+    if(!drawn.cumulative) {draw(&#x27;cumulative&#x27;);drawn.cumulative=true;}
+    document.querySelectorAll(&#x27;#p-cumulative canvas&#x27;).forEach(canvas=&gt;{const chart=Chart.getChart(canvas);if(chart) chart.resize();});
+  }));
+}
+document.querySelectorAll(&#x27;.period-tabs button&#x27;).forEach(button=&gt;{
+  button.addEventListener(&#x27;click&#x27;,()=&gt;button.dataset.mode===&#x27;cumulative&#x27; ? showCumulative() : showMonth(button.dataset.month));
+});
+document.getElementById(&#x27;select-all&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{
+  const month=MONTHS.find(month=&gt;month.key===activeMonth);monthSelections.set(activeMonth,new Set(month.slugs));renderSelection();
+});
+document.getElementById(&#x27;clear-selection&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{monthSelections.set(activeMonth,new Set());renderSelection();});
+showCumulative();
+&quot;&quot;&quot;
+
+
 def write_hub(items):
     items = sorted(items, key=lambda item: (0 if item[0].get(&quot;cumulative&quot;) else 1, item[0][&quot;recall_date&quot;]))
     payload = {batch[&quot;slug&quot;]: data for batch, data in items}
     generated_at = max((data[&quot;kpi&quot;].get(&quot;generated_at_beijing&quot;, &quot;&quot;) for _, data in items), default=&quot;&quot;)
-    btns = []
-    panels = []
-    draws = []
-    for i, (batch, data) in enumerate(items):
-        slug = batch[&quot;slug&quot;]
-        on = &quot; on&quot; if i == 0 else &quot;&quot;
-        cls = &quot;on&quot; if i == 0 else &quot;&quot;
-        btns.append(
-            f&#x27;&lt;button type=&quot;button&quot; data-tab=&quot;{slug}&quot; class=&quot;{cls}&quot;&gt;{TAB_LABEL[slug]}&lt;/button&gt;&#x27;
-        )
-        pfx = f&quot;b{slug}_&quot;
-        panels.append(
-            f&#x27;&lt;section class=&quot;panel{on}&quot; id=&quot;p-{slug}&quot;&gt;{panel_body(data, batch, pfx)}&lt;/section&gt;&#x27;
-        )
-        draws.append(
-            f&quot;if(slug==={json.dumps(slug)}){{\nconst D = DATA[{json.dumps(slug)}];\n&quot;
-            + charts_js_for(pfx)
-            + &quot;\n}&quot;
-        )
+    cumulative_batch, cumulative_data = next(item for item in items if item[0].get(&quot;cumulative&quot;))
+    batch_meta = {batch[&quot;slug&quot;]: {&quot;label&quot;: TAB_LABEL[batch[&quot;slug&quot;]], &quot;recall_date&quot;: batch[&quot;recall_date&quot;]}
+                  for batch, _ in items if not batch.get(&quot;cumulative&quot;)}
+    months = []
+    for batch, _ in items:
+        if batch.get(&quot;cumulative&quot;):
+            continue
+        key = batch[&quot;recall_date&quot;][:7]
+        if not months or months[-1][&quot;key&quot;] != key:
+            months.append({&quot;key&quot;: key, &quot;label&quot;: f&quot;{int(key[-2:])}月&quot;, &quot;slugs&quot;: []})
+        months[-1][&quot;slugs&quot;].append(batch[&quot;slug&quot;])
+    btns = [&#x27;&lt;button type=&quot;button&quot; data-mode=&quot;cumulative&quot; class=&quot;on&quot; aria-pressed=&quot;true&quot; aria-controls=&quot;p-cumulative&quot;&gt;累计召回&lt;/button&gt;&#x27;]
+    btns += [f&#x27;&lt;button type=&quot;button&quot; data-mode=&quot;month&quot; data-month=&quot;{month[&quot;key&quot;]}&quot; aria-pressed=&quot;false&quot; aria-controls=&quot;p-selection&quot;&gt;{month[&quot;label&quot;]}&lt;/button&gt;&#x27; for month in months]
+    panels = [f&#x27;&lt;section class=&quot;panel on&quot; id=&quot;p-cumulative&quot;&gt;{panel_body(cumulative_data, cumulative_batch, &quot;bcumulative_&quot;)}&lt;/section&gt;&#x27;,
+              f&#x27;&lt;section class=&quot;panel&quot; id=&quot;p-selection&quot;&gt;{monthly_panel_body()}&lt;/section&gt;&#x27;]
+    monthly_charts = charts_js_for(&quot;selection_&quot;).replace(&quot;人数&quot;, &quot;人次&quot;).replace(&quot;提单用户&quot;, &quot;提单人次&quot;).replace(&quot;名单人次&quot;, &quot;召回人次&quot;)
+    monthly_charts = monthly_charts.replace(&quot;(100*v/total).toFixed(2)&quot;, &quot;(total ? 100*v/total : 0).toFixed(2)&quot;)
+    draws = [&quot;if(slug===&#x27;cumulative&#x27;){\nconst D = DATA.cumulative;\n&quot; + charts_js_for(&quot;bcumulative_&quot;) + &quot;\n}&quot;,
+             &quot;if(slug===&#x27;selection&#x27;){\nconst D = selectionData;\n&quot; + monthly_charts + &quot;\n}&quot;]
     html = f&quot;&quot;&quot;&lt;!doctype html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;
 &lt;head&gt;
@@ -1574,6 +1951,18 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .tabs button{{appearance:none;flex:0 0 127.5px;max-width:100%;height:31.5px;min-width:0;border:1px solid var(--line);background:#0c2944;color:var(--text);border-radius:999px;padding:0 9px;font-size:12px;line-height:18px;font-weight:700;cursor:pointer}}
 .tabs button:hover{{border-color:var(--cy)}}
 .tabs button.on{{background:var(--cy);color:#062033;border-color:var(--cy)}}
+.tabs button:focus-visible,.filter-actions button:focus-visible{{outline:2px solid var(--am);outline-offset:3px}}
+[hidden]{{display:none!important}}
+.batch-filter{{max-width:940px;margin:12px auto 18px;border:1px solid var(--line);border-radius:16px;background:rgba(10,41,68,.55);padding:14px 16px}}
+.batch-filter-bar{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}}
+.batch-filter h2{{font-size:14px;margin:0}}.selection-count{{color:var(--muted);font-size:12px;margin-left:12px;font-weight:400}}
+.batch-tabs{{justify-content:flex-start;margin:12px 0 0;max-width:none}}
+.batch-tabs button{{flex:0 0 auto;min-width:116px;padding:0 15px}}
+.filter-actions{{display:flex;gap:8px}}
+.filter-actions button{{border:1px solid var(--line);border-radius:999px;color:var(--text);background:transparent;font-size:12px;padding:5px 13px;cursor:pointer}}
+.filter-actions button:hover{{border-color:var(--cy);color:var(--cy)}}
+.empty-state{{text-align:center;margin-top:18px;border:1px dashed var(--line);border-radius:14px;padding:40px 16px;color:var(--muted)}}
+.selected-batches{{overflow-wrap:anywhere}}
 .panel{{display:none}}
 .panel.on{{display:block}}
 .top{{text-align:center;border-bottom:1px solid var(--line);padding:8px 0 16px}}
@@ -1591,6 +1980,7 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .chart-tip{{position:absolute;z-index:20;pointer-events:none;opacity:0;background:#0c2944;border:1px solid #2a5c7e;color:#eff8ff;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.55;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35)}}
 .chart-tip .t{{color:var(--cy);font-weight:700;margin-bottom:2px}}
 @media(max-width:900px){{.kpis,.grid{{grid-template-columns:1fr}}}}
+@media(max-width:520px){{.wrap{{padding:20px 16px 48px}}.period-tabs button{{flex:1 1 26%;min-width:80px}}.batch-tabs button{{flex:1 1 40%;min-width:0}}.selection-count{{display:block;margin:5px 0 0}}}}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -1600,12 +1990,18 @@ h1{{font-size:24px;margin:8px 0 6px}}
   &lt;h1&gt;流失 7 天以上召回 · 看板&lt;/h1&gt;
   &lt;p class=&quot;meta&quot;&gt;统计至业务昨日（CURRENT_DATE-1） · 到期 due_date &amp;lt; CURRENT_DATE · 每天北京时间 17:30 自动更新&lt;/p&gt;
   &lt;p class=&quot;meta&quot;&gt;本次生成（北京）：{generated_at} · 业务时区：America/Belize（UTC−6）&lt;/p&gt;
-  &lt;div class=&quot;tabs&quot;&gt;{&quot;&quot;.join(btns)}&lt;/div&gt;
+  &lt;nav class=&quot;tabs period-tabs&quot; aria-label=&quot;召回月份&quot;&gt;{&quot;&quot;.join(btns)}&lt;/nav&gt;
 &lt;/div&gt;
+&lt;section class=&quot;batch-filter&quot; id=&quot;batch-filter&quot; aria-label=&quot;月度召回批次筛选&quot; hidden&gt;
+  &lt;div class=&quot;batch-filter-bar&quot;&gt;&lt;h2&gt;&lt;span id=&quot;batch-filter-title&quot;&gt;&lt;/span&gt;&lt;span class=&quot;selection-count&quot; id=&quot;selection-count&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;&lt;/h2&gt;&lt;div class=&quot;filter-actions&quot;&gt;&lt;button type=&quot;button&quot; id=&quot;select-all&quot;&gt;全选&lt;/button&gt;&lt;button type=&quot;button&quot; id=&quot;clear-selection&quot;&gt;清空&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;tabs batch-tabs&quot; id=&quot;batch-buttons&quot; role=&quot;group&quot; aria-label=&quot;选择召回批次&quot;&gt;&lt;/div&gt;
+&lt;/section&gt;
 {&quot;&quot;.join(panels)}
 &lt;/main&gt;
 &lt;script&gt;
 const DATA = {json.dumps(payload, ensure_ascii=False)};
+const BATCH_META = {json.dumps(batch_meta, ensure_ascii=False)};
+const MONTHS = {json.dumps(months, ensure_ascii=False)};
 const col = {{cy:&#x27;#43c7e7&#x27;, gr:&#x27;#64dcae&#x27;, am:&#x27;#ffc26b&#x27;, pk:&#x27;#f68ab0&#x27;}};
 Chart.defaults.font.family=&#x27;-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,sans-serif&#x27;;
 Chart.defaults.color=&#x27;#aac5da&#x27;;
@@ -1690,22 +2086,7 @@ const drawn = {{}};
 function draw(slug) {{
 {chr(10).join(draws)}
 }}
-function show(slug) {{
-  document.querySelectorAll(&#x27;.tabs button&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;, b.dataset.tab===slug));
-  document.querySelectorAll(&#x27;.panel&#x27;).forEach(p=&gt;p.classList.toggle(&#x27;on&#x27;, p.id===&#x27;p-&#x27;+slug));
-  const run = () =&gt; {{
-    if (!drawn[slug]) {{ draw(slug); drawn[slug]=true; }}
-    document.querySelectorAll(&#x27;#p-&#x27;+slug+&#x27; canvas&#x27;).forEach(cv =&gt; {{
-      const ch = Chart.getChart(cv);
-      if (ch) ch.resize();
-    }});
-  }};
-  requestAnimationFrame(() =&gt; requestAnimationFrame(run));
-}}
-document.querySelectorAll(&#x27;.tabs button&#x27;).forEach(btn =&gt; {{
-  btn.addEventListener(&#x27;click&#x27;, () =&gt; show(btn.dataset.tab));
-}});
-show({json.dumps(items[0][0][&quot;slug&quot;])});
+{monthly_selection_js()}
 &lt;/script&gt;
 &lt;/body&gt;&lt;/html&gt;
 &quot;&quot;&quot;
@@ -1786,20 +2167,20 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
   &lt;div class=&quot;kicker&quot;&gt;DASHBOARD · T7+ RECALL · 2026-09-17&lt;/div&gt;
   &lt;h1&gt;流失 7 天以上召回 · 看板&lt;/h1&gt;
   &lt;p class=&quot;meta&quot;&gt;名单 1,493 人 · 统计至 2026-12-06 · 本周 2026-11-30 起（周一）&lt;/p&gt;
-&lt;/div&gt;
+&lt;p class=&quot;meta&quot;&gt;按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。&lt;/p&gt;&lt;/div&gt;
 &lt;section class=&quot;kpis&quot;&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;53.99%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;806 / 1,493 · 9/17至今去重用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人数&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;806&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;9/17至今任意提单用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人数&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;86&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的去重用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;11&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;召回后首次提单落在本周&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;1,878&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;9/17至今已放款订单数&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;91&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;17.40%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;到期订单&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;35.79%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;到期订单&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;53.99%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;806 / 1,493 · 9/17批次去重用户&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人数&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;806&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;9/17批次任意提单用户&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人数&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;71&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的去重用户&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;11&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本批归属首次提单落在本周&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;1,771&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;9/17批次已放款订单数&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;77&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;17.35%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;到期订单&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;36.12%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;到期订单&lt;/div&gt;&lt;/article&gt;
 &lt;/section&gt;
 &lt;div class=&quot;grid&quot;&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按召回后首次提单日累计，分母=1,493&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记召回后第一笔提单所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按本批归属首次提单日累计，分母=1,493&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记本批归属第一笔提单所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
   &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日提单用户&lt;/h3&gt;&lt;p&gt;当日有过提单的去重用户&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c3&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1986,7 +2367,7 @@ new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:
 <p class="foot">数据：kaby_dw · wangchuanliang.t7recalllist_0917 · recall_date=2026-09-17 · 统计至 CURRENT_DATE-1=2026-12-06 · 到期 due_date &lt; CURRENT_DATE</p>
 </main>
 <script>
-const D = {"kpi": {"generated_at_beijing": "2026-12-07 17:30:41", "n_user": 1493, "n_apply": 806, "apply_rate": 53.99, "n_apply_week": 86, "n_first_week": 11, "n_remit": 1878, "n_remit_week": 91, "n_due": 1450, "n_due_od": 519, "profit_pct": 17.4, "overdue_pct": 35.79, "week_start": "2026-11-30", "as_of": "2026-12-06", "recall_date": "2026-09-17", "remit_day": "o.remit_date::date"}, "first_daily": [{"d": "2026-09-17", "n": 56, "cum": 56, "rate": 3.75}, {"d": "2026-09-18", "n": 50, "cum": 106, "rate": 7.1}, {"d": "2026-09-19", "n": 51, "cum": 157, "rate": 10.52}, {"d": "2026-09-20", "n": 32, "cum": 189, "rate": 12.66}, {"d": "2026-09-21", "n": 22, "cum": 211, "rate": 14.13}, {"d": "2026-09-22", "n": 26, "cum": 237, "rate": 15.87}, {"d": "2026-09-23", "n": 24, "cum": 261, "rate": 17.48}, {"d": "2026-09-24", "n": 30, "cum": 291, "rate": 19.49}, {"d": "2026-09-25", "n": 29, "cum": 320, "rate": 21.43}, {"d": "2026-09-26", "n": 28, "cum": 348, "rate": 23.31}, {"d": "2026-09-27", "n": 16, "cum": 364, "rate": 24.38}, {"d": "2026-09-28", "n": 24, "cum": 388, "rate": 25.99}, {"d": "2026-09-29", "n": 18, "cum": 406, "rate": 27.19}, {"d": "2026-09-30", "n": 14, "cum": 420, "rate": 28.13}, {"d": "2026-10-01", "n": 13, "cum": 433, "rate": 29.0}, {"d": "2026-10-02", "n": 18, "cum": 451, "rate": 30.21}, {"d": "2026-10-03", "n": 13, "cum": 464, "rate": 31.08}, {"d": "2026-10-04", "n": 18, "cum": 482, "rate": 32.28}, {"d": "2026-10-05", "n": 18, "cum": 500, "rate": 33.49}, {"d": "2026-10-06", "n": 14, "cum": 514, "rate": 34.43}, {"d": "2026-10-07", "n": 12, "cum": 526, "rate": 35.23}, {"d": "2026-10-08", "n": 8, "cum": 534, "rate": 35.77}, {"d": "2026-10-09", "n": 14, "cum": 548, "rate": 36.7}, {"d": "2026-10-10", "n": 10, "cum": 558, "rate": 37.37}, {"d": "2026-10-11", "n": 11, "cum": 569, "rate": 38.11}, {"d": "2026-10-12", "n": 14, "cum": 583, "rate": 39.05}, {"d": "2026-10-13", "n": 5, "cum": 588, "rate": 39.38}, {"d": "2026-10-14", "n": 7, "cum": 595, "rate": 39.85}, {"d": "2026-10-15", "n": 5, "cum": 600, "rate": 40.19}, {"d": "2026-10-16", "n": 5, "cum": 605, "rate": 40.52}, {"d": "2026-10-17", "n": 10, "cum": 615, "rate": 41.19}, {"d": "2026-10-18", "n": 6, "cum": 621, "rate": 41.59}, {"d": "2026-10-19", "n": 7, "cum": 628, "rate": 42.06}, {"d": "2026-10-20", "n": 9, "cum": 637, "rate": 42.67}, {"d": "2026-10-21", "n": 5, "cum": 642, "rate": 43.0}, {"d": "2026-10-22", "n": 5, "cum": 647, "rate": 43.34}, {"d": "2026-10-23", "n": 8, "cum": 655, "rate": 43.87}, {"d": "2026-10-24", "n": 4, "cum": 659, "rate": 44.14}, {"d": "2026-10-25", "n": 9, "cum": 668, "rate": 44.74}, {"d": "2026-10-26", "n": 8, "cum": 676, "rate": 45.28}, {"d": "2026-10-27", "n": 5, "cum": 681, "rate": 45.61}, {"d": "2026-10-28", "n": 5, "cum": 686, "rate": 45.95}, {"d": "2026-10-29", "n": 10, "cum": 696, "rate": 46.62}, {"d": "2026-10-30", "n": 3, "cum": 699, "rate": 46.82}, {"d": "2026-10-31", "n": 8, "cum": 707, "rate": 47.35}, {"d": "2026-11-01", "n": 6, "cum": 713, "rate": 47.76}, {"d": "2026-11-02", "n": 4, "cum": 717, "rate": 48.02}, {"d": "2026-11-03", "n": 5, "cum": 722, "rate": 48.36}, {"d": "2026-11-04", "n": 1, "cum": 723, "rate": 48.43}, {"d": "2026-11-05", "n": 5, "cum": 728, "rate": 48.76}, {"d": "2026-11-06", "n": 4, "cum": 732, "rate": 49.03}, {"d": "2026-11-07", "n": 4, "cum": 736, "rate": 49.3}, {"d": "2026-11-08", "n": 2, "cum": 738, "rate": 49.43}, {"d": "2026-11-09", "n": 5, "cum": 743, "rate": 49.77}, {"d": "2026-11-10", "n": 1, "cum": 744, "rate": 49.83}, {"d": "2026-11-11", "n": 5, "cum": 749, "rate": 50.17}, {"d": "2026-11-12", "n": 2, "cum": 751, "rate": 50.3}, {"d": "2026-11-13", "n": 5, "cum": 756, "rate": 50.64}, {"d": "2026-11-14", "n": 1, "cum": 757, "rate": 50.7}, {"d": "2026-11-15", "n": 3, "cum": 760, "rate": 50.9}, {"d": "2026-11-16", "n": 6, "cum": 766, "rate": 51.31}, {"d": "2026-11-17", "n": 2, "cum": 768, "rate": 51.44}, {"d": "2026-11-18", "n": 2, "cum": 770, "rate": 51.57}, {"d": "2026-11-19", "n": 4, "cum": 774, "rate": 51.84}, {"d": "2026-11-20", "n": 2, "cum": 776, "rate": 51.98}, {"d": "2026-11-21", "n": 2, "cum": 778, "rate": 52.11}, {"d": "2026-11-22", "n": 2, "cum": 780, "rate": 52.24}, {"d": "2026-11-23", "n": 4, "cum": 784, "rate": 52.51}, {"d": "2026-11-24", "n": 2, "cum": 786, "rate": 52.65}, {"d": "2026-11-25", "n": 2, "cum": 788, "rate": 52.78}, {"d": "2026-11-26", "n": 1, "cum": 789, "rate": 52.85}, {"d": "2026-11-27", "n": 4, "cum": 793, "rate": 53.11}, {"d": "2026-11-28", "n": 0, "cum": 793, "rate": 53.11}, {"d": "2026-11-29", "n": 2, "cum": 795, "rate": 53.25}, {"d": "2026-11-30", "n": 2, "cum": 797, "rate": 53.38}, {"d": "2026-12-01", "n": 4, "cum": 801, "rate": 53.65}, {"d": "2026-12-02", "n": 0, "cum": 801, "rate": 53.65}, {"d": "2026-12-03", "n": 1, "cum": 802, "rate": 53.72}, {"d": "2026-12-04", "n": 1, "cum": 803, "rate": 53.78}, {"d": "2026-12-05", "n": 2, "cum": 805, "rate": 53.92}, {"d": "2026-12-06", "n": 1, "cum": 806, "rate": 53.99}], "apply_daily": [{"d": "2026-09-17", "n_order": 58, "n_user": 56}, {"d": "2026-09-18", "n_order": 50, "n_user": 50}, {"d": "2026-09-19", "n_order": 55, "n_user": 55}, {"d": "2026-09-20", "n_order": 34, "n_user": 34}, {"d": "2026-09-21", "n_order": 24, "n_user": 24}, {"d": "2026-09-22", "n_order": 30, "n_user": 29}, {"d": "2026-09-23", "n_order": 28, "n_user": 28}, {"d": "2026-09-24", "n_order": 36, "n_user": 36}, {"d": "2026-09-25", "n_order": 32, "n_user": 32}, {"d": "2026-09-26", "n_order": 35, "n_user": 35}, {"d": "2026-09-27", "n_order": 25, "n_user": 25}, {"d": "2026-09-28", "n_order": 28, "n_user": 28}, {"d": "2026-09-29", "n_order": 29, "n_user": 29}, {"d": "2026-09-30", "n_order": 26, "n_user": 25}, {"d": "2026-10-01", "n_order": 25, "n_user": 24}, {"d": "2026-10-02", "n_order": 30, "n_user": 30}, {"d": "2026-10-03", "n_order": 28, "n_user": 28}, {"d": "2026-10-04", "n_order": 31, "n_user": 31}, {"d": "2026-10-05", "n_order": 33, "n_user": 33}, {"d": "2026-10-06", "n_order": 25, "n_user": 24}, {"d": "2026-10-07", "n_order": 32, "n_user": 30}, {"d": "2026-10-08", "n_order": 28, "n_user": 28}, {"d": "2026-10-09", "n_order": 36, "n_user": 36}, {"d": "2026-10-10", "n_order": 27, "n_user": 27}, {"d": "2026-10-11", "n_order": 34, "n_user": 34}, {"d": "2026-10-12", "n_order": 32, "n_user": 31}, {"d": "2026-10-13", "n_order": 22, "n_user": 22}, {"d": "2026-10-14", "n_order": 25, "n_user": 25}, {"d": "2026-10-15", "n_order": 28, "n_user": 28}, {"d": "2026-10-16", "n_order": 23, "n_user": 23}, {"d": "2026-10-17", "n_order": 30, "n_user": 30}, {"d": "2026-10-18", "n_order": 34, "n_user": 32}, {"d": "2026-10-19", "n_order": 32, "n_user": 31}, {"d": "2026-10-20", "n_order": 28, "n_user": 27}, {"d": "2026-10-21", "n_order": 21, "n_user": 21}, {"d": "2026-10-22", "n_order": 30, "n_user": 30}, {"d": "2026-10-23", "n_order": 28, "n_user": 28}, {"d": "2026-10-24", "n_order": 31, "n_user": 30}, {"d": "2026-10-25", "n_order": 30, "n_user": 30}, {"d": "2026-10-26", "n_order": 30, "n_user": 29}, {"d": "2026-10-27", "n_order": 32, "n_user": 31}, {"d": "2026-10-28", "n_order": 27, "n_user": 27}, {"d": "2026-10-29", "n_order": 26, "n_user": 26}, {"d": "2026-10-30", "n_order": 21, "n_user": 21}, {"d": "2026-10-31", "n_order": 23, "n_user": 23}, {"d": "2026-11-01", "n_order": 21, "n_user": 21}, {"d": "2026-11-02", "n_order": 36, "n_user": 34}, {"d": "2026-11-03", "n_order": 24, "n_user": 24}, {"d": "2026-11-04", "n_order": 11, "n_user": 11}, {"d": "2026-11-05", "n_order": 24, "n_user": 24}, {"d": "2026-11-06", "n_order": 18, "n_user": 18}, {"d": "2026-11-07", "n_order": 26, "n_user": 26}, {"d": "2026-11-08", "n_order": 28, "n_user": 23}, {"d": "2026-11-09", "n_order": 24, "n_user": 24}, {"d": "2026-11-10", "n_order": 21, "n_user": 20}, {"d": "2026-11-11", "n_order": 17, "n_user": 17}, {"d": "2026-11-12", "n_order": 18, "n_user": 17}, {"d": "2026-11-13", "n_order": 27, "n_user": 25}, {"d": "2026-11-14", "n_order": 18, "n_user": 18}, {"d": "2026-11-15", "n_order": 19, "n_user": 19}, {"d": "2026-11-16", "n_order": 27, "n_user": 27}, {"d": "2026-11-17", "n_order": 33, "n_user": 31}, {"d": "2026-11-18", "n_order": 15, "n_user": 15}, {"d": "2026-11-19", "n_order": 16, "n_user": 15}, {"d": "2026-11-20", "n_order": 16, "n_user": 16}, {"d": "2026-11-21", "n_order": 14, "n_user": 14}, {"d": "2026-11-22", "n_order": 11, "n_user": 11}, {"d": "2026-11-23", "n_order": 28, "n_user": 26}, {"d": "2026-11-24", "n_order": 18, "n_user": 18}, {"d": "2026-11-25", "n_order": 17, "n_user": 17}, {"d": "2026-11-26", "n_order": 11, "n_user": 11}, {"d": "2026-11-27", "n_order": 18, "n_user": 17}, {"d": "2026-11-28", "n_order": 20, "n_user": 19}, {"d": "2026-11-29", "n_order": 15, "n_user": 13}, {"d": "2026-11-30", "n_order": 26, "n_user": 26}, {"d": "2026-12-01", "n_order": 20, "n_user": 19}, {"d": "2026-12-02", "n_order": 10, "n_user": 10}, {"d": "2026-12-03", "n_order": 10, "n_user": 10}, {"d": "2026-12-04", "n_order": 7, "n_user": 7}, {"d": "2026-12-05", "n_order": 17, "n_user": 15}, {"d": "2026-12-06", "n_order": 10, "n_user": 10}], "remit_daily": [{"d": "2026-09-17", "n": 53, "cum": 53}, {"d": "2026-09-18", "n": 44, "cum": 97}, {"d": "2026-09-19", "n": 45, "cum": 142}, {"d": "2026-09-20", "n": 30, "cum": 172}, {"d": "2026-09-21", "n": 21, "cum": 193}, {"d": "2026-09-22", "n": 25, "cum": 218}, {"d": "2026-09-23", "n": 25, "cum": 243}, {"d": "2026-09-24", "n": 34, "cum": 277}, {"d": "2026-09-25", "n": 32, "cum": 309}, {"d": "2026-09-26", "n": 34, "cum": 343}, {"d": "2026-09-27", "n": 23, "cum": 366}, {"d": "2026-09-28", "n": 27, "cum": 393}, {"d": "2026-09-29", "n": 28, "cum": 421}, {"d": "2026-09-30", "n": 25, "cum": 446}, {"d": "2026-10-01", "n": 24, "cum": 470}, {"d": "2026-10-02", "n": 27, "cum": 497}, {"d": "2026-10-03", "n": 28, "cum": 525}, {"d": "2026-10-04", "n": 29, "cum": 554}, {"d": "2026-10-05", "n": 31, "cum": 585}, {"d": "2026-10-06", "n": 23, "cum": 608}, {"d": "2026-10-07", "n": 30, "cum": 638}, {"d": "2026-10-08", "n": 26, "cum": 664}, {"d": "2026-10-09", "n": 35, "cum": 699}, {"d": "2026-10-10", "n": 24, "cum": 723}, {"d": "2026-10-11", "n": 33, "cum": 756}, {"d": "2026-10-12", "n": 30, "cum": 786}, {"d": "2026-10-13", "n": 21, "cum": 807}, {"d": "2026-10-14", "n": 23, "cum": 830}, {"d": "2026-10-15", "n": 27, "cum": 857}, {"d": "2026-10-16", "n": 21, "cum": 878}, {"d": "2026-10-17", "n": 27, "cum": 905}, {"d": "2026-10-18", "n": 29, "cum": 934}, {"d": "2026-10-19", "n": 27, "cum": 961}, {"d": "2026-10-20", "n": 25, "cum": 986}, {"d": "2026-10-21", "n": 17, "cum": 1003}, {"d": "2026-10-22", "n": 26, "cum": 1029}, {"d": "2026-10-23", "n": 25, "cum": 1054}, {"d": "2026-10-24", "n": 26, "cum": 1080}, {"d": "2026-10-25", "n": 26, "cum": 1106}, {"d": "2026-10-26", "n": 27, "cum": 1133}, {"d": "2026-10-27", "n": 28, "cum": 1161}, {"d": "2026-10-28", "n": 24, "cum": 1185}, {"d": "2026-10-29", "n": 21, "cum": 1206}, {"d": "2026-10-30", "n": 20, "cum": 1226}, {"d": "2026-10-31", "n": 22, "cum": 1248}, {"d": "2026-11-01", "n": 20, "cum": 1268}, {"d": "2026-11-02", "n": 35, "cum": 1303}, {"d": "2026-11-03", "n": 23, "cum": 1326}, {"d": "2026-11-04", "n": 11, "cum": 1337}, {"d": "2026-11-05", "n": 21, "cum": 1358}, {"d": "2026-11-06", "n": 17, "cum": 1375}, {"d": "2026-11-07", "n": 26, "cum": 1401}, {"d": "2026-11-08", "n": 24, "cum": 1425}, {"d": "2026-11-09", "n": 24, "cum": 1449}, {"d": "2026-11-10", "n": 17, "cum": 1466}, {"d": "2026-11-11", "n": 17, "cum": 1483}, {"d": "2026-11-12", "n": 15, "cum": 1498}, {"d": "2026-11-13", "n": 25, "cum": 1523}, {"d": "2026-11-14", "n": 15, "cum": 1538}, {"d": "2026-11-15", "n": 17, "cum": 1555}, {"d": "2026-11-16", "n": 26, "cum": 1581}, {"d": "2026-11-17", "n": 26, "cum": 1607}, {"d": "2026-11-18", "n": 15, "cum": 1622}, {"d": "2026-11-19", "n": 15, "cum": 1637}, {"d": "2026-11-20", "n": 15, "cum": 1652}, {"d": "2026-11-21", "n": 13, "cum": 1665}, {"d": "2026-11-22", "n": 10, "cum": 1675}, {"d": "2026-11-23", "n": 21, "cum": 1696}, {"d": "2026-11-24", "n": 17, "cum": 1713}, {"d": "2026-11-25", "n": 16, "cum": 1729}, {"d": "2026-11-26", "n": 11, "cum": 1740}, {"d": "2026-11-27", "n": 16, "cum": 1756}, {"d": "2026-11-28", "n": 17, "cum": 1773}, {"d": "2026-11-29", "n": 14, "cum": 1787}, {"d": "2026-11-30", "n": 23, "cum": 1810}, {"d": "2026-12-01", "n": 18, "cum": 1828}, {"d": "2026-12-02", "n": 9, "cum": 1837}, {"d": "2026-12-03", "n": 9, "cum": 1846}, {"d": "2026-12-04", "n": 7, "cum": 1853}, {"d": "2026-12-05", "n": 15, "cum": 1868}, {"d": "2026-12-06", "n": 10, "cum": 1878}], "due_daily": [{"d": "2026-09-17", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-18", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-19", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-20", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-21", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-22", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-23", "n_due": 1, "n_od": 0, "repaid": 368.0, "remit": 214.0, "profit_pct": 71.96, "overdue_pct": 0.0, "cum_profit_pct": 71.96, "cum_overdue_pct": 0.0}, {"d": "2026-09-24", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 264.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -23.01, "cum_overdue_pct": 50.0}, {"d": "2026-09-25", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 214.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -46.82, "cum_overdue_pct": 66.67}, {"d": "2026-09-26", "n_due": 4, "n_od": 1, "repaid": 3071.0, "remit": 2930.0, "profit_pct": 4.81, "overdue_pct": 25.0, "cum_profit_pct": -5.05, "cum_overdue_pct": 42.86}, {"d": "2026-09-27", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 1800.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -36.57, "cum_overdue_pct": 50.0}, {"d": "2026-09-28", "n_due": 2, "n_od": 2, "repaid": 0.0, "remit": 676.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -43.6, "cum_overdue_pct": 60.0}, {"d": "2026-09-29", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": -43.6, "cum_overdue_pct": 60.0}, {"d": "2026-09-30", "n_due": 4, "n_od": 1, "repaid": 1605.0, "remit": 1650.0, "profit_pct": -2.73, "overdue_pct": 25.0, "cum_profit_pct": -34.9, "cum_overdue_pct": 50.0}, {"d": "2026-10-01", "n_due": 3, "n_od": 0, "repaid": 20773.0, "remit": 14095.0, "profit_pct": 47.38, "overdue_pct": 0.0, "cum_profit_pct": 18.19, "cum_overdue_pct": 41.18}, {"d": "2026-10-02", "n_due": 4, "n_od": 1, "repaid": 2201.0, "remit": 2290.0, "profit_pct": -3.89, "overdue_pct": 25.0, "cum_profit_pct": 16.1, "cum_overdue_pct": 38.1}, {"d": "2026-10-03", "n_due": 3, "n_od": 0, "repaid": 10626.0, "remit": 6750.0, "profit_pct": 57.42, "overdue_pct": 0.0, "cum_profit_pct": 25.13, "cum_overdue_pct": 33.33}, {"d": "2026-10-04", "n_due": 2, "n_od": 0, "repaid": 4966.0, "remit": 3040.0, "profit_pct": 63.36, "overdue_pct": 0.0, "cum_profit_pct": 28.56, "cum_overdue_pct": 30.77}, {"d": "2026-10-05", "n_due": 5, "n_od": 2, "repaid": 3790.0, "remit": 2980.0, "profit_pct": 27.18, "overdue_pct": 40.0, "cum_profit_pct": 28.44, "cum_overdue_pct": 32.26}, {"d": "2026-10-06", "n_due": 1, "n_od": 0, "repaid": 1268.0, "remit": 780.0, "profit_pct": 62.56, "overdue_pct": 0.0, "cum_profit_pct": 29.15, "cum_overdue_pct": 31.25}, {"d": "2026-10-07", "n_due": 29, "n_od": 11, "repaid": 67654.0, "remit": 60362.0, "profit_pct": 12.08, "overdue_pct": 37.93, "cum_profit_pct": 18.64, "cum_overdue_pct": 34.43}, {"d": "2026-10-08", "n_due": 17, "n_od": 6, "repaid": 40116.0, "remit": 43990.0, "profit_pct": -8.81, "overdue_pct": 35.29, "cum_profit_pct": 10.14, "cum_overdue_pct": 34.62}, {"d": "2026-10-09", "n_due": 32, "n_od": 10, "repaid": 116082.0, "remit": 89445.0, "profit_pct": 29.78, "overdue_pct": 31.25, "cum_profit_pct": 17.73, "cum_overdue_pct": 33.64}, {"d": "2026-10-10", "n_due": 9, "n_od": 3, "repaid": 16622.0, "remit": 13100.0, "profit_pct": 26.89, "overdue_pct": 33.33, "cum_profit_pct": 18.22, "cum_overdue_pct": 33.61}, {"d": "2026-10-11", "n_due": 7, "n_od": 1, "repaid": 21680.0, "remit": 15140.0, "profit_pct": 43.2, "overdue_pct": 14.29, "cum_profit_pct": 19.68, "cum_overdue_pct": 32.54}, {"d": "2026-10-12", "n_due": 22, "n_od": 6, "repaid": 64174.0, "remit": 46798.0, "profit_pct": 37.13, "overdue_pct": 27.27, "cum_profit_pct": 22.34, "cum_overdue_pct": 31.76}, {"d": "2026-10-13", "n_due": 17, "n_od": 8, "repaid": 46322.0, "remit": 39735.0, "profit_pct": 16.58, "overdue_pct": 47.06, "cum_profit_pct": 21.68, "cum_overdue_pct": 33.33}, {"d": "2026-10-14", "n_due": 35, "n_od": 5, "repaid": 191000.0, "remit": 129535.0, "profit_pct": 47.45, "overdue_pct": 14.29, "cum_profit_pct": 28.7, "cum_overdue_pct": 30.0}, {"d": "2026-10-15", "n_due": 44, "n_od": 15, "repaid": 131223.0, "remit": 120290.0, "profit_pct": 9.09, "overdue_pct": 34.09, "cum_profit_pct": 24.74, "cum_overdue_pct": 30.74}, {"d": "2026-10-16", "n_due": 31, "n_od": 1, "repaid": 126912.0, "remit": 86065.0, "profit_pct": 47.46, "overdue_pct": 3.23, "cum_profit_pct": 27.61, "cum_overdue_pct": 27.64}, {"d": "2026-10-17", "n_due": 28, "n_od": 10, "repaid": 129278.9, "remit": 101866.0, "profit_pct": 26.91, "overdue_pct": 35.71, "cum_profit_pct": 27.52, "cum_overdue_pct": 28.38}, {"d": "2026-10-18", "n_due": 16, "n_od": 2, "repaid": 85851.0, "remit": 58750.0, "profit_pct": 46.13, "overdue_pct": 12.5, "cum_profit_pct": 28.81, "cum_overdue_pct": 27.59}, {"d": "2026-10-19", "n_due": 27, "n_od": 10, "repaid": 57194.0, "remit": 60745.0, "profit_pct": -5.85, "overdue_pct": 37.04, "cum_profit_pct": 26.48, "cum_overdue_pct": 28.32}, {"d": "2026-10-20", "n_due": 24, "n_od": 10, "repaid": 101207.0, "remit": 97715.0, "profit_pct": 3.57, "overdue_pct": 41.67, "cum_profit_pct": 24.25, "cum_overdue_pct": 29.19}, {"d": "2026-10-21", "n_due": 32, "n_od": 9, "repaid": 120997.0, "remit": 91640.0, "profit_pct": 32.04, "overdue_pct": 28.12, "cum_profit_pct": 24.9, "cum_overdue_pct": 29.1}, {"d": "2026-10-22", "n_due": 18, "n_od": 7, "repaid": 96859.11, "remit": 74760.0, "profit_pct": 29.56, "overdue_pct": 38.89, "cum_profit_pct": 25.2, "cum_overdue_pct": 29.52}, {"d": "2026-10-23", "n_due": 21, "n_od": 3, "repaid": 134183.0, "remit": 99421.0, "profit_pct": 34.96, "overdue_pct": 14.29, "cum_profit_pct": 25.96, "cum_overdue_pct": 28.8}, {"d": "2026-10-24", "n_due": 23, "n_od": 7, "repaid": 77535.0, "remit": 58215.0, "profit_pct": 33.19, "overdue_pct": 30.43, "cum_profit_pct": 26.28, "cum_overdue_pct": 28.88}, {"d": "2026-10-25", "n_due": 10, "n_od": 3, "repaid": 36016.0, "remit": 29510.0, "profit_pct": 22.05, "overdue_pct": 30.0, "cum_profit_pct": 26.19, "cum_overdue_pct": 28.9}, {"d": "2026-10-26", "n_due": 32, "n_od": 19, "repaid": 119630.0, "remit": 127590.0, "profit_pct": -6.24, "overdue_pct": 59.38, "cum_profit_pct": 23.4, "cum_overdue_pct": 30.83}, {"d": "2026-10-27", "n_due": 23, "n_od": 7, "repaid": 100306.0, "remit": 72230.0, "profit_pct": 38.87, "overdue_pct": 30.43, "cum_profit_pct": 24.12, "cum_overdue_pct": 30.81}, {"d": "2026-10-28", "n_due": 25, "n_od": 9, "repaid": 97906.0, "remit": 76005.0, "profit_pct": 28.82, "overdue_pct": 36.0, "cum_profit_pct": 24.34, "cum_overdue_pct": 31.05}, {"d": "2026-10-29", "n_due": 29, "n_od": 11, "repaid": 138454.0, "remit": 116000.0, "profit_pct": 19.36, "overdue_pct": 37.93, "cum_profit_pct": 24.01, "cum_overdue_pct": 31.39}, {"d": "2026-10-30", "n_due": 25, "n_od": 10, "repaid": 146344.0, "remit": 114870.0, "profit_pct": 27.4, "overdue_pct": 40.0, "cum_profit_pct": 24.22, "cum_overdue_pct": 31.74}, {"d": "2026-10-31", "n_due": 21, "n_od": 3, "repaid": 92111.0, "remit": 71540.0, "profit_pct": 28.75, "overdue_pct": 14.29, "cum_profit_pct": 24.38, "cum_overdue_pct": 31.16}, {"d": "2026-11-01", "n_due": 14, "n_od": 6, "repaid": 34225.0, "remit": 54005.0, "profit_pct": -36.63, "overdue_pct": 42.86, "cum_profit_pct": 22.72, "cum_overdue_pct": 31.42}, {"d": "2026-11-02", "n_due": 29, "n_od": 13, "repaid": 166684.0, "remit": 129585.0, "profit_pct": 28.63, "overdue_pct": 44.83, "cum_profit_pct": 23.09, "cum_overdue_pct": 31.99}, {"d": "2026-11-03", "n_due": 24, "n_od": 7, "repaid": 153608.0, "remit": 115230.0, "profit_pct": 33.31, "overdue_pct": 29.17, "cum_profit_pct": 23.61, "cum_overdue_pct": 31.9}, {"d": "2026-11-04", "n_due": 22, "n_od": 8, "repaid": 99574.0, "remit": 90296.0, "profit_pct": 10.28, "overdue_pct": 36.36, "cum_profit_pct": 23.1, "cum_overdue_pct": 32.03}, {"d": "2026-11-05", "n_due": 30, "n_od": 12, "repaid": 147631.0, "remit": 111255.0, "profit_pct": 32.7, "overdue_pct": 40.0, "cum_profit_pct": 23.53, "cum_overdue_pct": 32.35}, {"d": "2026-11-06", "n_due": 20, "n_od": 9, "repaid": 89297.48, "remit": 78790.0, "profit_pct": 13.34, "overdue_pct": 45.0, "cum_profit_pct": 23.21, "cum_overdue_pct": 32.68}, {"d": "2026-11-07", "n_due": 30, "n_od": 9, "repaid": 170283.0, "remit": 136801.0, "profit_pct": 24.47, "overdue_pct": 30.0, "cum_profit_pct": 23.28, "cum_overdue_pct": 32.58}, {"d": "2026-11-08", "n_due": 13, "n_od": 6, "repaid": 68714.0, "remit": 65950.0, "profit_pct": 4.19, "overdue_pct": 46.15, "cum_profit_pct": 22.82, "cum_overdue_pct": 32.8}, {"d": "2026-11-09", "n_due": 33, "n_od": 15, "repaid": 85533.0, "remit": 111478.0, "profit_pct": -23.27, "overdue_pct": 45.45, "cum_profit_pct": 21.0, "cum_overdue_pct": 33.29}, {"d": "2026-11-10", "n_due": 19, "n_od": 5, "repaid": 83412.0, "remit": 66977.0, "profit_pct": 24.54, "overdue_pct": 26.32, "cum_profit_pct": 21.08, "cum_overdue_pct": 33.14}, {"d": "2026-11-11", "n_due": 23, "n_od": 8, "repaid": 141000.0, "remit": 110310.0, "profit_pct": 27.82, "overdue_pct": 34.78, "cum_profit_pct": 21.33, "cum_overdue_pct": 33.18}, {"d": "2026-11-12", "n_due": 17, "n_od": 8, "repaid": 68741.0, "remit": 83065.0, "profit_pct": -17.24, "overdue_pct": 47.06, "cum_profit_pct": 20.29, "cum_overdue_pct": 33.44}, {"d": "2026-11-13", "n_due": 23, "n_od": 10, "repaid": 123460.2, "remit": 99342.0, "profit_pct": 24.28, "overdue_pct": 43.48, "cum_profit_pct": 20.41, "cum_overdue_pct": 33.69}, {"d": "2026-11-14", "n_due": 28, "n_od": 5, "repaid": 194347.99, "remit": 136850.0, "profit_pct": 42.02, "overdue_pct": 17.86, "cum_profit_pct": 21.3, "cum_overdue_pct": 33.23}, {"d": "2026-11-15", "n_due": 17, "n_od": 9, "repaid": 41398.0, "remit": 54030.0, "profit_pct": -23.38, "overdue_pct": 52.94, "cum_profit_pct": 20.59, "cum_overdue_pct": 33.57}, {"d": "2026-11-16", "n_due": 37, "n_od": 18, "repaid": 215640.0, "remit": 204715.0, "profit_pct": 5.34, "overdue_pct": 48.65, "cum_profit_pct": 19.72, "cum_overdue_pct": 34.13}, {"d": "2026-11-17", "n_due": 17, "n_od": 4, "repaid": 129961.0, "remit": 93025.0, "profit_pct": 39.71, "overdue_pct": 23.53, "cum_profit_pct": 20.22, "cum_overdue_pct": 33.95}, {"d": "2026-11-18", "n_due": 19, "n_od": 6, "repaid": 96194.0, "remit": 72815.0, "profit_pct": 32.11, "overdue_pct": 31.58, "cum_profit_pct": 20.45, "cum_overdue_pct": 33.91}, {"d": "2026-11-19", "n_due": 23, "n_od": 6, "repaid": 80911.0, "remit": 66395.0, "profit_pct": 21.86, "overdue_pct": 26.09, "cum_profit_pct": 20.48, "cum_overdue_pct": 33.74}, {"d": "2026-11-20", "n_due": 26, "n_od": 5, "repaid": 171606.0, "remit": 119640.0, "profit_pct": 43.44, "overdue_pct": 19.23, "cum_profit_pct": 21.18, "cum_overdue_pct": 33.39}, {"d": "2026-11-21", "n_due": 25, "n_od": 11, "repaid": 149451.0, "remit": 135055.0, "profit_pct": 10.66, "overdue_pct": 44.0, "cum_profit_pct": 20.83, "cum_overdue_pct": 33.63}, {"d": "2026-11-22", "n_due": 20, "n_od": 5, "repaid": 173884.0, "remit": 125990.0, "profit_pct": 38.01, "overdue_pct": 25.0, "cum_profit_pct": 21.34, "cum_overdue_pct": 33.48}, {"d": "2026-11-23", "n_due": 43, "n_od": 20, "repaid": 191872.0, "remit": 189565.0, "profit_pct": 1.22, "overdue_pct": 46.51, "cum_profit_pct": 20.47, "cum_overdue_pct": 33.95}, {"d": "2026-11-24", "n_due": 26, "n_od": 8, "repaid": 222242.0, "remit": 166424.0, "profit_pct": 33.54, "overdue_pct": 30.77, "cum_profit_pct": 20.95, "cum_overdue_pct": 33.89}, {"d": "2026-11-25", "n_due": 20, "n_od": 9, "repaid": 82724.0, "remit": 83155.0, "profit_pct": -0.52, "overdue_pct": 45.0, "cum_profit_pct": 20.57, "cum_overdue_pct": 34.07}, {"d": "2026-11-26", "n_due": 20, "n_od": 6, "repaid": 118723.0, "remit": 109220.0, "profit_pct": 8.7, "overdue_pct": 30.0, "cum_profit_pct": 20.29, "cum_overdue_pct": 34.0}, {"d": "2026-11-27", "n_due": 23, "n_od": 9, "repaid": 110817.0, "remit": 88801.0, "profit_pct": 24.79, "overdue_pct": 39.13, "cum_profit_pct": 20.38, "cum_overdue_pct": 34.09}, {"d": "2026-11-28", "n_due": 14, "n_od": 4, "repaid": 133426.0, "remit": 100300.0, "profit_pct": 33.03, "overdue_pct": 28.57, "cum_profit_pct": 20.63, "cum_overdue_pct": 34.03}, {"d": "2026-11-29", "n_due": 19, "n_od": 6, "repaid": 131086.0, "remit": 111395.0, "profit_pct": 17.68, "overdue_pct": 31.58, "cum_profit_pct": 20.57, "cum_overdue_pct": 34.0}, {"d": "2026-11-30", "n_due": 31, "n_od": 16, "repaid": 185669.0, "remit": 155460.0, "profit_pct": 19.43, "overdue_pct": 51.61, "cum_profit_pct": 20.53, "cum_overdue_pct": 34.41}, {"d": "2026-12-01", "n_due": 16, "n_od": 11, "repaid": 72094.0, "remit": 79029.0, "profit_pct": -8.78, "overdue_pct": 68.75, "cum_profit_pct": 20.09, "cum_overdue_pct": 34.81}, {"d": "2026-12-02", "n_due": 21, "n_od": 16, "repaid": 69782.0, "remit": 110560.0, "profit_pct": -36.88, "overdue_pct": 76.19, "cum_profit_pct": 18.93, "cum_overdue_pct": 35.45}, {"d": "2026-12-03", "n_due": 20, "n_od": 7, "repaid": 96472.0, "remit": 106530.0, "profit_pct": -9.44, "overdue_pct": 35.0, "cum_profit_pct": 18.38, "cum_overdue_pct": 35.44}, {"d": "2026-12-04", "n_due": 22, "n_od": 10, "repaid": 147645.0, "remit": 128895.0, "profit_pct": 14.55, "overdue_pct": 45.45, "cum_profit_pct": 18.29, "cum_overdue_pct": 35.6}, {"d": "2026-12-05", "n_due": 25, "n_od": 13, "repaid": 97479.0, "remit": 119655.0, "profit_pct": -18.53, "overdue_pct": 52.0, "cum_profit_pct": 17.52, "cum_overdue_pct": 35.88}, {"d": "2026-12-06", "n_due": 12, "n_od": 3, "repaid": 44671.0, "remit": 44160.0, "profit_pct": 1.16, "overdue_pct": 25.0, "cum_profit_pct": 17.4, "cum_overdue_pct": 35.79}], "strat": [{"strat": "20d+10r", "n_user": 498, "n_apply": 254, "pct": 51.0}, {"strat": "30d+10r", "n_user": 319, "n_apply": 158, "pct": 49.53}, {"strat": "30d", "n_user": 210, "n_apply": 122, "pct": 58.1}, {"strat": "20d", "n_user": 199, "n_apply": 111, "pct": 55.78}, {"strat": "10d", "n_user": 142, "n_apply": 87, "pct": 61.27}, {"strat": "10d+10r", "n_user": 125, "n_apply": 74, "pct": 59.2}], "churn": [{"bin": "7-15d", "n_user": 1493, "n_apply": 806, "pct": 53.99}]};
+const D = {"attribution": {"mode": "latest_valid_recall_before_apply", "user_count_unit": "recall_occurrence", "interval": "recall_dt <= apply_date < next_recall_dt"}, "kpi": {"generated_at_beijing": "2026-12-07 19:24:08", "n_user": 1493, "n_apply": 806, "apply_rate": 53.99, "n_apply_week": 71, "n_first_week": 11, "n_remit": 1771, "n_remit_week": 77, "n_due": 1401, "n_due_od": 506, "profit_pct": 17.35, "overdue_pct": 36.12, "week_start": "2026-11-30", "as_of": "2026-12-06", "recall_date": "2026-09-17", "remit_day": "o.remit_date::date", "due_repaid": 6632771.68, "due_remit": 5652218.0}, "first_daily": [{"d": "2026-09-17", "n": 56, "cum": 56, "rate": 3.75}, {"d": "2026-09-18", "n": 50, "cum": 106, "rate": 7.1}, {"d": "2026-09-19", "n": 51, "cum": 157, "rate": 10.52}, {"d": "2026-09-20", "n": 32, "cum": 189, "rate": 12.66}, {"d": "2026-09-21", "n": 22, "cum": 211, "rate": 14.13}, {"d": "2026-09-22", "n": 26, "cum": 237, "rate": 15.87}, {"d": "2026-09-23", "n": 24, "cum": 261, "rate": 17.48}, {"d": "2026-09-24", "n": 30, "cum": 291, "rate": 19.49}, {"d": "2026-09-25", "n": 29, "cum": 320, "rate": 21.43}, {"d": "2026-09-26", "n": 28, "cum": 348, "rate": 23.31}, {"d": "2026-09-27", "n": 16, "cum": 364, "rate": 24.38}, {"d": "2026-09-28", "n": 24, "cum": 388, "rate": 25.99}, {"d": "2026-09-29", "n": 18, "cum": 406, "rate": 27.19}, {"d": "2026-09-30", "n": 14, "cum": 420, "rate": 28.13}, {"d": "2026-10-01", "n": 13, "cum": 433, "rate": 29.0}, {"d": "2026-10-02", "n": 18, "cum": 451, "rate": 30.21}, {"d": "2026-10-03", "n": 13, "cum": 464, "rate": 31.08}, {"d": "2026-10-04", "n": 18, "cum": 482, "rate": 32.28}, {"d": "2026-10-05", "n": 18, "cum": 500, "rate": 33.49}, {"d": "2026-10-06", "n": 14, "cum": 514, "rate": 34.43}, {"d": "2026-10-07", "n": 12, "cum": 526, "rate": 35.23}, {"d": "2026-10-08", "n": 8, "cum": 534, "rate": 35.77}, {"d": "2026-10-09", "n": 14, "cum": 548, "rate": 36.7}, {"d": "2026-10-10", "n": 10, "cum": 558, "rate": 37.37}, {"d": "2026-10-11", "n": 11, "cum": 569, "rate": 38.11}, {"d": "2026-10-12", "n": 14, "cum": 583, "rate": 39.05}, {"d": "2026-10-13", "n": 5, "cum": 588, "rate": 39.38}, {"d": "2026-10-14", "n": 7, "cum": 595, "rate": 39.85}, {"d": "2026-10-15", "n": 5, "cum": 600, "rate": 40.19}, {"d": "2026-10-16", "n": 5, "cum": 605, "rate": 40.52}, {"d": "2026-10-17", "n": 10, "cum": 615, "rate": 41.19}, {"d": "2026-10-18", "n": 6, "cum": 621, "rate": 41.59}, {"d": "2026-10-19", "n": 7, "cum": 628, "rate": 42.06}, {"d": "2026-10-20", "n": 9, "cum": 637, "rate": 42.67}, {"d": "2026-10-21", "n": 5, "cum": 642, "rate": 43.0}, {"d": "2026-10-22", "n": 5, "cum": 647, "rate": 43.34}, {"d": "2026-10-23", "n": 8, "cum": 655, "rate": 43.87}, {"d": "2026-10-24", "n": 4, "cum": 659, "rate": 44.14}, {"d": "2026-10-25", "n": 9, "cum": 668, "rate": 44.74}, {"d": "2026-10-26", "n": 8, "cum": 676, "rate": 45.28}, {"d": "2026-10-27", "n": 5, "cum": 681, "rate": 45.61}, {"d": "2026-10-28", "n": 5, "cum": 686, "rate": 45.95}, {"d": "2026-10-29", "n": 10, "cum": 696, "rate": 46.62}, {"d": "2026-10-30", "n": 3, "cum": 699, "rate": 46.82}, {"d": "2026-10-31", "n": 8, "cum": 707, "rate": 47.35}, {"d": "2026-11-01", "n": 6, "cum": 713, "rate": 47.76}, {"d": "2026-11-02", "n": 4, "cum": 717, "rate": 48.02}, {"d": "2026-11-03", "n": 5, "cum": 722, "rate": 48.36}, {"d": "2026-11-04", "n": 1, "cum": 723, "rate": 48.43}, {"d": "2026-11-05", "n": 5, "cum": 728, "rate": 48.76}, {"d": "2026-11-06", "n": 4, "cum": 732, "rate": 49.03}, {"d": "2026-11-07", "n": 4, "cum": 736, "rate": 49.3}, {"d": "2026-11-08", "n": 2, "cum": 738, "rate": 49.43}, {"d": "2026-11-09", "n": 5, "cum": 743, "rate": 49.77}, {"d": "2026-11-10", "n": 1, "cum": 744, "rate": 49.83}, {"d": "2026-11-11", "n": 5, "cum": 749, "rate": 50.17}, {"d": "2026-11-12", "n": 2, "cum": 751, "rate": 50.3}, {"d": "2026-11-13", "n": 5, "cum": 756, "rate": 50.64}, {"d": "2026-11-14", "n": 1, "cum": 757, "rate": 50.7}, {"d": "2026-11-15", "n": 3, "cum": 760, "rate": 50.9}, {"d": "2026-11-16", "n": 6, "cum": 766, "rate": 51.31}, {"d": "2026-11-17", "n": 2, "cum": 768, "rate": 51.44}, {"d": "2026-11-18", "n": 2, "cum": 770, "rate": 51.57}, {"d": "2026-11-19", "n": 4, "cum": 774, "rate": 51.84}, {"d": "2026-11-20", "n": 2, "cum": 776, "rate": 51.98}, {"d": "2026-11-21", "n": 2, "cum": 778, "rate": 52.11}, {"d": "2026-11-22", "n": 2, "cum": 780, "rate": 52.24}, {"d": "2026-11-23", "n": 4, "cum": 784, "rate": 52.51}, {"d": "2026-11-24", "n": 2, "cum": 786, "rate": 52.65}, {"d": "2026-11-25", "n": 2, "cum": 788, "rate": 52.78}, {"d": "2026-11-26", "n": 1, "cum": 789, "rate": 52.85}, {"d": "2026-11-27", "n": 4, "cum": 793, "rate": 53.11}, {"d": "2026-11-28", "n": 0, "cum": 793, "rate": 53.11}, {"d": "2026-11-29", "n": 2, "cum": 795, "rate": 53.25}, {"d": "2026-11-30", "n": 2, "cum": 797, "rate": 53.38}, {"d": "2026-12-01", "n": 4, "cum": 801, "rate": 53.65}, {"d": "2026-12-02", "n": 0, "cum": 801, "rate": 53.65}, {"d": "2026-12-03", "n": 1, "cum": 802, "rate": 53.72}, {"d": "2026-12-04", "n": 1, "cum": 803, "rate": 53.78}, {"d": "2026-12-05", "n": 2, "cum": 805, "rate": 53.92}, {"d": "2026-12-06", "n": 1, "cum": 806, "rate": 53.99}], "apply_daily": [{"d": "2026-09-17", "n_order": 58, "n_user": 56}, {"d": "2026-09-18", "n_order": 50, "n_user": 50}, {"d": "2026-09-19", "n_order": 55, "n_user": 55}, {"d": "2026-09-20", "n_order": 34, "n_user": 34}, {"d": "2026-09-21", "n_order": 24, "n_user": 24}, {"d": "2026-09-22", "n_order": 30, "n_user": 29}, {"d": "2026-09-23", "n_order": 28, "n_user": 28}, {"d": "2026-09-24", "n_order": 36, "n_user": 36}, {"d": "2026-09-25", "n_order": 32, "n_user": 32}, {"d": "2026-09-26", "n_order": 35, "n_user": 35}, {"d": "2026-09-27", "n_order": 25, "n_user": 25}, {"d": "2026-09-28", "n_order": 28, "n_user": 28}, {"d": "2026-09-29", "n_order": 29, "n_user": 29}, {"d": "2026-09-30", "n_order": 26, "n_user": 25}, {"d": "2026-10-01", "n_order": 25, "n_user": 24}, {"d": "2026-10-02", "n_order": 30, "n_user": 30}, {"d": "2026-10-03", "n_order": 28, "n_user": 28}, {"d": "2026-10-04", "n_order": 31, "n_user": 31}, {"d": "2026-10-05", "n_order": 33, "n_user": 33}, {"d": "2026-10-06", "n_order": 25, "n_user": 24}, {"d": "2026-10-07", "n_order": 32, "n_user": 30}, {"d": "2026-10-08", "n_order": 28, "n_user": 28}, {"d": "2026-10-09", "n_order": 35, "n_user": 35}, {"d": "2026-10-10", "n_order": 27, "n_user": 27}, {"d": "2026-10-11", "n_order": 32, "n_user": 32}, {"d": "2026-10-12", "n_order": 32, "n_user": 31}, {"d": "2026-10-13", "n_order": 21, "n_user": 21}, {"d": "2026-10-14", "n_order": 24, "n_user": 24}, {"d": "2026-10-15", "n_order": 27, "n_user": 27}, {"d": "2026-10-16", "n_order": 20, "n_user": 20}, {"d": "2026-10-17", "n_order": 30, "n_user": 30}, {"d": "2026-10-18", "n_order": 33, "n_user": 31}, {"d": "2026-10-19", "n_order": 32, "n_user": 31}, {"d": "2026-10-20", "n_order": 28, "n_user": 27}, {"d": "2026-10-21", "n_order": 20, "n_user": 20}, {"d": "2026-10-22", "n_order": 30, "n_user": 30}, {"d": "2026-10-23", "n_order": 28, "n_user": 28}, {"d": "2026-10-24", "n_order": 29, "n_user": 28}, {"d": "2026-10-25", "n_order": 30, "n_user": 30}, {"d": "2026-10-26", "n_order": 29, "n_user": 28}, {"d": "2026-10-27", "n_order": 30, "n_user": 29}, {"d": "2026-10-28", "n_order": 23, "n_user": 23}, {"d": "2026-10-29", "n_order": 26, "n_user": 26}, {"d": "2026-10-30", "n_order": 17, "n_user": 17}, {"d": "2026-10-31", "n_order": 21, "n_user": 21}, {"d": "2026-11-01", "n_order": 18, "n_user": 18}, {"d": "2026-11-02", "n_order": 34, "n_user": 32}, {"d": "2026-11-03", "n_order": 23, "n_user": 23}, {"d": "2026-11-04", "n_order": 10, "n_user": 10}, {"d": "2026-11-05", "n_order": 23, "n_user": 23}, {"d": "2026-11-06", "n_order": 16, "n_user": 16}, {"d": "2026-11-07", "n_order": 23, "n_user": 23}, {"d": "2026-11-08", "n_order": 24, "n_user": 20}, {"d": "2026-11-09", "n_order": 21, "n_user": 21}, {"d": "2026-11-10", "n_order": 18, "n_user": 17}, {"d": "2026-11-11", "n_order": 17, "n_user": 17}, {"d": "2026-11-12", "n_order": 18, "n_user": 17}, {"d": "2026-11-13", "n_order": 25, "n_user": 23}, {"d": "2026-11-14", "n_order": 16, "n_user": 16}, {"d": "2026-11-15", "n_order": 13, "n_user": 13}, {"d": "2026-11-16", "n_order": 22, "n_user": 22}, {"d": "2026-11-17", "n_order": 25, "n_user": 23}, {"d": "2026-11-18", "n_order": 14, "n_user": 14}, {"d": "2026-11-19", "n_order": 15, "n_user": 14}, {"d": "2026-11-20", "n_order": 14, "n_user": 14}, {"d": "2026-11-21", "n_order": 12, "n_user": 12}, {"d": "2026-11-22", "n_order": 9, "n_user": 9}, {"d": "2026-11-23", "n_order": 24, "n_user": 22}, {"d": "2026-11-24", "n_order": 13, "n_user": 13}, {"d": "2026-11-25", "n_order": 16, "n_user": 16}, {"d": "2026-11-26", "n_order": 8, "n_user": 8}, {"d": "2026-11-27", "n_order": 17, "n_user": 16}, {"d": "2026-11-28", "n_order": 17, "n_user": 16}, {"d": "2026-11-29", "n_order": 14, "n_user": 12}, {"d": "2026-11-30", "n_order": 21, "n_user": 21}, {"d": "2026-12-01", "n_order": 18, "n_user": 17}, {"d": "2026-12-02", "n_order": 9, "n_user": 9}, {"d": "2026-12-03", "n_order": 9, "n_user": 9}, {"d": "2026-12-04", "n_order": 6, "n_user": 6}, {"d": "2026-12-05", "n_order": 15, "n_user": 13}, {"d": "2026-12-06", "n_order": 7, "n_user": 7}], "remit_daily": [{"d": "2026-09-17", "n": 53, "cum": 53}, {"d": "2026-09-18", "n": 44, "cum": 97}, {"d": "2026-09-19", "n": 45, "cum": 142}, {"d": "2026-09-20", "n": 30, "cum": 172}, {"d": "2026-09-21", "n": 21, "cum": 193}, {"d": "2026-09-22", "n": 25, "cum": 218}, {"d": "2026-09-23", "n": 25, "cum": 243}, {"d": "2026-09-24", "n": 34, "cum": 277}, {"d": "2026-09-25", "n": 32, "cum": 309}, {"d": "2026-09-26", "n": 34, "cum": 343}, {"d": "2026-09-27", "n": 23, "cum": 366}, {"d": "2026-09-28", "n": 27, "cum": 393}, {"d": "2026-09-29", "n": 28, "cum": 421}, {"d": "2026-09-30", "n": 25, "cum": 446}, {"d": "2026-10-01", "n": 24, "cum": 470}, {"d": "2026-10-02", "n": 27, "cum": 497}, {"d": "2026-10-03", "n": 28, "cum": 525}, {"d": "2026-10-04", "n": 29, "cum": 554}, {"d": "2026-10-05", "n": 31, "cum": 585}, {"d": "2026-10-06", "n": 23, "cum": 608}, {"d": "2026-10-07", "n": 30, "cum": 638}, {"d": "2026-10-08", "n": 26, "cum": 664}, {"d": "2026-10-09", "n": 34, "cum": 698}, {"d": "2026-10-10", "n": 24, "cum": 722}, {"d": "2026-10-11", "n": 31, "cum": 753}, {"d": "2026-10-12", "n": 30, "cum": 783}, {"d": "2026-10-13", "n": 20, "cum": 803}, {"d": "2026-10-14", "n": 22, "cum": 825}, {"d": "2026-10-15", "n": 26, "cum": 851}, {"d": "2026-10-16", "n": 18, "cum": 869}, {"d": "2026-10-17", "n": 27, "cum": 896}, {"d": "2026-10-18", "n": 28, "cum": 924}, {"d": "2026-10-19", "n": 27, "cum": 951}, {"d": "2026-10-20", "n": 25, "cum": 976}, {"d": "2026-10-21", "n": 16, "cum": 992}, {"d": "2026-10-22", "n": 26, "cum": 1018}, {"d": "2026-10-23", "n": 25, "cum": 1043}, {"d": "2026-10-24", "n": 24, "cum": 1067}, {"d": "2026-10-25", "n": 26, "cum": 1093}, {"d": "2026-10-26", "n": 26, "cum": 1119}, {"d": "2026-10-27", "n": 26, "cum": 1145}, {"d": "2026-10-28", "n": 20, "cum": 1165}, {"d": "2026-10-29", "n": 21, "cum": 1186}, {"d": "2026-10-30", "n": 16, "cum": 1202}, {"d": "2026-10-31", "n": 20, "cum": 1222}, {"d": "2026-11-01", "n": 17, "cum": 1239}, {"d": "2026-11-02", "n": 33, "cum": 1272}, {"d": "2026-11-03", "n": 22, "cum": 1294}, {"d": "2026-11-04", "n": 10, "cum": 1304}, {"d": "2026-11-05", "n": 20, "cum": 1324}, {"d": "2026-11-06", "n": 15, "cum": 1339}, {"d": "2026-11-07", "n": 23, "cum": 1362}, {"d": "2026-11-08", "n": 21, "cum": 1383}, {"d": "2026-11-09", "n": 21, "cum": 1404}, {"d": "2026-11-10", "n": 14, "cum": 1418}, {"d": "2026-11-11", "n": 17, "cum": 1435}, {"d": "2026-11-12", "n": 15, "cum": 1450}, {"d": "2026-11-13", "n": 23, "cum": 1473}, {"d": "2026-11-14", "n": 13, "cum": 1486}, {"d": "2026-11-15", "n": 11, "cum": 1497}, {"d": "2026-11-16", "n": 22, "cum": 1519}, {"d": "2026-11-17", "n": 18, "cum": 1537}, {"d": "2026-11-18", "n": 14, "cum": 1551}, {"d": "2026-11-19", "n": 14, "cum": 1565}, {"d": "2026-11-20", "n": 13, "cum": 1578}, {"d": "2026-11-21", "n": 12, "cum": 1590}, {"d": "2026-11-22", "n": 8, "cum": 1598}, {"d": "2026-11-23", "n": 18, "cum": 1616}, {"d": "2026-11-24", "n": 12, "cum": 1628}, {"d": "2026-11-25", "n": 15, "cum": 1643}, {"d": "2026-11-26", "n": 8, "cum": 1651}, {"d": "2026-11-27", "n": 16, "cum": 1667}, {"d": "2026-11-28", "n": 14, "cum": 1681}, {"d": "2026-11-29", "n": 13, "cum": 1694}, {"d": "2026-11-30", "n": 19, "cum": 1713}, {"d": "2026-12-01", "n": 16, "cum": 1729}, {"d": "2026-12-02", "n": 8, "cum": 1737}, {"d": "2026-12-03", "n": 8, "cum": 1745}, {"d": "2026-12-04", "n": 6, "cum": 1751}, {"d": "2026-12-05", "n": 13, "cum": 1764}, {"d": "2026-12-06", "n": 7, "cum": 1771}], "due_daily": [{"d": "2026-09-17", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-18", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-19", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-20", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-21", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-22", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-09-23", "n_due": 1, "n_od": 0, "repaid": 368.0, "remit": 214.0, "profit_pct": 71.96, "overdue_pct": 0.0, "cum_profit_pct": 71.96, "cum_overdue_pct": 0.0}, {"d": "2026-09-24", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 264.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -23.01, "cum_overdue_pct": 50.0}, {"d": "2026-09-25", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 214.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -46.82, "cum_overdue_pct": 66.67}, {"d": "2026-09-26", "n_due": 4, "n_od": 1, "repaid": 3071.0, "remit": 2930.0, "profit_pct": 4.81, "overdue_pct": 25.0, "cum_profit_pct": -5.05, "cum_overdue_pct": 42.86}, {"d": "2026-09-27", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 1800.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -36.57, "cum_overdue_pct": 50.0}, {"d": "2026-09-28", "n_due": 2, "n_od": 2, "repaid": 0.0, "remit": 676.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": -43.6, "cum_overdue_pct": 60.0}, {"d": "2026-09-29", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": -43.6, "cum_overdue_pct": 60.0}, {"d": "2026-09-30", "n_due": 4, "n_od": 1, "repaid": 1605.0, "remit": 1650.0, "profit_pct": -2.73, "overdue_pct": 25.0, "cum_profit_pct": -34.9, "cum_overdue_pct": 50.0}, {"d": "2026-10-01", "n_due": 3, "n_od": 0, "repaid": 20773.0, "remit": 14095.0, "profit_pct": 47.38, "overdue_pct": 0.0, "cum_profit_pct": 18.19, "cum_overdue_pct": 41.18}, {"d": "2026-10-02", "n_due": 4, "n_od": 1, "repaid": 2201.0, "remit": 2290.0, "profit_pct": -3.89, "overdue_pct": 25.0, "cum_profit_pct": 16.1, "cum_overdue_pct": 38.1}, {"d": "2026-10-03", "n_due": 3, "n_od": 0, "repaid": 10626.0, "remit": 6750.0, "profit_pct": 57.42, "overdue_pct": 0.0, "cum_profit_pct": 25.13, "cum_overdue_pct": 33.33}, {"d": "2026-10-04", "n_due": 2, "n_od": 0, "repaid": 4966.0, "remit": 3040.0, "profit_pct": 63.36, "overdue_pct": 0.0, "cum_profit_pct": 28.56, "cum_overdue_pct": 30.77}, {"d": "2026-10-05", "n_due": 5, "n_od": 2, "repaid": 3790.0, "remit": 2980.0, "profit_pct": 27.18, "overdue_pct": 40.0, "cum_profit_pct": 28.44, "cum_overdue_pct": 32.26}, {"d": "2026-10-06", "n_due": 1, "n_od": 0, "repaid": 1268.0, "remit": 780.0, "profit_pct": 62.56, "overdue_pct": 0.0, "cum_profit_pct": 29.15, "cum_overdue_pct": 31.25}, {"d": "2026-10-07", "n_due": 29, "n_od": 11, "repaid": 67654.0, "remit": 60362.0, "profit_pct": 12.08, "overdue_pct": 37.93, "cum_profit_pct": 18.64, "cum_overdue_pct": 34.43}, {"d": "2026-10-08", "n_due": 17, "n_od": 6, "repaid": 40116.0, "remit": 43990.0, "profit_pct": -8.81, "overdue_pct": 35.29, "cum_profit_pct": 10.14, "cum_overdue_pct": 34.62}, {"d": "2026-10-09", "n_due": 32, "n_od": 10, "repaid": 116082.0, "remit": 89445.0, "profit_pct": 29.78, "overdue_pct": 31.25, "cum_profit_pct": 17.73, "cum_overdue_pct": 33.64}, {"d": "2026-10-10", "n_due": 9, "n_od": 3, "repaid": 16622.0, "remit": 13100.0, "profit_pct": 26.89, "overdue_pct": 33.33, "cum_profit_pct": 18.22, "cum_overdue_pct": 33.61}, {"d": "2026-10-11", "n_due": 7, "n_od": 1, "repaid": 21680.0, "remit": 15140.0, "profit_pct": 43.2, "overdue_pct": 14.29, "cum_profit_pct": 19.68, "cum_overdue_pct": 32.54}, {"d": "2026-10-12", "n_due": 22, "n_od": 6, "repaid": 64174.0, "remit": 46798.0, "profit_pct": 37.13, "overdue_pct": 27.27, "cum_profit_pct": 22.34, "cum_overdue_pct": 31.76}, {"d": "2026-10-13", "n_due": 17, "n_od": 8, "repaid": 46322.0, "remit": 39735.0, "profit_pct": 16.58, "overdue_pct": 47.06, "cum_profit_pct": 21.68, "cum_overdue_pct": 33.33}, {"d": "2026-10-14", "n_due": 35, "n_od": 5, "repaid": 191000.0, "remit": 129535.0, "profit_pct": 47.45, "overdue_pct": 14.29, "cum_profit_pct": 28.7, "cum_overdue_pct": 30.0}, {"d": "2026-10-15", "n_due": 44, "n_od": 15, "repaid": 131223.0, "remit": 120290.0, "profit_pct": 9.09, "overdue_pct": 34.09, "cum_profit_pct": 24.74, "cum_overdue_pct": 30.74}, {"d": "2026-10-16", "n_due": 31, "n_od": 1, "repaid": 126912.0, "remit": 86065.0, "profit_pct": 47.46, "overdue_pct": 3.23, "cum_profit_pct": 27.61, "cum_overdue_pct": 27.64}, {"d": "2026-10-17", "n_due": 28, "n_od": 10, "repaid": 129278.9, "remit": 101866.0, "profit_pct": 26.91, "overdue_pct": 35.71, "cum_profit_pct": 27.52, "cum_overdue_pct": 28.38}, {"d": "2026-10-18", "n_due": 16, "n_od": 2, "repaid": 85851.0, "remit": 58750.0, "profit_pct": 46.13, "overdue_pct": 12.5, "cum_profit_pct": 28.81, "cum_overdue_pct": 27.59}, {"d": "2026-10-19", "n_due": 27, "n_od": 10, "repaid": 57194.0, "remit": 60745.0, "profit_pct": -5.85, "overdue_pct": 37.04, "cum_profit_pct": 26.48, "cum_overdue_pct": 28.32}, {"d": "2026-10-20", "n_due": 24, "n_od": 10, "repaid": 101207.0, "remit": 97715.0, "profit_pct": 3.57, "overdue_pct": 41.67, "cum_profit_pct": 24.25, "cum_overdue_pct": 29.19}, {"d": "2026-10-21", "n_due": 32, "n_od": 9, "repaid": 120997.0, "remit": 91640.0, "profit_pct": 32.04, "overdue_pct": 28.12, "cum_profit_pct": 24.9, "cum_overdue_pct": 29.1}, {"d": "2026-10-22", "n_due": 18, "n_od": 7, "repaid": 96859.11, "remit": 74760.0, "profit_pct": 29.56, "overdue_pct": 38.89, "cum_profit_pct": 25.2, "cum_overdue_pct": 29.52}, {"d": "2026-10-23", "n_due": 21, "n_od": 3, "repaid": 134183.0, "remit": 99421.0, "profit_pct": 34.96, "overdue_pct": 14.29, "cum_profit_pct": 25.96, "cum_overdue_pct": 28.8}, {"d": "2026-10-24", "n_due": 23, "n_od": 7, "repaid": 77535.0, "remit": 58215.0, "profit_pct": 33.19, "overdue_pct": 30.43, "cum_profit_pct": 26.28, "cum_overdue_pct": 28.88}, {"d": "2026-10-25", "n_due": 10, "n_od": 3, "repaid": 36016.0, "remit": 29510.0, "profit_pct": 22.05, "overdue_pct": 30.0, "cum_profit_pct": 26.19, "cum_overdue_pct": 28.9}, {"d": "2026-10-26", "n_due": 32, "n_od": 19, "repaid": 119630.0, "remit": 127590.0, "profit_pct": -6.24, "overdue_pct": 59.38, "cum_profit_pct": 23.4, "cum_overdue_pct": 30.83}, {"d": "2026-10-27", "n_due": 23, "n_od": 7, "repaid": 100306.0, "remit": 72230.0, "profit_pct": 38.87, "overdue_pct": 30.43, "cum_profit_pct": 24.12, "cum_overdue_pct": 30.81}, {"d": "2026-10-28", "n_due": 25, "n_od": 9, "repaid": 97906.0, "remit": 76005.0, "profit_pct": 28.82, "overdue_pct": 36.0, "cum_profit_pct": 24.34, "cum_overdue_pct": 31.05}, {"d": "2026-10-29", "n_due": 29, "n_od": 11, "repaid": 138454.0, "remit": 116000.0, "profit_pct": 19.36, "overdue_pct": 37.93, "cum_profit_pct": 24.01, "cum_overdue_pct": 31.39}, {"d": "2026-10-30", "n_due": 24, "n_od": 10, "repaid": 146012.0, "remit": 114675.0, "profit_pct": 27.33, "overdue_pct": 41.67, "cum_profit_pct": 24.21, "cum_overdue_pct": 31.8}, {"d": "2026-10-31", "n_due": 20, "n_od": 3, "repaid": 86310.0, "remit": 68040.0, "profit_pct": 26.85, "overdue_pct": 15.0, "cum_profit_pct": 24.3, "cum_overdue_pct": 31.26}, {"d": "2026-11-01", "n_due": 14, "n_od": 6, "repaid": 34225.0, "remit": 54005.0, "profit_pct": -36.63, "overdue_pct": 42.86, "cum_profit_pct": 22.64, "cum_overdue_pct": 31.51}, {"d": "2026-11-02", "n_due": 28, "n_od": 13, "repaid": 159441.0, "remit": 125085.0, "profit_pct": 27.47, "overdue_pct": 46.43, "cum_profit_pct": 22.93, "cum_overdue_pct": 32.14}, {"d": "2026-11-03", "n_due": 24, "n_od": 7, "repaid": 153608.0, "remit": 115230.0, "profit_pct": 33.31, "overdue_pct": 29.17, "cum_profit_pct": 23.47, "cum_overdue_pct": 32.03}, {"d": "2026-11-04", "n_due": 22, "n_od": 8, "repaid": 99574.0, "remit": 90296.0, "profit_pct": 10.28, "overdue_pct": 36.36, "cum_profit_pct": 22.95, "cum_overdue_pct": 32.17}, {"d": "2026-11-05", "n_due": 29, "n_od": 12, "repaid": 142529.0, "remit": 108255.0, "profit_pct": 31.66, "overdue_pct": 41.38, "cum_profit_pct": 23.34, "cum_overdue_pct": 32.53}, {"d": "2026-11-06", "n_due": 20, "n_od": 9, "repaid": 89297.48, "remit": 78790.0, "profit_pct": 13.34, "overdue_pct": 45.0, "cum_profit_pct": 23.03, "cum_overdue_pct": 32.85}, {"d": "2026-11-07", "n_due": 29, "n_od": 8, "repaid": 170138.0, "remit": 136501.0, "profit_pct": 24.64, "overdue_pct": 27.59, "cum_profit_pct": 23.11, "cum_overdue_pct": 32.66}, {"d": "2026-11-08", "n_due": 13, "n_od": 6, "repaid": 68714.0, "remit": 65950.0, "profit_pct": 4.19, "overdue_pct": 46.15, "cum_profit_pct": 22.65, "cum_overdue_pct": 32.88}, {"d": "2026-11-09", "n_due": 33, "n_od": 15, "repaid": 85533.0, "remit": 111478.0, "profit_pct": -23.27, "overdue_pct": 45.45, "cum_profit_pct": 20.83, "cum_overdue_pct": 33.37}, {"d": "2026-11-10", "n_due": 18, "n_od": 4, "repaid": 82242.0, "remit": 65577.0, "profit_pct": 25.41, "overdue_pct": 22.22, "cum_profit_pct": 20.93, "cum_overdue_pct": 33.14}, {"d": "2026-11-11", "n_due": 22, "n_od": 8, "repaid": 139492.0, "remit": 109410.0, "profit_pct": 27.49, "overdue_pct": 36.36, "cum_profit_pct": 21.17, "cum_overdue_pct": 33.22}, {"d": "2026-11-12", "n_due": 15, "n_od": 7, "repaid": 66664.0, "remit": 80565.0, "profit_pct": -17.25, "overdue_pct": 46.67, "cum_profit_pct": 20.17, "cum_overdue_pct": 33.45}, {"d": "2026-11-13", "n_due": 22, "n_od": 9, "repaid": 122380.2, "remit": 98342.0, "profit_pct": 24.44, "overdue_pct": 40.91, "cum_profit_pct": 20.3, "cum_overdue_pct": 33.62}, {"d": "2026-11-14", "n_due": 27, "n_od": 4, "repaid": 194347.99, "remit": 134150.0, "profit_pct": 44.87, "overdue_pct": 14.81, "cum_profit_pct": 21.3, "cum_overdue_pct": 33.09}, {"d": "2026-11-15", "n_due": 16, "n_od": 9, "repaid": 40017.0, "remit": 53250.0, "profit_pct": -24.85, "overdue_pct": 56.25, "cum_profit_pct": 20.57, "cum_overdue_pct": 33.47}, {"d": "2026-11-16", "n_due": 36, "n_od": 18, "repaid": 202483.0, "remit": 197115.0, "profit_pct": 2.72, "overdue_pct": 50.0, "cum_profit_pct": 19.58, "cum_overdue_pct": 34.07}, {"d": "2026-11-17", "n_due": 14, "n_od": 4, "repaid": 116984.0, "remit": 84925.0, "profit_pct": 37.75, "overdue_pct": 28.57, "cum_profit_pct": 20.0, "cum_overdue_pct": 33.99}, {"d": "2026-11-18", "n_due": 19, "n_od": 6, "repaid": 96194.0, "remit": 72815.0, "profit_pct": 32.11, "overdue_pct": 31.58, "cum_profit_pct": 20.24, "cum_overdue_pct": 33.95}, {"d": "2026-11-19", "n_due": 23, "n_od": 6, "repaid": 80911.0, "remit": 66395.0, "profit_pct": 21.86, "overdue_pct": 26.09, "cum_profit_pct": 20.27, "cum_overdue_pct": 33.78}, {"d": "2026-11-20", "n_due": 25, "n_od": 5, "repaid": 169402.0, "remit": 118320.0, "profit_pct": 43.17, "overdue_pct": 20.0, "cum_profit_pct": 20.96, "cum_overdue_pct": 33.46}, {"d": "2026-11-21", "n_due": 24, "n_od": 11, "repaid": 148420.0, "remit": 134395.0, "profit_pct": 10.44, "overdue_pct": 45.83, "cum_profit_pct": 20.61, "cum_overdue_pct": 33.73}, {"d": "2026-11-22", "n_due": 19, "n_od": 5, "repaid": 170876.0, "remit": 124190.0, "profit_pct": 37.59, "overdue_pct": 26.32, "cum_profit_pct": 21.12, "cum_overdue_pct": 33.6}, {"d": "2026-11-23", "n_due": 40, "n_od": 20, "repaid": 187864.0, "remit": 187005.0, "profit_pct": 0.46, "overdue_pct": 50.0, "cum_profit_pct": 20.23, "cum_overdue_pct": 34.17}, {"d": "2026-11-24", "n_due": 24, "n_od": 8, "repaid": 214222.0, "remit": 161624.0, "profit_pct": 32.54, "overdue_pct": 33.33, "cum_profit_pct": 20.67, "cum_overdue_pct": 34.15}, {"d": "2026-11-25", "n_due": 20, "n_od": 9, "repaid": 82724.0, "remit": 83155.0, "profit_pct": -0.52, "overdue_pct": 45.0, "cum_profit_pct": 20.29, "cum_overdue_pct": 34.33}, {"d": "2026-11-26", "n_due": 16, "n_od": 6, "repaid": 98319.0, "remit": 94880.0, "profit_pct": 3.62, "overdue_pct": 37.5, "cum_profit_pct": 19.95, "cum_overdue_pct": 34.37}, {"d": "2026-11-27", "n_due": 22, "n_od": 9, "repaid": 105033.0, "remit": 84801.0, "profit_pct": 23.86, "overdue_pct": 40.91, "cum_profit_pct": 20.02, "cum_overdue_pct": 34.49}, {"d": "2026-11-28", "n_due": 12, "n_od": 4, "repaid": 120846.0, "remit": 91900.0, "profit_pct": 31.5, "overdue_pct": 33.33, "cum_profit_pct": 20.24, "cum_overdue_pct": 34.48}, {"d": "2026-11-29", "n_due": 18, "n_od": 5, "repaid": 129460.0, "remit": 109295.0, "profit_pct": 18.45, "overdue_pct": 27.78, "cum_profit_pct": 20.2, "cum_overdue_pct": 34.38}, {"d": "2026-11-30", "n_due": 28, "n_od": 14, "repaid": 183979.0, "remit": 151920.0, "profit_pct": 21.1, "overdue_pct": 50.0, "cum_profit_pct": 20.22, "cum_overdue_pct": 34.72}, {"d": "2026-12-01", "n_due": 15, "n_od": 10, "repaid": 69078.0, "remit": 75129.0, "profit_pct": -8.05, "overdue_pct": 66.67, "cum_profit_pct": 19.81, "cum_overdue_pct": 35.08}, {"d": "2026-12-02", "n_due": 20, "n_od": 15, "repaid": 68026.0, "remit": 108460.0, "profit_pct": -37.28, "overdue_pct": 75.0, "cum_profit_pct": 18.65, "cum_overdue_pct": 35.68}, {"d": "2026-12-03", "n_due": 18, "n_od": 5, "repaid": 94164.0, "remit": 85550.0, "profit_pct": 10.07, "overdue_pct": 27.78, "cum_profit_pct": 18.51, "cum_overdue_pct": 35.58}, {"d": "2026-12-04", "n_due": 19, "n_od": 10, "repaid": 131575.0, "remit": 117995.0, "profit_pct": 11.51, "overdue_pct": 52.63, "cum_profit_pct": 18.36, "cum_overdue_pct": 35.81}, {"d": "2026-12-05", "n_due": 21, "n_od": 13, "repaid": 78993.0, "remit": 108300.0, "profit_pct": -27.06, "overdue_pct": 61.9, "cum_profit_pct": 17.48, "cum_overdue_pct": 36.21}, {"d": "2026-12-06", "n_due": 9, "n_od": 2, "repaid": 36824.0, "remit": 37860.0, "profit_pct": -2.74, "overdue_pct": 22.22, "cum_profit_pct": 17.35, "cum_overdue_pct": 36.12}], "strat": [{"strat": "20d+10r", "n_user": 498, "n_apply": 254, "pct": 51.0}, {"strat": "30d+10r", "n_user": 319, "n_apply": 158, "pct": 49.53}, {"strat": "30d", "n_user": 210, "n_apply": 122, "pct": 58.1}, {"strat": "20d", "n_user": 199, "n_apply": 111, "pct": 55.78}, {"strat": "10d", "n_user": 142, "n_apply": 87, "pct": 61.27}, {"strat": "10d+10r", "n_user": 125, "n_apply": 74, "pct": 59.2}], "churn": [{"bin": "7-15d", "n_user": 1493, "n_apply": 806, "pct": 53.99}]};
 
 const col = {cy:'#43c7e7', gr:'#64dcae', am:'#ffc26b', pk:'#f68ab0'};
 Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';

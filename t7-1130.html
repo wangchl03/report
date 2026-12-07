@@ -42,20 +42,20 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
   <div class="kicker">DASHBOARD · T7+ RECALL · 2026-11-30</div>
   <h1>流失 7 天以上召回 · 看板</h1>
   <p class="meta">名单 1,365 人 · 统计至 2026-12-06 · 本周 2026-11-30 起（周一）</p>
-<p class="meta">1130 批次剔除策略为空的用户（NULL、空字符串及纯空格）。</p></div>
+<p class="meta">1130 批次剔除策略为空的用户（NULL、空字符串及纯空格）。</p><p class="meta">按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。</p></div>
 <section class="kpis">
-  <article class="card"><div class="label">提单率</div><div class="num a">15.75%</div><div class="sub">215 / 1,365 · 11/30至今去重用户</div></article>
-  <article class="card"><div class="label">总提单人数</div><div class="num g">215</div><div class="sub">11/30至今任意提单用户</div></article>
+  <article class="card"><div class="label">提单率</div><div class="num a">15.75%</div><div class="sub">215 / 1,365 · 11/30批次去重用户</div></article>
+  <article class="card"><div class="label">总提单人数</div><div class="num g">215</div><div class="sub">11/30批次任意提单用户</div></article>
   <article class="card"><div class="label">本周提单人数</div><div class="num">215</div><div class="sub">本周有过提单的去重用户</div></article>
-  <article class="card"><div class="label">本周新增提单人数</div><div class="num p">215</div><div class="sub">召回后首次提单落在本周</div></article>
-  <article class="card"><div class="label">放款单量</div><div class="num g">218</div><div class="sub">11/30至今已放款订单数</div></article>
+  <article class="card"><div class="label">本周新增提单人数</div><div class="num p">215</div><div class="sub">本批归属首次提单落在本周</div></article>
+  <article class="card"><div class="label">放款单量</div><div class="num g">218</div><div class="sub">11/30批次已放款订单数</div></article>
   <article class="card"><div class="label">本周新增放款单量</div><div class="num">218</div><div class="sub">本周新放款订单数</div></article>
   <article class="card"><div class="label">订单盈利率</div><div class="num a">19.50%</div><div class="sub">到期订单</div></article>
   <article class="card"><div class="label">订单逾期率</div><div class="num p">50.00%</div><div class="sub">到期订单</div></article>
 </section>
 <div class="grid">
-  <div class="card chart"><h3>累计提单人数与提单率</h3><p>按召回后首次提单日累计，分母=1,365</p><div class="box"><canvas id="c1"></canvas></div></div>
-  <div class="card chart"><h3>每日新增首次提单</h3><p>每人只记召回后第一笔提单所在日</p><div class="box"><canvas id="c2"></canvas></div></div>
+  <div class="card chart"><h3>累计提单人数与提单率</h3><p>按本批归属首次提单日累计，分母=1,365</p><div class="box"><canvas id="c1"></canvas></div></div>
+  <div class="card chart"><h3>每日新增首次提单</h3><p>每人只记本批归属第一笔提单所在日</p><div class="box"><canvas id="c2"></canvas></div></div>
 </div>
 <div class="grid" style="margin-top:14px">
   <div class="card chart"><h3>每日提单用户</h3><p>当日有过提单的去重用户</p><div class="box"><canvas id="c3"></canvas></div></div>
@@ -77,9 +77,9 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
 <h2>口径说明</h2>
 <ul>
 <li>名单：<code>wangchuanliang.t7recalllist_1130</code>，批次日 <code>2026-11-30</code>，按 <code>churn_user_id</code> 去重。以整表为该批次名单。1130 批次剔除策略为空的用户（NULL、空字符串及纯空格）。</li>
-<li>提单：<code>apply_date</code> 在 <code>2026-11-30</code> 至 <code>CURRENT_DATE-1</code>。总提单人数=召回后任意提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=召回后首次提单日期落在本周（周一 <code>DATE_TRUNC('week', CURRENT_DATE-1)</code> 至 <code>CURRENT_DATE-1</code>）。</li>
+<li>提单：<code>apply_date</code> 自本批召回日起，早于该用户下一次有效召回日，且不超过 <code>CURRENT_DATE-1</code>。总提单人数=本批归属提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=本批归属首次提单日期落在本周（周一 <code>DATE_TRUNC('week', CURRENT_DATE-1)</code> 至 <code>CURRENT_DATE-1</code>）。</li>
 <li>放款：<code>is_remit = 1</code> 且 <code>remit_amt &gt; 0</code>，放款日不超过 <code>CURRENT_DATE-1</code>；本周新增放款按放款日（本页为 <code>o.remit_date::date</code>）落在本周的订单数。</li>
-<li>到期盈利 / 逾期：召回后提单且 <code>is_due = 1</code>、<code>is_remit = 1</code>、<code>remit_amt &gt; 0</code>，且 <code>due_date &lt; CURRENT_DATE</code>。盈利率 = <code>(repaid_amt − remit_amt) / remit_amt</code>；逾期率 = <code>loan_status_code = 8</code> 占到期放款单。</li>
+<li>到期盈利 / 逾期：提单归属本批且 <code>is_due = 1</code>、<code>is_remit = 1</code>、<code>remit_amt &gt; 0</code>，且 <code>due_date &lt; CURRENT_DATE</code>。盈利率 = <code>(repaid_amt − remit_amt) / remit_amt</code>；逾期率 = <code>loan_status_code = 8</code> 占到期放款单。</li>
 <li>转化结构：已提单 vs 名单中尚未提单。分层 / 流失天数：名单人数与对应提单率。</li>
 </ul>
 <h2>附录：</h2>
@@ -87,7 +87,7 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：wangchuanliang.t7recalllist_1130
 -- 名单补充：1130 批次剔除策略为空的用户（NULL、空字符串及纯空格）。
--- 日历起点：2026-11-30；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
+-- 日历起点：2026-11-30；订单按提单前最近一次有效召回归属，窗口为 recall_dt &lt;= apply_date &lt; next_recall_dt；放款及到期跟随原提单归属
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：o.remit_date::date
 -- 本周：DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE - 1)::date（周一）
@@ -110,6 +110,7 @@ WHERE table_schema = &#x27;wangchuanliang&#x27;
 -- ---------------------------------------------------------------------------
 DROP TABLE IF EXISTS tmp_t7_u;
 CREATE TEMP TABLE tmp_t7_u AS
+WITH selected_batch AS (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, &#x27;NA&#x27;) AS strat,
        churn_days,
@@ -117,7 +118,26 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1130
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id &lt;&gt; 5101518
-  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL;
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+), later_recall_lists AS (
+
+SELECT DISTINCT churn_user_id::bigint AS user_id,
+       COALESCE(strat, &#x27;NA&#x27;) AS strat,
+       churn_days,
+       DATE &#x27;2026-12-05&#x27; AS recall_dt
+FROM wangchuanliang.t7recalllist_1205
+WHERE churn_user_id IS NOT NULL
+  AND churn_user_id &lt;&gt; 5101518
+  AND NULLIF(BTRIM(strat), &#x27;&#x27;) IS NOT NULL
+
+), next_recalls AS (
+    SELECT user_id, MIN(recall_dt) AS next_recall_dt
+    FROM later_recall_lists
+    GROUP BY user_id
+)
+SELECT s.*, n.next_recall_dt
+FROM selected_batch s
+LEFT JOIN next_recalls n ON n.user_id=s.user_id;
 
 -- ---------------------------------------------------------------------------
 -- 2) KPI（提单率、本周提单/新增提单、放款、到期盈利与逾期）
@@ -132,14 +152,14 @@ apply_u AS (
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of
     GROUP BY 1
 )
 SELECT
@@ -151,49 +171,49 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
+     WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt &gt;= p.week_start AND f.first_dt &lt;= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.remit_date::date &lt;= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+     WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) &gt; 0
        AND o.remit_date::date &gt;= p.week_start AND o.remit_date::date &lt;= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0 AND o.loan_status_code = 8
                AND o.due_date &lt; CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
@@ -203,13 +223,13 @@ SELECT
 -- 逾期率 = n_due_od / n_due
 
 -- ---------------------------------------------------------------------------
--- 3) 召回后首次提单日分布（累计人数、累计提单率）
+-- 3) 本批归属首次提单日分布（累计人数、累计提单率）
 -- ---------------------------------------------------------------------------
 WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -225,7 +245,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
 GROUP BY 1
 ORDER BY 1;
 
@@ -235,7 +255,7 @@ ORDER BY 1;
 SELECT o.remit_date::date::text AS d, COUNT(*) AS n
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt)
   AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND o.remit_date::date IS NOT NULL
   AND o.remit_date::date &lt;= (CURRENT_DATE - 1)
@@ -252,7 +272,7 @@ SELECT o.due_date::text AS d,
        SUM(o.remit_amt) AS remit
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt)
   AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND o.due_date IS NOT NULL
   AND o.due_date &lt; CURRENT_DATE
@@ -270,7 +290,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -294,7 +314,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt) AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1;
 </pre></details>
@@ -424,7 +444,7 @@ BATCHES = [
 
 def cumulative_list_parts():
     return [
-        &quot;SELECT d.*, &#x27;&quot; + b[&quot;slug&quot;] + &quot;&#x27;::text AS source_batch FROM (&quot; + list_cte(b) + &quot;) d&quot;
+        &quot;SELECT d.*, &#x27;&quot; + b[&quot;slug&quot;] + &quot;&#x27;::text AS source_batch FROM (&quot; + raw_list_cte(b) + &quot;) d&quot;
         for b in BATCHES if not b.get(&quot;cumulative&quot;)
     ]
 
@@ -437,6 +457,27 @@ def list_cte(batch) -&gt; str:
             FROM all_recall_lists WHERE recall_dt&lt;=CURRENT_DATE-1
         )
         SELECT user_id,strat,churn_days,recall_dt FROM ranked_users WHERE rn=1&quot;&quot;&quot;
+    selected = raw_list_cte(batch)
+    later = [b for b in BATCHES if not b.get(&quot;cumulative&quot;) and b[&quot;recall_date&quot;] &gt; batch[&quot;recall_date&quot;]]
+    if not later:
+        return &quot;SELECT s.*, NULL::date AS next_recall_dt FROM (&quot; + selected + &quot;) s&quot;
+    # A later valid recall ends this user&#x27;s current recall episode. Orders keep
+    # this attribution after funding/maturity, using their original apply_date.
+    future_lists = &quot;\nUNION ALL\n&quot;.join(raw_list_cte(b) for b in later)
+    return f&quot;&quot;&quot;WITH selected_batch AS ({selected}), later_recall_lists AS (
+{future_lists}
+), next_recalls AS (
+    SELECT user_id, MIN(recall_dt) AS next_recall_dt
+    FROM later_recall_lists
+    GROUP BY user_id
+)
+SELECT s.*, n.next_recall_dt
+FROM selected_batch s
+LEFT JOIN next_recalls n ON n.user_id=s.user_id&quot;&quot;&quot;
+
+
+def raw_list_cte(batch) -&gt; str:
+    &quot;&quot;&quot;Original eligible list; also preserves the cumulative population rules.&quot;&quot;&quot;
     extra = &quot;&quot;
     if batch.get(&quot;filter_recall_date&quot;):
         extra = (
@@ -454,6 +495,14 @@ FROM {batch[&#x27;table&#x27;]}
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id &lt;&gt; 5101518{extra}
 &quot;&quot;&quot;
+
+
+def order_scope(batch) -&gt; str:
+    &quot;&quot;&quot;Assign an order by its application date; a boundary day belongs to the new recall.&quot;&quot;&quot;
+    clause = &quot;o.apply_date &gt;= u.recall_dt&quot;
+    if not batch.get(&quot;cumulative&quot;):
+        clause += &quot; AND (u.next_recall_dt IS NULL OR o.apply_date &lt; u.next_recall_dt)&quot;
+    return clause
 
 
 def cohort_note(batch) -&gt; str:
@@ -606,6 +655,7 @@ def one(cur, sql):
 
 def fetch(batch):
     U = list_cte(batch)
+    APPLY_SCOPE = order_scope(batch)
     RECALL_DATE = batch[&quot;recall_date&quot;]
     conn = connect()
     cur = conn.cursor()
@@ -634,14 +684,14 @@ def fetch(batch):
             FROM u
             INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
             CROSS JOIN params p
-            WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+            WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
         ),
         first_apply AS (
             SELECT o.user_id, MIN(o.apply_date) AS first_dt
             FROM u
             INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
             CROSS JOIN params p
-            WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+            WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
             GROUP BY 1
         )
         SELECT
@@ -651,49 +701,49 @@ def fetch(batch):
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
+             WHERE {APPLY_SCOPE} AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
             (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
              WHERE f.first_dt &gt;= p.week_start AND f.first_dt &lt;= p.as_of) AS n_first_week,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND {remit_day} &lt;= p.as_of) AS n_remit,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND {remit_day} &gt;= p.week_start AND {remit_day} &lt;= p.as_of) AS n_remit_week,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS n_due,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0 AND o.loan_status_code = 8
                AND o.due_date &lt; CURRENT_DATE) AS n_due_od,
             (SELECT SUM(COALESCE(o.repaid_amt, 0))
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_repaid,
             (SELECT SUM(o.remit_amt)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_remit,
             (SELECT week_start FROM params) AS week_start,
@@ -728,6 +778,10 @@ def fetch(batch):
         &quot;recall_date&quot;: RECALL_DATE,
         &quot;remit_day&quot;: remit_day,
     }
+    if not batch.get(&quot;cumulative&quot;):
+        # Retain additive monetary totals: combined profitability must be weighted
+        # by actual principal, never the average of rounded batch percentages.
+        kpi_out.update(due_repaid=due_repaid, due_remit=due_remit)
 
     print(&quot;daily series&quot;, flush=True)
     first_daily = rows(
@@ -738,7 +792,7 @@ def fetch(batch):
           SELECT o.user_id, MIN(o.apply_date) AS first_apply
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
           GROUP BY 1
         )
         SELECT first_apply::text AS d, COUNT(*) AS n
@@ -761,7 +815,7 @@ def fetch(batch):
                COUNT(DISTINCT o.user_id) AS n_user
         FROM u
         INNER JOIN order_loan_f_v2_copy o
-          ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+          ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
         GROUP BY 1 ORDER BY 1
         &quot;&quot;&quot;,
     )
@@ -776,7 +830,7 @@ def fetch(batch):
         SELECT {remit_day}::text AS d, COUNT(*) AS n
         FROM u
         INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-        WHERE o.apply_date &gt;= u.recall_dt
+        WHERE {APPLY_SCOPE}
           AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
           AND {remit_day} IS NOT NULL
           AND {remit_day} &lt;= (CURRENT_DATE - 1)
@@ -800,7 +854,7 @@ def fetch(batch):
                SUM(o.remit_amt) AS remit
         FROM u
         INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-        WHERE o.apply_date &gt;= u.recall_dt
+        WHERE {APPLY_SCOPE}
           AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
           AND o.due_date IS NOT NULL
           AND o.due_date &lt; CURRENT_DATE
@@ -819,7 +873,7 @@ def fetch(batch):
           SELECT DISTINCT o.user_id
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
         ) a ON a.user_id = u.user_id
         GROUP BY 1 ORDER BY n_user DESC
         &quot;&quot;&quot;,
@@ -849,7 +903,7 @@ def fetch(batch):
           SELECT DISTINCT o.user_id
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
         ) a ON a.user_id = u.user_id
         GROUP BY 1
         &quot;&quot;&quot;,
@@ -868,6 +922,11 @@ def fetch(batch):
 
     conn.close()
     return {
+        **({&quot;attribution&quot;: {
+            &quot;mode&quot;: &quot;latest_valid_recall_before_apply&quot;,
+            &quot;user_count_unit&quot;: &quot;recall_occurrence&quot;,
+            &quot;interval&quot;: &quot;recall_dt &lt;= apply_date &lt; next_recall_dt&quot;,
+        }} if not batch.get(&quot;cumulative&quot;) else {}),
         &quot;kpi&quot;: kpi_out,
         &quot;first_daily&quot;: first_daily,
         &quot;apply_daily&quot;: apply_daily,
@@ -882,11 +941,18 @@ def build_sql(batch, remit_day: str) -&gt; str:
     LIST_TABLE = batch[&quot;table&quot;]
     RECALL_DATE = batch[&quot;recall_date&quot;]
     u_body = list_cte(batch).strip()
+    APPLY_SCOPE = order_scope(batch)
+    scope_description = (
+        &quot;订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期&quot;
+        if batch.get(&quot;cumulative&quot;)
+        else &quot;订单按提单前最近一次有效召回归属，窗口为 recall_dt &lt;= apply_date &lt; next_recall_dt；放款及到期跟随原提单归属&quot;
+    )
+    first_scope = &quot;召回后首次&quot; if batch.get(&quot;cumulative&quot;) else &quot;本批归属首次&quot;
     return f&quot;&quot;&quot;-- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：{LIST_TABLE}
 -- 名单补充：{cohort_note(batch) or &quot;该批次名单筛选口径不变&quot;}
--- 日历起点：{RECALL_DATE}；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
+-- 日历起点：{RECALL_DATE}；{scope_description}
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：{remit_day}
 -- 本周：DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE - 1)::date（周一）
@@ -924,14 +990,14 @@ apply_u AS (
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
     CROSS JOIN params p
-    WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of
+    WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of
     GROUP BY 1
 )
 SELECT
@@ -943,49 +1009,49 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
+     WHERE {APPLY_SCOPE} AND o.apply_date &gt;= p.week_start AND o.apply_date &lt;= p.as_of) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt &gt;= p.week_start AND f.first_dt &lt;= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND {remit_day} &lt;= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
+     WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) &gt; 0
        AND {remit_day} &gt;= p.week_start AND {remit_day} &lt;= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0 AND o.loan_status_code = 8
                AND o.due_date &lt; CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.apply_date &lt;= p.as_of AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) &gt; 0
                AND o.due_date &lt; CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
@@ -995,13 +1061,13 @@ SELECT
 -- 逾期率 = n_due_od / n_due
 
 -- ---------------------------------------------------------------------------
--- 3) 召回后首次提单日分布（累计人数、累计提单率）
+-- 3) {first_scope}提单日分布（累计人数、累计提单率）
 -- ---------------------------------------------------------------------------
 WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -1017,7 +1083,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
 GROUP BY 1
 ORDER BY 1;
 
@@ -1027,7 +1093,7 @@ ORDER BY 1;
 SELECT {remit_day}::text AS d, COUNT(*) AS n
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE {APPLY_SCOPE}
   AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND {remit_day} IS NOT NULL
   AND {remit_day} &lt;= (CURRENT_DATE - 1)
@@ -1044,7 +1110,7 @@ SELECT o.due_date::text AS d,
        SUM(o.remit_amt) AS remit
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date &gt;= u.recall_dt
+WHERE {APPLY_SCOPE}
   AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) &gt; 0
   AND o.due_date IS NOT NULL
   AND o.due_date &lt; CURRENT_DATE
@@ -1062,7 +1128,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -1086,7 +1152,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date &gt;= u.recall_dt AND o.apply_date &lt;= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date &lt;= (CURRENT_DATE - 1)
 ) a ON a.user_id = u.user_id
 GROUP BY 1;
 &quot;&quot;&quot;
@@ -1101,8 +1167,18 @@ def write_html(data, batch):
     md = md_label(RECALL_DATE)
     due_note = (f&quot;到期 {k[&#x27;n_due&#x27;]:,} 单&quot; if k[&#x27;n_due&#x27;] else &quot;尚无到期订单&quot;) if batch[&#x27;slug&#x27;] in (&#x27;1010&#x27;,&#x27;1016&#x27;) else &quot;到期订单&quot;
     list_note = &quot;&quot;
-    period_label = &quot;首次召回后&quot; if batch.get(&quot;cumulative&quot;) else md + &quot;至今&quot;
+    period_label = &quot;首次召回后&quot; if batch.get(&quot;cumulative&quot;) else md + &quot;批次&quot;
     scope_note = f&#x27;&lt;p class=&quot;meta&quot;&gt;{cohort_note(batch)}&lt;/p&gt;&#x27; if cohort_note(batch) else &quot;&quot;
+    if not batch.get(&quot;cumulative&quot;):
+        scope_note += &#x27;&lt;p class=&quot;meta&quot;&gt;按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。&lt;/p&gt;&#x27;
+    apply_window = (
+        f&#x27;&lt;code&gt;apply_date&lt;/code&gt; 在 &lt;code&gt;{RECALL_DATE}&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;。&#x27;
+        if batch.get(&quot;cumulative&quot;)
+        else &#x27;&lt;code&gt;apply_date&lt;/code&gt; 自本批召回日起，早于该用户下一次有效召回日，且不超过 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;。&#x27;
+    )
+    total_apply_note = &quot;召回后任意提单用户去重&quot; if batch.get(&quot;cumulative&quot;) else &quot;本批归属提单用户去重&quot;
+    first_apply_note = &quot;召回后首次提单&quot; if batch.get(&quot;cumulative&quot;) else &quot;本批归属首次提单&quot;
+    due_order_note = &quot;召回后提单&quot; if batch.get(&quot;cumulative&quot;) else &quot;提单归属本批&quot;
     HTML_PATH = HERE / f&quot;t7-{batch[&#x27;slug&#x27;]}.html&quot;
     json_name = f&quot;t7_{batch[&#x27;slug&#x27;]}_dashboard_data.json&quot;
 
@@ -1161,15 +1237,15 @@ details.code pre{{overflow:auto;max-height:520px;font-size:11px;line-height:1.45
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;{pct(k[&#x27;apply_rate&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{fmt(k[&#x27;n_apply&#x27;])} / {fmt(k[&#x27;n_user&#x27;])} · {period_label}去重用户&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人数&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;{fmt(k[&#x27;n_apply&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{period_label}任意提单用户&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人数&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;{fmt(k[&#x27;n_apply_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的去重用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;{fmt(k[&#x27;n_first_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;召回后首次提单落在本周&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;{fmt(k[&#x27;n_first_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{first_apply_note}落在本周&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;{fmt(k[&#x27;n_remit&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{period_label}已放款订单数&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;{fmt(k[&#x27;n_remit_week&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;{pct(k[&#x27;profit_pct&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{due_note}&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;{pct(k[&#x27;overdue_pct&#x27;])}&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;{due_note}&lt;/div&gt;&lt;/article&gt;
 &lt;/section&gt;
 &lt;div class=&quot;grid&quot;&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按召回后首次提单日累计，分母={fmt(k[&#x27;n_user&#x27;])}&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记召回后第一笔提单所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按{first_apply_note}日累计，分母={fmt(k[&#x27;n_user&#x27;])}&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记{first_apply_note.replace(&#x27;首次&#x27;, &#x27;第一笔&#x27;)}所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
   &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日提单用户&lt;/h3&gt;&lt;p&gt;当日有过提单的去重用户&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c3&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1367,11 +1443,11 @@ new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:
             else (&quot;合并各批次合格名单后，每位用户取首次入选日期。&quot; if batch.get(&quot;cumulative&quot;) else &quot;以整表为该批次名单。&quot;)
         )
         + cohort_note(batch) + &quot;&lt;/li&gt;\n&quot;
-        f&quot;&lt;li&gt;提单：&lt;code&gt;apply_date&lt;/code&gt; 在 &lt;code&gt;{RECALL_DATE}&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;。总提单人数=召回后任意提单用户去重；本周提单=本周任意提单用户去重；本周新增提单=召回后首次提单日期落在本周（周一 &lt;code&gt;DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE-1)&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;）。&lt;/li&gt;\n&quot;
+        f&quot;&lt;li&gt;提单：{apply_window}总提单人数={total_apply_note}；本周提单=本周任意提单用户去重；本周新增提单={first_apply_note}日期落在本周（周一 &lt;code&gt;DATE_TRUNC(&#x27;week&#x27;, CURRENT_DATE-1)&lt;/code&gt; 至 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;）。&lt;/li&gt;\n&quot;
         &quot;&lt;li&gt;放款：&lt;code&gt;is_remit = 1&lt;/code&gt; 且 &lt;code&gt;remit_amt &amp;gt; 0&lt;/code&gt;，放款日不超过 &lt;code&gt;CURRENT_DATE-1&lt;/code&gt;；本周新增放款按放款日（本页为 &lt;code&gt;&quot;
         + html_lib.escape(str(k[&quot;remit_day&quot;]))
         + &quot;&lt;/code&gt;）落在本周的订单数。&lt;/li&gt;\n&quot;
-        &quot;&lt;li&gt;到期盈利 / 逾期：召回后提单且 &lt;code&gt;is_due = 1&lt;/code&gt;、&lt;code&gt;is_remit = 1&lt;/code&gt;、&lt;code&gt;remit_amt &amp;gt; 0&lt;/code&gt;，且 &lt;code&gt;due_date &amp;lt; CURRENT_DATE&lt;/code&gt;。盈利率 = &lt;code&gt;(repaid_amt − remit_amt) / remit_amt&lt;/code&gt;；逾期率 = &lt;code&gt;loan_status_code = 8&lt;/code&gt; 占到期放款单。&lt;/li&gt;\n&quot;
+        f&quot;&lt;li&gt;到期盈利 / 逾期：{due_order_note}且 &lt;code&gt;is_due = 1&lt;/code&gt;、&lt;code&gt;is_remit = 1&lt;/code&gt;、&lt;code&gt;remit_amt &amp;gt; 0&lt;/code&gt;，且 &lt;code&gt;due_date &amp;lt; CURRENT_DATE&lt;/code&gt;。盈利率 = &lt;code&gt;(repaid_amt − remit_amt) / remit_amt&lt;/code&gt;；逾期率 = &lt;code&gt;loan_status_code = 8&lt;/code&gt; 占到期放款单。&lt;/li&gt;\n&quot;
         &quot;&lt;li&gt;转化结构：已提单 vs 名单中尚未提单。分层 / 流失天数：名单人数与对应提单率。&lt;/li&gt;\n&quot;
         &quot;&lt;/ul&gt;\n&quot;
         &quot;&lt;h2&gt;附录：&lt;/h2&gt;\n&quot;
@@ -1551,29 +1627,218 @@ new Chart(document.getElementById(&#x27;__P__c10&#x27;), {type:&#x27;bar&#x27;, 
     return js.replace(&quot;__P__&quot;, pfx)
 
 
+def monthly_panel_body():
+    &quot;&quot;&quot;A single reusable panel; batch selections are aggregated in the browser.&quot;&quot;&quot;
+    return &quot;&quot;&quot;
+&lt;div class=&quot;top&quot;&gt;
+  &lt;div class=&quot;kicker&quot; id=&quot;selection-title&quot;&gt;月度召回&lt;/div&gt;
+  &lt;p class=&quot;meta&quot; id=&quot;selection-summary&quot;&gt;&lt;/p&gt;
+  &lt;p class=&quot;meta selected-batches&quot; id=&quot;selection-batches&quot;&gt;&lt;/p&gt;
+  &lt;p class=&quot;meta&quot;&gt;按召回月份分组，后续表现统计至业务昨日；订单按提单前最近一次有效召回归属，同一用户可跨批次重复计数。&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;empty-state&quot; id=&quot;selection-empty&quot; role=&quot;status&quot; hidden&gt;尚未选择批次，请点击上方批次胶囊，或选择“全选”。&lt;/div&gt;
+&lt;div id=&quot;selection-data&quot;&gt;
+&lt;section class=&quot;kpis&quot; aria-label=&quot;已选批次汇总指标&quot;&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot; data-metric=&quot;apply_rate&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot; id=&quot;selection-rate-note&quot;&gt;&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人次&lt;/div&gt;&lt;div class=&quot;num g&quot; data-metric=&quot;n_apply&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;每批次内去重，跨批次累计&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人次&lt;/div&gt;&lt;div class=&quot;num&quot; data-metric=&quot;n_apply_week&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的召回人次&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人次&lt;/div&gt;&lt;div class=&quot;num p&quot; data-metric=&quot;n_first_week&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;各批次首次提单落在本周&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot; data-metric=&quot;n_remit&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;归属于已选批次的放款订单&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot; data-metric=&quot;n_remit_week&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot; data-metric=&quot;profit_pct&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub selection-due-note&quot;&gt;&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot; data-metric=&quot;overdue_pct&quot;&gt;&lt;/div&gt;&lt;div class=&quot;sub selection-due-note&quot;&gt;&lt;/div&gt;&lt;/article&gt;
+&lt;/section&gt;
+&lt;div class=&quot;grid&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人次与提单率&lt;/h3&gt;&lt;p id=&quot;selection-first-note&quot;&gt;&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每批次各记首次提单，跨批次可重复&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日提单人次&lt;/h3&gt;&lt;p&gt;每批次内当日提单用户去重，跨批次累计&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c3&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日放款单量与累计&lt;/h3&gt;&lt;p&gt;按提单归属批次统计放款订单&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c4&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;按到期日的盈利率&lt;/h3&gt;&lt;p&gt;当天到期单 vs 累计到期单，按放款本金加权&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c5&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;按到期日的逾期率&lt;/h3&gt;&lt;p&gt;当天到期单 vs 累计到期单，逾期单量／到期单量&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c6&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;转化结构&lt;/h3&gt;&lt;p&gt;已提单 vs 尚未提单的召回人次&lt;/p&gt;&lt;div class=&quot;box pie&quot;&gt;&lt;canvas id=&quot;selection_c7&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;本周 vs 累计&lt;/h3&gt;&lt;p&gt;已选批次的提单人次与放款单量&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c8&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;分层 strat 提单率&lt;/h3&gt;&lt;p&gt;召回人次柱 + 提单率折线&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c9&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;流失天数提单率&lt;/h3&gt;&lt;p&gt;7–15 / 16–30 / 31–60 / 61–90 / 91–180 / 180d+&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;selection_c10&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&quot;&quot;&quot;
+
+
+def monthly_selection_js():
+    return r&quot;&quot;&quot;
+function rounded(value) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+function calendar(start, end) {
+  const result = [];
+  const day = new Date(start + &#x27;T00:00:00Z&#x27;);
+  while (day.toISOString().slice(0,10) &lt;= end) {
+    result.push(day.toISOString().slice(0,10)); day.setUTCDate(day.getUTCDate()+1);
+  }
+  return result;
+}
+function aggregateBatches(slugs) {
+  const parts = slugs.map(slug =&gt; DATA[slug]);
+  if (!parts.length) return null;
+  const cutoffs = [...new Set(parts.map(d =&gt; d.kpi.as_of))];
+  if (cutoffs.length !== 1) throw new Error(&#x27;批次统计截止日不一致，请刷新后重试。&#x27;);
+  const start = slugs.map(slug =&gt; BATCH_META[slug].recall_date).sort()[0];
+  const days = calendar(start, cutoffs[0]);
+  const k = {as_of:cutoffs[0], recall_date:start, week_start:parts[0].kpi.week_start};
+  [&#x27;n_user&#x27;,&#x27;n_apply&#x27;,&#x27;n_apply_week&#x27;,&#x27;n_first_week&#x27;,&#x27;n_remit&#x27;,&#x27;n_remit_week&#x27;,&#x27;n_due&#x27;,&#x27;n_due_od&#x27;].forEach(key =&gt; {
+    k[key] = parts.reduce((total,d) =&gt; total + Number(d.kpi[key] || 0), 0);
+  });
+  // Never average batch percentages: combine the actual matured-order cash amounts.
+  k.due_remit = parts.reduce((total,d) =&gt; total + Number(d.kpi.due_remit ?? d.due_daily.reduce((sum,r)=&gt;sum+Number(r.remit||0),0)), 0);
+  k.due_repaid = parts.reduce((total,d) =&gt; total + Number(d.kpi.due_repaid ?? d.due_daily.reduce((sum,r)=&gt;sum+Number(r.repaid||0),0)), 0);
+  k.apply_rate = k.n_user ? rounded(100*k.n_apply/k.n_user) : 0;
+  k.profit_pct = k.due_remit ? rounded(100*(k.due_repaid-k.due_remit)/k.due_remit) : null;
+  k.overdue_pct = k.n_due ? rounded(100*k.n_due_od/k.n_due) : null;
+  function mergeDaily(key, fields) {
+    const merged = new Map(days.map(d =&gt; [d, Object.fromEntries([[&#x27;d&#x27;,d],...fields.map(f=&gt;[f,0])])]));
+    parts.forEach(data =&gt; (data[key] || []).forEach(row =&gt; {
+      const target = merged.get(row.d);
+      if (target) fields.forEach(field =&gt; { target[field] += Number(row[field] || 0); });
+    }));
+    return [...merged.values()];
+  }
+  const first = mergeDaily(&#x27;first_daily&#x27;,[&#x27;n&#x27;]); let firstCum=0;
+  first.forEach(row =&gt; { row.cum=firstCum+=row.n; row.rate=k.n_user ? rounded(100*firstCum/k.n_user) : 0; });
+  const remit = mergeDaily(&#x27;remit_daily&#x27;,[&#x27;n&#x27;]); let remitCum=0;
+  remit.forEach(row =&gt; { row.cum=remitCum+=row.n; });
+  const due = mergeDaily(&#x27;due_daily&#x27;,[&#x27;n_due&#x27;,&#x27;n_od&#x27;,&#x27;remit&#x27;,&#x27;repaid&#x27;]);
+  let principal=0, repaid=0, dueCount=0, overdueCount=0;
+  due.forEach(row =&gt; {
+    row.profit_pct=row.remit ? rounded(100*(row.repaid-row.remit)/row.remit) : null;
+    row.overdue_pct=row.n_due ? rounded(100*row.n_od/row.n_due) : null;
+    principal+=row.remit; repaid+=row.repaid; dueCount+=row.n_due; overdueCount+=row.n_od;
+    row.cum_profit_pct=principal ? rounded(100*(repaid-principal)/principal) : null;
+    row.cum_overdue_pct=dueCount ? rounded(100*overdueCount/dueCount) : null;
+  });
+  function mergeGroups(key, field) {
+    const groups = new Map();
+    parts.forEach(data =&gt; (data[key] || []).forEach(row =&gt; {
+      const target = groups.get(row[field]) || {[field]:row[field], n_user:0, n_apply:0};
+      target.n_user += Number(row.n_user||0); target.n_apply += Number(row.n_apply||0);
+      groups.set(row[field],target);
+    }));
+    const rows = [...groups.values()];
+    rows.forEach(row =&gt; { row.pct=row.n_user ? rounded(100*row.n_apply/row.n_user) : 0; });
+    return rows;
+  }
+  const churnOrder=[&#x27;7-15d&#x27;,&#x27;16-30d&#x27;,&#x27;31-60d&#x27;,&#x27;61-90d&#x27;,&#x27;91-180d&#x27;,&#x27;180d+&#x27;];
+  return {kpi:k,first_daily:first,apply_daily:mergeDaily(&#x27;apply_daily&#x27;,[&#x27;n_user&#x27;,&#x27;n_order&#x27;]),
+    remit_daily:remit,due_daily:due,
+    strat:mergeGroups(&#x27;strat&#x27;,&#x27;strat&#x27;).sort((a,b)=&gt;b.n_user-a.n_user || a.strat.localeCompare(b.strat)),
+    churn:mergeGroups(&#x27;churn&#x27;,&#x27;bin&#x27;).sort((a,b)=&gt;churnOrder.indexOf(a.bin)-churnOrder.indexOf(b.bin))};
+}
+const monthSelections = new Map(MONTHS.map(month =&gt; [month.key,new Set(month.slugs)]));
+let activeMonth = null, selectionVersion = 0, selectionData = null;
+const numberText = value =&gt; Number(value||0).toLocaleString(&#x27;en-US&#x27;);
+const percentText = value =&gt; value == null ? &#x27;—&#x27; : Number(value).toFixed(2)+&#x27;%&#x27;;
+function setView(view) {
+  document.querySelectorAll(&#x27;.panel&#x27;).forEach(panel =&gt; panel.classList.toggle(&#x27;on&#x27;,panel.id===&#x27;p-&#x27;+view));
+  document.querySelectorAll(&#x27;.period-tabs button&#x27;).forEach(button =&gt; {
+    const selected = view===&#x27;cumulative&#x27; ? button.dataset.mode===&#x27;cumulative&#x27; : button.dataset.month===activeMonth;
+    button.classList.toggle(&#x27;on&#x27;,selected); button.setAttribute(&#x27;aria-pressed&#x27;,String(selected));
+  });
+  document.getElementById(&#x27;batch-filter&#x27;).hidden = view===&#x27;cumulative&#x27;;
+}
+function destroySelectionCharts() {
+  document.querySelectorAll(&#x27;#p-selection canvas&#x27;).forEach(canvas =&gt; { const chart=Chart.getChart(canvas); if(chart) chart.destroy(); });
+  document.querySelectorAll(&#x27;#p-selection .chart-tip&#x27;).forEach(tip=&gt;tip.remove());
+}
+function renderSelection() {
+  const month=MONTHS.find(month=&gt;month.key===activeMonth), chosen=monthSelections.get(activeMonth);
+  const slugs=month.slugs.filter(slug=&gt;chosen.has(slug));
+  const version=++selectionVersion;
+  destroySelectionCharts();
+  document.querySelectorAll(&#x27;#batch-buttons button&#x27;).forEach(button=&gt;{
+    const selected=chosen.has(button.dataset.batch);
+    button.classList.toggle(&#x27;on&#x27;,selected);button.setAttribute(&#x27;aria-pressed&#x27;,String(selected));
+  });
+  document.getElementById(&#x27;selection-count&#x27;).textContent=&#x27;已选 &#x27;+slugs.length+&#x27; / &#x27;+month.slugs.length+&#x27; 个批次&#x27;;
+  document.getElementById(&#x27;selection-title&#x27;).textContent=month.label+&#x27;召回 · 已选 &#x27;+slugs.length+&#x27; 个批次&#x27;;
+  document.getElementById(&#x27;selection-batches&#x27;).textContent=slugs.length ? &#x27;批次：&#x27;+slugs.map(slug=&gt;BATCH_META[slug].label).join(&#x27;、&#x27;) : &#x27;&#x27;;
+  const empty=document.getElementById(&#x27;selection-empty&#x27;), content=document.getElementById(&#x27;selection-data&#x27;);
+  empty.hidden=slugs.length&gt;0;content.hidden=!slugs.length;
+  document.getElementById(&#x27;selection-summary&#x27;).textContent=&#x27;&#x27;;
+  if(!slugs.length) { selectionData=null;empty.textContent=&#x27;尚未选择批次，请点击上方批次胶囊，或选择“全选”。&#x27;;return; }
+  try { selectionData=aggregateBatches(slugs); }
+  catch(error) { content.hidden=true;empty.hidden=false;empty.textContent=error.message;return; }
+  const k=selectionData.kpi;
+  document.getElementById(&#x27;selection-summary&#x27;).textContent=&#x27;召回 &#x27;+numberText(k.n_user)+&#x27; 人次 · 统计至 &#x27;+k.as_of+&#x27; · 本周 &#x27;+k.week_start+&#x27; 起（周一）&#x27;;
+  document.querySelectorAll(&#x27;#p-selection [data-metric]&#x27;).forEach(element=&gt;{
+    const key=element.dataset.metric;element.textContent=key.endsWith(&#x27;_pct&#x27;) || key===&#x27;apply_rate&#x27; ? percentText(k[key]) : numberText(k[key]);
+  });
+  document.getElementById(&#x27;selection-rate-note&#x27;).textContent=numberText(k.n_apply)+&#x27; 提单人次 / &#x27;+numberText(k.n_user)+&#x27; 召回人次&#x27;;
+  document.getElementById(&#x27;selection-first-note&#x27;).textContent=&#x27;按各批次首次提单日累计，分母=&#x27;+numberText(k.n_user)+&#x27; 召回人次&#x27;;
+  document.querySelectorAll(&#x27;.selection-due-note&#x27;).forEach(element=&gt;{element.textContent=k.n_due ? &#x27;到期 &#x27;+numberText(k.n_due)+&#x27; 单&#x27; : &#x27;尚无到期订单&#x27;;});
+  requestAnimationFrame(()=&gt;requestAnimationFrame(()=&gt;{
+    if(version===selectionVersion &amp;&amp; document.getElementById(&#x27;p-selection&#x27;).classList.contains(&#x27;on&#x27;)) draw(&#x27;selection&#x27;);
+  }));
+}
+function showMonth(key) {
+  activeMonth=key;setView(&#x27;selection&#x27;);
+  const month=MONTHS.find(month=&gt;month.key===key), buttons=document.getElementById(&#x27;batch-buttons&#x27;);
+  document.getElementById(&#x27;batch-filter-title&#x27;).textContent=month.label+&#x27;召回批次&#x27;;
+  buttons.replaceChildren();
+  month.slugs.forEach(slug=&gt;{
+    const button=document.createElement(&#x27;button&#x27;);button.type=&#x27;button&#x27;;button.dataset.batch=slug;
+    button.textContent=BATCH_META[slug].label;button.setAttribute(&#x27;aria-controls&#x27;,&#x27;p-selection&#x27;);
+    button.addEventListener(&#x27;click&#x27;,()=&gt;{
+      const selected=monthSelections.get(activeMonth); selected.has(slug) ? selected.delete(slug) : selected.add(slug);renderSelection();
+    });buttons.appendChild(button);
+  });
+  renderSelection();
+}
+function showCumulative() {
+  ++selectionVersion;setView(&#x27;cumulative&#x27;);
+  requestAnimationFrame(()=&gt;requestAnimationFrame(()=&gt;{
+    if(!drawn.cumulative) {draw(&#x27;cumulative&#x27;);drawn.cumulative=true;}
+    document.querySelectorAll(&#x27;#p-cumulative canvas&#x27;).forEach(canvas=&gt;{const chart=Chart.getChart(canvas);if(chart) chart.resize();});
+  }));
+}
+document.querySelectorAll(&#x27;.period-tabs button&#x27;).forEach(button=&gt;{
+  button.addEventListener(&#x27;click&#x27;,()=&gt;button.dataset.mode===&#x27;cumulative&#x27; ? showCumulative() : showMonth(button.dataset.month));
+});
+document.getElementById(&#x27;select-all&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{
+  const month=MONTHS.find(month=&gt;month.key===activeMonth);monthSelections.set(activeMonth,new Set(month.slugs));renderSelection();
+});
+document.getElementById(&#x27;clear-selection&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{monthSelections.set(activeMonth,new Set());renderSelection();});
+showCumulative();
+&quot;&quot;&quot;
+
+
 def write_hub(items):
     items = sorted(items, key=lambda item: (0 if item[0].get(&quot;cumulative&quot;) else 1, item[0][&quot;recall_date&quot;]))
     payload = {batch[&quot;slug&quot;]: data for batch, data in items}
     generated_at = max((data[&quot;kpi&quot;].get(&quot;generated_at_beijing&quot;, &quot;&quot;) for _, data in items), default=&quot;&quot;)
-    btns = []
-    panels = []
-    draws = []
-    for i, (batch, data) in enumerate(items):
-        slug = batch[&quot;slug&quot;]
-        on = &quot; on&quot; if i == 0 else &quot;&quot;
-        cls = &quot;on&quot; if i == 0 else &quot;&quot;
-        btns.append(
-            f&#x27;&lt;button type=&quot;button&quot; data-tab=&quot;{slug}&quot; class=&quot;{cls}&quot;&gt;{TAB_LABEL[slug]}&lt;/button&gt;&#x27;
-        )
-        pfx = f&quot;b{slug}_&quot;
-        panels.append(
-            f&#x27;&lt;section class=&quot;panel{on}&quot; id=&quot;p-{slug}&quot;&gt;{panel_body(data, batch, pfx)}&lt;/section&gt;&#x27;
-        )
-        draws.append(
-            f&quot;if(slug==={json.dumps(slug)}){{\nconst D = DATA[{json.dumps(slug)}];\n&quot;
-            + charts_js_for(pfx)
-            + &quot;\n}&quot;
-        )
+    cumulative_batch, cumulative_data = next(item for item in items if item[0].get(&quot;cumulative&quot;))
+    batch_meta = {batch[&quot;slug&quot;]: {&quot;label&quot;: TAB_LABEL[batch[&quot;slug&quot;]], &quot;recall_date&quot;: batch[&quot;recall_date&quot;]}
+                  for batch, _ in items if not batch.get(&quot;cumulative&quot;)}
+    months = []
+    for batch, _ in items:
+        if batch.get(&quot;cumulative&quot;):
+            continue
+        key = batch[&quot;recall_date&quot;][:7]
+        if not months or months[-1][&quot;key&quot;] != key:
+            months.append({&quot;key&quot;: key, &quot;label&quot;: f&quot;{int(key[-2:])}月&quot;, &quot;slugs&quot;: []})
+        months[-1][&quot;slugs&quot;].append(batch[&quot;slug&quot;])
+    btns = [&#x27;&lt;button type=&quot;button&quot; data-mode=&quot;cumulative&quot; class=&quot;on&quot; aria-pressed=&quot;true&quot; aria-controls=&quot;p-cumulative&quot;&gt;累计召回&lt;/button&gt;&#x27;]
+    btns += [f&#x27;&lt;button type=&quot;button&quot; data-mode=&quot;month&quot; data-month=&quot;{month[&quot;key&quot;]}&quot; aria-pressed=&quot;false&quot; aria-controls=&quot;p-selection&quot;&gt;{month[&quot;label&quot;]}&lt;/button&gt;&#x27; for month in months]
+    panels = [f&#x27;&lt;section class=&quot;panel on&quot; id=&quot;p-cumulative&quot;&gt;{panel_body(cumulative_data, cumulative_batch, &quot;bcumulative_&quot;)}&lt;/section&gt;&#x27;,
+              f&#x27;&lt;section class=&quot;panel&quot; id=&quot;p-selection&quot;&gt;{monthly_panel_body()}&lt;/section&gt;&#x27;]
+    monthly_charts = charts_js_for(&quot;selection_&quot;).replace(&quot;人数&quot;, &quot;人次&quot;).replace(&quot;提单用户&quot;, &quot;提单人次&quot;).replace(&quot;名单人次&quot;, &quot;召回人次&quot;)
+    monthly_charts = monthly_charts.replace(&quot;(100*v/total).toFixed(2)&quot;, &quot;(total ? 100*v/total : 0).toFixed(2)&quot;)
+    draws = [&quot;if(slug===&#x27;cumulative&#x27;){\nconst D = DATA.cumulative;\n&quot; + charts_js_for(&quot;bcumulative_&quot;) + &quot;\n}&quot;,
+             &quot;if(slug===&#x27;selection&#x27;){\nconst D = selectionData;\n&quot; + monthly_charts + &quot;\n}&quot;]
     html = f&quot;&quot;&quot;&lt;!doctype html&gt;
 &lt;html lang=&quot;zh-CN&quot;&gt;
 &lt;head&gt;
@@ -1592,6 +1857,18 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .tabs button{{appearance:none;flex:0 0 127.5px;max-width:100%;height:31.5px;min-width:0;border:1px solid var(--line);background:#0c2944;color:var(--text);border-radius:999px;padding:0 9px;font-size:12px;line-height:18px;font-weight:700;cursor:pointer}}
 .tabs button:hover{{border-color:var(--cy)}}
 .tabs button.on{{background:var(--cy);color:#062033;border-color:var(--cy)}}
+.tabs button:focus-visible,.filter-actions button:focus-visible{{outline:2px solid var(--am);outline-offset:3px}}
+[hidden]{{display:none!important}}
+.batch-filter{{max-width:940px;margin:12px auto 18px;border:1px solid var(--line);border-radius:16px;background:rgba(10,41,68,.55);padding:14px 16px}}
+.batch-filter-bar{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}}
+.batch-filter h2{{font-size:14px;margin:0}}.selection-count{{color:var(--muted);font-size:12px;margin-left:12px;font-weight:400}}
+.batch-tabs{{justify-content:flex-start;margin:12px 0 0;max-width:none}}
+.batch-tabs button{{flex:0 0 auto;min-width:116px;padding:0 15px}}
+.filter-actions{{display:flex;gap:8px}}
+.filter-actions button{{border:1px solid var(--line);border-radius:999px;color:var(--text);background:transparent;font-size:12px;padding:5px 13px;cursor:pointer}}
+.filter-actions button:hover{{border-color:var(--cy);color:var(--cy)}}
+.empty-state{{text-align:center;margin-top:18px;border:1px dashed var(--line);border-radius:14px;padding:40px 16px;color:var(--muted)}}
+.selected-batches{{overflow-wrap:anywhere}}
 .panel{{display:none}}
 .panel.on{{display:block}}
 .top{{text-align:center;border-bottom:1px solid var(--line);padding:8px 0 16px}}
@@ -1609,6 +1886,7 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .chart-tip{{position:absolute;z-index:20;pointer-events:none;opacity:0;background:#0c2944;border:1px solid #2a5c7e;color:#eff8ff;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.55;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35)}}
 .chart-tip .t{{color:var(--cy);font-weight:700;margin-bottom:2px}}
 @media(max-width:900px){{.kpis,.grid{{grid-template-columns:1fr}}}}
+@media(max-width:520px){{.wrap{{padding:20px 16px 48px}}.period-tabs button{{flex:1 1 26%;min-width:80px}}.batch-tabs button{{flex:1 1 40%;min-width:0}}.selection-count{{display:block;margin:5px 0 0}}}}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -1618,12 +1896,18 @@ h1{{font-size:24px;margin:8px 0 6px}}
   &lt;h1&gt;流失 7 天以上召回 · 看板&lt;/h1&gt;
   &lt;p class=&quot;meta&quot;&gt;统计至业务昨日（CURRENT_DATE-1） · 到期 due_date &amp;lt; CURRENT_DATE · 每天北京时间 17:30 自动更新&lt;/p&gt;
   &lt;p class=&quot;meta&quot;&gt;本次生成（北京）：{generated_at} · 业务时区：America/Belize（UTC−6）&lt;/p&gt;
-  &lt;div class=&quot;tabs&quot;&gt;{&quot;&quot;.join(btns)}&lt;/div&gt;
+  &lt;nav class=&quot;tabs period-tabs&quot; aria-label=&quot;召回月份&quot;&gt;{&quot;&quot;.join(btns)}&lt;/nav&gt;
 &lt;/div&gt;
+&lt;section class=&quot;batch-filter&quot; id=&quot;batch-filter&quot; aria-label=&quot;月度召回批次筛选&quot; hidden&gt;
+  &lt;div class=&quot;batch-filter-bar&quot;&gt;&lt;h2&gt;&lt;span id=&quot;batch-filter-title&quot;&gt;&lt;/span&gt;&lt;span class=&quot;selection-count&quot; id=&quot;selection-count&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;&lt;/h2&gt;&lt;div class=&quot;filter-actions&quot;&gt;&lt;button type=&quot;button&quot; id=&quot;select-all&quot;&gt;全选&lt;/button&gt;&lt;button type=&quot;button&quot; id=&quot;clear-selection&quot;&gt;清空&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;tabs batch-tabs&quot; id=&quot;batch-buttons&quot; role=&quot;group&quot; aria-label=&quot;选择召回批次&quot;&gt;&lt;/div&gt;
+&lt;/section&gt;
 {&quot;&quot;.join(panels)}
 &lt;/main&gt;
 &lt;script&gt;
 const DATA = {json.dumps(payload, ensure_ascii=False)};
+const BATCH_META = {json.dumps(batch_meta, ensure_ascii=False)};
+const MONTHS = {json.dumps(months, ensure_ascii=False)};
 const col = {{cy:&#x27;#43c7e7&#x27;, gr:&#x27;#64dcae&#x27;, am:&#x27;#ffc26b&#x27;, pk:&#x27;#f68ab0&#x27;}};
 Chart.defaults.font.family=&#x27;-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,sans-serif&#x27;;
 Chart.defaults.color=&#x27;#aac5da&#x27;;
@@ -1708,22 +1992,7 @@ const drawn = {{}};
 function draw(slug) {{
 {chr(10).join(draws)}
 }}
-function show(slug) {{
-  document.querySelectorAll(&#x27;.tabs button&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;, b.dataset.tab===slug));
-  document.querySelectorAll(&#x27;.panel&#x27;).forEach(p=&gt;p.classList.toggle(&#x27;on&#x27;, p.id===&#x27;p-&#x27;+slug));
-  const run = () =&gt; {{
-    if (!drawn[slug]) {{ draw(slug); drawn[slug]=true; }}
-    document.querySelectorAll(&#x27;#p-&#x27;+slug+&#x27; canvas&#x27;).forEach(cv =&gt; {{
-      const ch = Chart.getChart(cv);
-      if (ch) ch.resize();
-    }});
-  }};
-  requestAnimationFrame(() =&gt; requestAnimationFrame(run));
-}}
-document.querySelectorAll(&#x27;.tabs button&#x27;).forEach(btn =&gt; {{
-  btn.addEventListener(&#x27;click&#x27;, () =&gt; show(btn.dataset.tab));
-}});
-show({json.dumps(items[0][0][&quot;slug&quot;])});
+{monthly_selection_js()}
 &lt;/script&gt;
 &lt;/body&gt;&lt;/html&gt;
 &quot;&quot;&quot;
@@ -1804,20 +2073,20 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
   &lt;div class=&quot;kicker&quot;&gt;DASHBOARD · T7+ RECALL · 2026-11-30&lt;/div&gt;
   &lt;h1&gt;流失 7 天以上召回 · 看板&lt;/h1&gt;
   &lt;p class=&quot;meta&quot;&gt;名单 1,365 人 · 统计至 2026-12-06 · 本周 2026-11-30 起（周一）&lt;/p&gt;
-&lt;p class=&quot;meta&quot;&gt;1130 批次剔除策略为空的用户（NULL、空字符串及纯空格）。&lt;/p&gt;&lt;/div&gt;
+&lt;p class=&quot;meta&quot;&gt;1130 批次剔除策略为空的用户（NULL、空字符串及纯空格）。&lt;/p&gt;&lt;p class=&quot;meta&quot;&gt;按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。&lt;/p&gt;&lt;/div&gt;
 &lt;section class=&quot;kpis&quot;&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;15.75%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;215 / 1,365 · 11/30至今去重用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人数&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;215&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;11/30至今任意提单用户&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;提单率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;15.75%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;215 / 1,365 · 11/30批次去重用户&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;总提单人数&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;215&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;11/30批次任意提单用户&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周提单人数&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;215&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周有过提单的去重用户&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;215&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;召回后首次提单落在本周&lt;/div&gt;&lt;/article&gt;
-  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;218&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;11/30至今已放款订单数&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增提单人数&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;215&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本批归属首次提单落在本周&lt;/div&gt;&lt;/article&gt;
+  &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;放款单量&lt;/div&gt;&lt;div class=&quot;num g&quot;&gt;218&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;11/30批次已放款订单数&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;本周新增放款单量&lt;/div&gt;&lt;div class=&quot;num&quot;&gt;218&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;本周新放款订单数&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单盈利率&lt;/div&gt;&lt;div class=&quot;num a&quot;&gt;19.50%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;到期订单&lt;/div&gt;&lt;/article&gt;
   &lt;article class=&quot;card&quot;&gt;&lt;div class=&quot;label&quot;&gt;订单逾期率&lt;/div&gt;&lt;div class=&quot;num p&quot;&gt;50.00%&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;到期订单&lt;/div&gt;&lt;/article&gt;
 &lt;/section&gt;
 &lt;div class=&quot;grid&quot;&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按召回后首次提单日累计，分母=1,365&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记召回后第一笔提单所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;累计提单人数与提单率&lt;/h3&gt;&lt;p&gt;按本批归属首次提单日累计，分母=1,365&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c1&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日新增首次提单&lt;/h3&gt;&lt;p&gt;每人只记本批归属第一笔提单所在日&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c2&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;div class=&quot;grid&quot; style=&quot;margin-top:14px&quot;&gt;
   &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;每日提单用户&lt;/h3&gt;&lt;p&gt;当日有过提单的去重用户&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c3&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
@@ -2004,7 +2273,7 @@ new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:
 <p class="foot">数据：kaby_dw · wangchuanliang.t7recalllist_1130 · recall_date=2026-11-30 · 统计至 CURRENT_DATE-1=2026-12-06 · 到期 due_date &lt; CURRENT_DATE</p>
 </main>
 <script>
-const D = {"kpi": {"generated_at_beijing": "2026-12-07 18:55:28", "n_user": 1365, "n_apply": 215, "apply_rate": 15.75, "n_apply_week": 215, "n_first_week": 215, "n_remit": 218, "n_remit_week": 218, "n_due": 2, "n_due_od": 1, "profit_pct": 19.5, "overdue_pct": 50.0, "week_start": "2026-11-30", "as_of": "2026-12-06", "recall_date": "2026-11-30", "remit_day": "o.remit_date::date"}, "first_daily": [{"d": "2026-11-30", "n": 53, "cum": 53, "rate": 3.88}, {"d": "2026-12-01", "n": 39, "cum": 92, "rate": 6.74}, {"d": "2026-12-02", "n": 31, "cum": 123, "rate": 9.01}, {"d": "2026-12-03", "n": 25, "cum": 148, "rate": 10.84}, {"d": "2026-12-04", "n": 22, "cum": 170, "rate": 12.45}, {"d": "2026-12-05", "n": 24, "cum": 194, "rate": 14.21}, {"d": "2026-12-06", "n": 21, "cum": 215, "rate": 15.75}], "apply_daily": [{"d": "2026-11-30", "n_order": 53, "n_user": 53}, {"d": "2026-12-01", "n_order": 42, "n_user": 40}, {"d": "2026-12-02", "n_order": 33, "n_user": 33}, {"d": "2026-12-03", "n_order": 28, "n_user": 27}, {"d": "2026-12-04", "n_order": 27, "n_user": 25}, {"d": "2026-12-05", "n_order": 27, "n_user": 27}, {"d": "2026-12-06", "n_order": 28, "n_user": 27}], "remit_daily": [{"d": "2026-11-30", "n": 47, "cum": 47}, {"d": "2026-12-01", "n": 38, "cum": 85}, {"d": "2026-12-02", "n": 31, "cum": 116}, {"d": "2026-12-03", "n": 25, "cum": 141}, {"d": "2026-12-04", "n": 26, "cum": 167}, {"d": "2026-12-05", "n": 25, "cum": 192}, {"d": "2026-12-06", "n": 26, "cum": 218}], "due_daily": [{"d": "2026-11-30", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-01", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-02", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-03", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-04", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-05", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-06", "n_due": 2, "n_od": 1, "repaid": 956.0, "remit": 800.0, "profit_pct": 19.5, "overdue_pct": 50.0, "cum_profit_pct": 19.5, "cum_overdue_pct": 50.0}], "strat": [{"strat": "base", "n_user": 441, "n_apply": 74, "pct": 16.78}, {"strat": "10d+10r", "n_user": 217, "n_apply": 48, "pct": 22.12}, {"strat": "30d", "n_user": 182, "n_apply": 20, "pct": 10.99}, {"strat": "20d+10r", "n_user": 176, "n_apply": 24, "pct": 13.64}, {"strat": "20d", "n_user": 170, "n_apply": 24, "pct": 14.12}, {"strat": "40d", "n_user": 78, "n_apply": 7, "pct": 8.97}, {"strat": "30d+10r", "n_user": 56, "n_apply": 4, "pct": 7.14}, {"strat": "10d", "n_user": 45, "n_apply": 14, "pct": 31.11}], "churn": [{"bin": "7-15d", "n_user": 1365, "n_apply": 215, "pct": 15.75}]};
+const D = {"attribution": {"mode": "latest_valid_recall_before_apply", "user_count_unit": "recall_occurrence", "interval": "recall_dt <= apply_date < next_recall_dt"}, "kpi": {"generated_at_beijing": "2026-12-07 19:25:18", "n_user": 1365, "n_apply": 215, "apply_rate": 15.75, "n_apply_week": 215, "n_first_week": 215, "n_remit": 218, "n_remit_week": 218, "n_due": 2, "n_due_od": 1, "profit_pct": 19.5, "overdue_pct": 50.0, "week_start": "2026-11-30", "as_of": "2026-12-06", "recall_date": "2026-11-30", "remit_day": "o.remit_date::date", "due_repaid": 956.0, "due_remit": 800.0}, "first_daily": [{"d": "2026-11-30", "n": 53, "cum": 53, "rate": 3.88}, {"d": "2026-12-01", "n": 39, "cum": 92, "rate": 6.74}, {"d": "2026-12-02", "n": 31, "cum": 123, "rate": 9.01}, {"d": "2026-12-03", "n": 25, "cum": 148, "rate": 10.84}, {"d": "2026-12-04", "n": 22, "cum": 170, "rate": 12.45}, {"d": "2026-12-05", "n": 24, "cum": 194, "rate": 14.21}, {"d": "2026-12-06", "n": 21, "cum": 215, "rate": 15.75}], "apply_daily": [{"d": "2026-11-30", "n_order": 53, "n_user": 53}, {"d": "2026-12-01", "n_order": 42, "n_user": 40}, {"d": "2026-12-02", "n_order": 33, "n_user": 33}, {"d": "2026-12-03", "n_order": 28, "n_user": 27}, {"d": "2026-12-04", "n_order": 27, "n_user": 25}, {"d": "2026-12-05", "n_order": 27, "n_user": 27}, {"d": "2026-12-06", "n_order": 28, "n_user": 27}], "remit_daily": [{"d": "2026-11-30", "n": 47, "cum": 47}, {"d": "2026-12-01", "n": 38, "cum": 85}, {"d": "2026-12-02", "n": 31, "cum": 116}, {"d": "2026-12-03", "n": 25, "cum": 141}, {"d": "2026-12-04", "n": 26, "cum": 167}, {"d": "2026-12-05", "n": 25, "cum": 192}, {"d": "2026-12-06", "n": 26, "cum": 218}], "due_daily": [{"d": "2026-11-30", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-01", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-02", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-03", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-04", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-05", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-12-06", "n_due": 2, "n_od": 1, "repaid": 956.0, "remit": 800.0, "profit_pct": 19.5, "overdue_pct": 50.0, "cum_profit_pct": 19.5, "cum_overdue_pct": 50.0}], "strat": [{"strat": "base", "n_user": 441, "n_apply": 74, "pct": 16.78}, {"strat": "10d+10r", "n_user": 217, "n_apply": 48, "pct": 22.12}, {"strat": "30d", "n_user": 182, "n_apply": 20, "pct": 10.99}, {"strat": "20d+10r", "n_user": 176, "n_apply": 24, "pct": 13.64}, {"strat": "20d", "n_user": 170, "n_apply": 24, "pct": 14.12}, {"strat": "40d", "n_user": 78, "n_apply": 7, "pct": 8.97}, {"strat": "30d+10r", "n_user": 56, "n_apply": 4, "pct": 7.14}, {"strat": "10d", "n_user": 45, "n_apply": 14, "pct": 31.11}], "churn": [{"bin": "7-15d", "n_user": 1365, "n_apply": 215, "pct": 15.75}]};
 
 const col = {cy:'#43c7e7', gr:'#64dcae', am:'#ffc26b', pk:'#f68ab0'};
 Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
