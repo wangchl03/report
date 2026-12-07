@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 T7+ 召回看板 · 后端
-默认跑十二个召回批次及累计召回。
+默认跑十四个召回批次及累计召回。
 
   export PGPASSWORD='...'
   python3 appendix_t7_0818_dashboard.py
@@ -99,8 +99,22 @@ BATCHES = [
         "exclude_empty_strat": True,
     },
     {
+        "slug": "1130",
+        "table": "wangchuanliang.t7recalllist_1130",
+        "recall_date": "2026-11-30",
+        "filter_recall_date": False,
+        "exclude_empty_strat": True,
+    },
+    {
+        "slug": "1205",
+        "table": "wangchuanliang.t7recalllist_1205",
+        "recall_date": "2026-12-05",
+        "filter_recall_date": False,
+        "exclude_empty_strat": True,
+    },
+    {
         "slug": "cumulative",
-        "table": "十二批召回名单合并（跨批次按用户去重）",
+        "table": "十四批召回名单合并（跨批次按用户去重）",
         "recall_date": "2026-08-18",
         "filter_recall_date": False,
         "cumulative": True,
@@ -146,7 +160,8 @@ def cohort_note(batch) -> str:
     if batch.get("exclude_empty_strat"):
         return f"{batch['slug']} 批次剔除策略为空的用户（NULL、空字符串及纯空格）。"
     if batch.get("cumulative"):
-        return "1030、1106、1116、1123 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。"
+        filtered = "、".join(b["slug"] for b in BATCHES if b.get("exclude_empty_strat"))
+        return f"{filtered} 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。"
     return ""
 
 
@@ -1095,6 +1110,8 @@ TAB_LABEL = {
     "1106": "11月6日批次",
     "1116": "11月16日批次",
     "1123": "11月23日批次",
+    "1130": "11月30日批次",
+    "1205": "12月5日批次",
     "cumulative": "累计召回",
 }
 
