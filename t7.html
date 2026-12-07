@@ -224,7 +224,7 @@ const stratDisplay = (() => {
   const groups = new Map();
   (D.strat || []).forEach(row => {
     const label = String(row.strat);
-    const key = ['na','base'].includes(label.trim().toLowerCase()) ? 'NA＋base' : label;
+    const key = ['na','base'].includes(label.trim().toLowerCase()) ? 'base' : label;
     const group = groups.get(key) || {strat:key, n_user:0, n_apply:0, pct:row.pct};
     group.n_user += Number(row.n_user || 0);
     group.n_apply += Number(row.n_apply || 0);
@@ -232,7 +232,7 @@ const stratDisplay = (() => {
   });
   const rows = [...groups.values()];
   rows.forEach(row => {
-    if (row.strat === 'NA＋base' || row.pct == null) {
+    if (row.strat === 'base' || row.pct == null) {
       row.pct = row.n_user ? Math.round(10000*row.n_apply/row.n_user)/100 : 0;
     }
   });
@@ -323,7 +323,7 @@ const stratDisplay = (() => {
   const groups = new Map();
   (D.strat || []).forEach(row => {
     const label = String(row.strat);
-    const key = ['na','base'].includes(label.trim().toLowerCase()) ? 'NA＋base' : label;
+    const key = ['na','base'].includes(label.trim().toLowerCase()) ? 'base' : label;
     const group = groups.get(key) || {strat:key, n_user:0, n_apply:0, pct:row.pct};
     group.n_user += Number(row.n_user || 0);
     group.n_apply += Number(row.n_apply || 0);
@@ -331,7 +331,7 @@ const stratDisplay = (() => {
   });
   const rows = [...groups.values()];
   rows.forEach(row => {
-    if (row.strat === 'NA＋base' || row.pct == null) {
+    if (row.strat === 'base' || row.pct == null) {
       row.pct = row.n_user ? Math.round(10000*row.n_apply/row.n_user)/100 : 0;
     }
   });
