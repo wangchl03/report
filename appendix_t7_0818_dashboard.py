@@ -75,42 +75,36 @@ BATCHES = [
         "table": "wangchuanliang.t7recalllist_1030",
         "recall_date": "2026-10-30",
         "filter_recall_date": False,
-        "exclude_empty_strat": True,
     },
     {
         "slug": "1106",
         "table": "wangchuanliang.t7recalllist_1106",
         "recall_date": "2026-11-06",
         "filter_recall_date": False,
-        "exclude_empty_strat": True,
     },
     {
         "slug": "1116",
         "table": "wangchuanliang.t7recalllist_1116",
         "recall_date": "2026-11-16",
         "filter_recall_date": False,
-        "exclude_empty_strat": True,
     },
     {
         "slug": "1123",
         "table": "wangchuanliang.t7recalllist_1123",
         "recall_date": "2026-11-23",
         "filter_recall_date": False,
-        "exclude_empty_strat": True,
     },
     {
         "slug": "1130",
         "table": "wangchuanliang.t7recalllist_1130",
         "recall_date": "2026-11-30",
         "filter_recall_date": False,
-        "exclude_empty_strat": True,
     },
     {
         "slug": "1205",
         "table": "wangchuanliang.t7recalllist_1205",
         "recall_date": "2026-12-05",
         "filter_recall_date": False,
-        "exclude_empty_strat": True,
     },
     {
         "slug": "cumulative",
@@ -164,8 +158,6 @@ def raw_list_cte(batch) -> str:
             f"\n  AND recall_date = DATE '{batch['recall_date']}'"
             "\n  AND recall_date <> DATE '2026-08-19'"
         )
-    if batch.get("exclude_empty_strat"):
-        extra += "\n  AND NULLIF(BTRIM(strat), '') IS NOT NULL"
     return f"""
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
@@ -186,11 +178,6 @@ def order_scope(batch) -> str:
 
 
 def cohort_note(batch) -> str:
-    if batch.get("exclude_empty_strat"):
-        return f"{batch['slug']} 批次剔除策略为空的用户（NULL、空字符串及纯空格）。"
-    if batch.get("cumulative"):
-        filtered = "、".join(b["slug"] for b in BATCHES if b.get("exclude_empty_strat"))
-        return f"{filtered} 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。"
     return ""
 
 
@@ -547,7 +534,7 @@ def fetch(batch):
         cur,
         f"""
         WITH u AS ({U})
-        SELECT CASE WHEN u.strat IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat, COUNT(*) AS n_user, COUNT(a.user_id) AS n_apply
+        SELECT CASE WHEN NULLIF(TRIM(u.strat), '') IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat, COUNT(*) AS n_user, COUNT(a.user_id) AS n_apply
         FROM u
         LEFT JOIN (
           SELECT DISTINCT o.user_id
@@ -631,7 +618,7 @@ def build_sql(batch, remit_day: str) -> str:
     return f"""-- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：{LIST_TABLE}
--- 名单补充：{cohort_note(batch) or "该批次名单筛选口径不变"}
+-- 名单补充：纳入全部有效用户标识，strat 为 NULL、空字符串或纯空格均不剔除。
 -- 日历起点：{RECALL_DATE}；{scope_description}
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：{remit_day}
@@ -800,7 +787,7 @@ ORDER BY 1;
 -- ---------------------------------------------------------------------------
 -- 7) 分层 strat 名单人数与提单率
 -- ---------------------------------------------------------------------------
-SELECT CASE WHEN u.strat IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat,
+SELECT CASE WHEN NULLIF(TRIM(u.strat), '') IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat,
        COUNT(*) AS n_user,
        COUNT(a.user_id) AS n_apply
 FROM tmp_t7_u u
@@ -1539,13 +1526,13 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .tabs button.on{{background:var(--cy);color:#062033;border-color:var(--cy)}}
 .tabs button:focus-visible,.filter-actions button:focus-visible{{outline:2px solid var(--am);outline-offset:3px}}
 [hidden]{{display:none!important}}
-.batch-filter{{max-width:940px;margin:12px auto 18px;border:1px solid var(--line);border-radius:16px;background:rgba(10,41,68,.55);padding:14px 16px}}
-.batch-filter-bar{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}}
-.batch-filter h2{{font-size:14px;margin:0}}.selection-count{{color:var(--muted);font-size:12px;margin-left:12px;font-weight:400}}
-.batch-tabs{{justify-content:flex-start;margin:12px 0 0;max-width:none}}
-.batch-tabs button{{flex:0 0 auto;min-width:116px;padding:0 15px}}
-.filter-actions{{display:flex;gap:8px}}
-.filter-actions button{{border:1px solid var(--line);border-radius:999px;color:var(--text);background:transparent;font-size:12px;padding:5px 13px;cursor:pointer}}
+.batch-filter{{max-width:626.6667px;margin:12px auto 18px;border:1px solid var(--line);border-radius:12px;background:rgba(10,41,68,.55);padding:10px 12px}}
+.batch-filter-bar{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;min-height:22px}}
+.batch-filter h2{{font-size:14px;line-height:20px;margin:0}}.selection-count{{color:var(--muted);font-size:12px;margin-left:12px;font-weight:400}}
+.batch-tabs{{justify-content:flex-start;margin:6.5px 0 0;max-width:none;gap:6px}}
+.batch-tabs button{{flex:0 0 auto;min-width:116px;height:26px;padding:0 15px}}
+.filter-actions{{display:flex;gap:6px}}
+.filter-actions button{{border:1px solid var(--line);border-radius:999px;color:var(--text);background:transparent;font-size:12px;line-height:18px;height:22px;padding:0 11px;cursor:pointer}}
 .filter-actions button:hover{{border-color:var(--cy);color:var(--cy)}}
 .empty-state{{text-align:center;margin-top:18px;border:1px dashed var(--line);border-radius:14px;padding:40px 16px;color:var(--muted)}}
 .selected-batches{{overflow-wrap:anywhere}}

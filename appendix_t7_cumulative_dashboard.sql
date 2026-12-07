@@ -1,7 +1,7 @@
 -- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：十四批召回名单合并（跨批次按用户去重）
--- 名单补充：1030、1106、1116、1123、1130、1205 批次仅纳入策略非空用户；其余批次保持原口径，跨批次按用户去重。
+-- 名单补充：纳入全部有效用户标识，strat 为 NULL、空字符串或纯空格均不剔除。
 -- 日历起点：2026-08-18；订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：o.remit_date::date
@@ -115,7 +115,6 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1030
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
-  AND NULLIF(BTRIM(strat), '') IS NOT NULL
 ) d
 UNION ALL
 SELECT d.*, '1106'::text AS source_batch FROM (
@@ -126,7 +125,6 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1106
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
-  AND NULLIF(BTRIM(strat), '') IS NOT NULL
 ) d
 UNION ALL
 SELECT d.*, '1116'::text AS source_batch FROM (
@@ -137,7 +135,6 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1116
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
-  AND NULLIF(BTRIM(strat), '') IS NOT NULL
 ) d
 UNION ALL
 SELECT d.*, '1123'::text AS source_batch FROM (
@@ -148,7 +145,6 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1123
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
-  AND NULLIF(BTRIM(strat), '') IS NOT NULL
 ) d
 UNION ALL
 SELECT d.*, '1130'::text AS source_batch FROM (
@@ -159,7 +155,6 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1130
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
-  AND NULLIF(BTRIM(strat), '') IS NOT NULL
 ) d
 UNION ALL
 SELECT d.*, '1205'::text AS source_batch FROM (
@@ -170,7 +165,6 @@ SELECT DISTINCT churn_user_id::bigint AS user_id,
 FROM wangchuanliang.t7recalllist_1205
 WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
-  AND NULLIF(BTRIM(strat), '') IS NOT NULL
 ) d), ranked_users AS (
             SELECT user_id,strat,churn_days,recall_dt,
                    ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY recall_dt,source_batch,strat,churn_days) AS rn
@@ -321,7 +315,7 @@ ORDER BY 1;
 -- ---------------------------------------------------------------------------
 -- 7) 分层 strat 名单人数与提单率
 -- ---------------------------------------------------------------------------
-SELECT CASE WHEN u.strat IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat,
+SELECT CASE WHEN NULLIF(TRIM(u.strat), '') IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat,
        COUNT(*) AS n_user,
        COUNT(a.user_id) AS n_apply
 FROM tmp_t7_u u
