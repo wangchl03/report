@@ -1,0 +1,842 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>召回策略3：从用户识别到策略分配</title><meta name="description" content="召回策略3年终汇报流程：共同准入、AB优先旁路、三类客群、核心行为与分层政策，终点为名单和策略标签。"><style>:root{color-scheme:dark;--bg:#090f1d;--paper:#111c2e;--node:#18273c;--ink:#eef4fc;--muted:#b0bfd3;--line:#344a67;--blue:#8bb9f1;--teal:#65dcc9;--purple:#c0a2f0;--orange:#f2ba7c;--gold:#e2c983;--green:#8adcb6}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}body{margin:0;background:radial-gradient(ellipse at 50% -400px,#1c3b6155,transparent 950px),var(--bg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}a{color:var(--blue);text-decoration:none}button,a.button{font:inherit;cursor:pointer;border:1px solid #4b6383;color:var(--ink);background:#1b2d45;border-radius:10px;padding:9px 17px;display:inline-flex;justify-content:center;align-items:center;min-height:42px}button:hover,a.button:hover{background:#284365;border-color:#80a5ce}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:4px}button:disabled{cursor:default;opacity:.6}.secondary-button{background:transparent!important}.hero{text-align:center;padding:45px 24px 22px;max-width:1200px;margin:auto}.eyebrow{font-size:.95rem;color:var(--teal);font-weight:650;letter-spacing:.1em;margin:0 0 7px}.hero h1{font-size:clamp(1.9rem,3.3vw,2.75rem);line-height:1.4;margin:0 0 12px;letter-spacing:.02em}.subtitle{margin:0;color:#c3d0e2;font-size:1.1rem}.source-meta{margin:10px 0 0;font-size:.82rem;color:#8fa5bf}.navigation{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;background:#0b1323ed;border-top:1px solid #253951;border-bottom:1px solid #253951;position:sticky;top:0;z-index:40;padding:8px 15px;backdrop-filter:blur(15px)}.navigation a{padding:7px 24px;color:#bed0e7;font-size:.96rem;border-radius:20px}.navigation a:hover{background:#20354e;color:#fff}main{max-width:1440px;margin:auto;padding:0 26px}.section{padding:32px 0 8px}.section-heading{display:flex;justify-content:space-between;gap:25px;align-items:center;margin-bottom:20px}.section-heading h2{font-size:1.5rem;line-height:1.5;margin:0 0 4px}.section-heading p{font-size:.94rem;color:var(--muted);margin:0}.tools{display:flex;gap:9px;flex-wrap:wrap}.tools button,.tools .button{font-size:.9rem;white-space:nowrap}.diagram{position:relative;background:var(--paper);border:1px solid #3c5677;border-radius:20px;box-shadow:0 18px 65px #0003;overflow:hidden}.diagram-heading{padding:18px 28px;border-bottom:1px solid #2d425f;display:flex;justify-content:space-between;gap:20px;align-items:center;background:#122037}.diagram-heading strong{font-size:1.08rem;display:block}.diagram-heading span{font-size:.87rem;color:var(--muted);display:block;margin-top:2px}.canvas{position:relative;padding:28px 28px 18px;isolation:isolate}.connectors{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}.process-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}.node{background:var(--node);border:1.5px solid #5b7da3;border-radius:13px;padding:17px 18px;text-align:center;position:relative;min-width:0}.node-label{display:block;font-size:.84rem;line-height:1.5;font-weight:650;color:var(--blue);margin-bottom:6px}.node h3{font-size:1.16rem;line-height:1.5;margin:0;font-weight:680}.node p{font-size:.91rem;color:var(--muted);line-height:1.6;margin:6px 0 0}.top-node{min-height:110px;display:flex;flex-direction:column;justify-content:center}.admission{border-color:#6a97c8;background:#172c47}.routing{border-color:#c4a965;background:#302b20}.routing .node-label{color:var(--gold)}.path-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:42px;margin-top:40px;align-items:start}.path-label{text-align:center;margin:0 0 17px;position:relative;display:flex;gap:10px;align-items:center;justify-content:center;min-height:28px}.path-label span{font-size:.84rem;color:#adc2dd;background:#111c2e;padding:1px 8px}.path-label strong{font-size:1rem;color:var(--blue);background:#111c2e;padding:1px 8px}.audience-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.audience{padding:0;border-radius:14px;overflow:hidden;background:#152337}.audience-title{padding:14px 10px 12px;background:#19443f;border-bottom:1px solid #3f9c8e}.audience-key{font-size:.81rem;color:var(--teal);display:block;margin-bottom:3px}.audience-title h3{font-size:1.16rem;color:#eafbf7}.audience p{font-size:.9rem;padding:0 11px;margin:12px 0}.secondary{border-color:#4eb8a7}.loan12{border-color:#a28ad3}.loan12 .audience-title{background:#312945;border-color:#7662a3}.loan12 .audience-key{color:var(--purple)}.regular{border-color:#cd9b60}.regular .audience-title{background:#3a2c20;border-color:#9e7547}.regular .audience-key{color:var(--orange)}.behavior-split{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 9px 13px}.behavior-split span{font-size:.83rem;line-height:1.5;padding:7px 4px;background:#1d3c42;border:1px solid #497e84;border-radius:7px;color:#b4e5df}.behavior-split span+span{background:#222d40;border-color:#53627a;color:#b7c5d9}.behavior-note{position:relative;z-index:1;background:var(--paper);display:flex;gap:10px;align-items:center;justify-content:center;text-align:center;margin:15px 0 30px;font-size:.86rem;color:#afc4dc;line-height:1.6}.behavior-note strong{white-space:nowrap;color:#dce9f8}.assessment{border-color:#7999c6;background:#1b2d48;margin:0 20px}.assessment h3{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;font-size:1.18rem}.assessment h3 b{font-size:1rem;color:#8ba4c7;font-weight:400}.policy-types{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:12px}.policy-types span{font-size:.9rem;background:#153f42;border:1px solid #407c7c;padding:3px 15px;border-radius:20px;color:#c4f5e6}.policy-types span+span{background:#2d3150;border-color:#747798;color:#e3ddff}.policy-types span:last-child{background:#263447;border-color:#6a7c96;color:#c8d5e9}.assessment p{font-size:.84rem;margin-top:12px}.output{margin:32px auto 0;border-color:#5ab78b;background:#183b31;max-width:590px}.output .node-label{color:var(--green)}.output h3{color:#e3fbee}.ab-route{padding:0 0 0;position:relative}.ab-label{flex-direction:column;gap:0;margin-bottom:18px}.ab-label span{color:#e1c58b}.ab-label strong{color:#f0dcac}.ab-card{background:#302b20;border-color:#c3a466}.ab-card .node-label{color:var(--gold)}.ab-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0}.ab-groups div{text-align:center;background:#342c23;border:1px solid #a98c5d;border-radius:10px;padding:13px 6px}.ab-groups strong{font-size:1rem;display:block;color:#f1dcb7}.ab-groups span{font-size:.84rem;display:block;margin-top:4px;color:#cbbb9e}.ab-output{background:#293528;border-color:#8ba775;margin-top:25px;padding:14px 10px}.ab-output h3{font-size:1.05rem;color:#e3edcd}.ab-output p{font-size:.85rem}.ab-boundary{font-size:.86rem;color:#d6bf94;text-align:center;margin:15px 7px 0;line-height:1.7}.figure-bottom{display:flex;justify-content:center;gap:10px 28px;flex-wrap:wrap;font-size:.82rem;line-height:1.65;color:#95acc7;margin-top:23px;text-align:center}.figure-legend{display:flex;justify-content:center;gap:14px 27px;flex-wrap:wrap;padding:14px 20px;background:#101b2c;border-top:1px solid #2b405c;color:#aebfd6;font-size:.85rem}.figure-legend span{display:flex;gap:7px;align-items:center}.legend-dot{height:9px;width:9px;display:inline-block;border-radius:50%}.secondary-dot{background:var(--teal)}.loan-dot{background:var(--purple)}.regular-dot{background:var(--orange)}.ab-dot{background:var(--gold)}.boundary-note{font-size:.9rem;color:#aabdd4;margin:14px 5px 0;text-align:center}.exit-button{font-size:.91rem;flex-shrink:0;position:relative;z-index:3}.diagram.is-presenting{position:fixed;inset:0;z-index:1000;border-radius:0;overflow:auto;background:var(--paper);width:100%;height:100%;border:0;box-shadow:none}.diagram.is-presenting .diagram-heading{position:sticky;top:0;z-index:5;padding:13px 25px;background:#122037f5}.diagram.is-presenting .canvas{max-width:1500px;margin:0 auto}.diagram.is-presenting .figure-legend{max-width:1500px;margin:auto}body.presentation-open{overflow:hidden}.written-content{background:#111d2f;border:1px solid #2e4562;border-radius:16px;padding:8px 28px 25px}.text-section{padding:23px 0 0}.text-section+.text-section{margin-top:20px;border-top:1px solid #2d425c}.text-section h3{font-size:1.17rem;color:#d9e9fb;margin:0 0 12px}.text-section p{font-size:1rem;color:#bacbe0;margin:9px 0}.text-section ul{margin:10px 0;padding-left:23px;color:#bacbe0}.text-section li{margin:7px 0}.text-step{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:10px 0}.text-step strong{color:#deebf9;font-size:.96rem}.text-step span{color:#b7c9df}.appendix{border:1px solid #314964;background:#111d2e;border-radius:12px;margin:14px 0;overflow:hidden}.appendix>summary{padding:16px 20px;font-weight:650;color:#ccddf1;cursor:pointer;font-size:1rem}.appendix[open]>summary{border-bottom:1px solid #2d435d}.appendix-content{padding:18px 22px 23px}.appendix-content p{color:#b7c9df;margin:9px 0}.rule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.rule-box{padding:17px;background:#15243a;border:1px solid #334d6d;border-radius:10px}.rule-box h3{font-size:1.04rem;margin:0 0 8px;color:#d9e8fa}.rule-box p{font-size:.95rem;line-height:1.8}.note{font-size:.9rem;color:#98b0cc!important;margin-top:16px!important}.matrix-selector{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:17px}.matrix-selector button{font-size:.94rem;background:#14253a;color:#a7c1dc}.matrix-selector button.active{background:#284b67;border-color:#84b6de;color:#fff}.profile-intro{margin:0 0 15px;font-size:.97rem;color:#bfd2e8}.table-wrap{width:100%;overflow:auto;max-height:650px}table{width:100%;border-collapse:collapse;font-size:.93rem;line-height:1.6;white-space:nowrap}th,td{padding:11px 15px;text-align:left;border-bottom:1px solid #2c425d}th{background:#1c334d;color:#d1e3f5;position:sticky;top:0;font-weight:650}td{color:#bacde2}tbody tr:nth-child(even){background:#14263c}td.policy-cell{color:#e6f1ff;font-weight:600}.policy-cell span{display:block;font-size:.83rem;font-weight:400;color:#9eb9d2;margin-top:2px}.matrix-note{font-size:.9rem;color:#adc0d8!important}.minor-details{border:1px solid #304863;border-radius:10px;margin-top:18px;overflow:hidden}.minor-details summary{padding:12px 16px;font-size:.92rem;cursor:pointer;color:#b8cde5}.minor-details pre{background:#091221;color:#b7d0e9;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:600px;overflow:auto;padding:18px;margin:0}.ab-list{margin:15px 0 0;padding:0;list-style:none}.ab-list li{padding:10px 14px;border:1px solid #4d4850;border-left:3px solid var(--gold);background:#272735;border-radius:8px;margin:8px 0;font-size:.94rem;color:#d5c8b2}.hash{font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;color:#8fa9c6}footer{max-width:1388px;margin:35px auto 0;padding:23px 26px 35px;border-top:1px solid #2a405a;display:flex;justify-content:space-between;gap:20px;color:#8ba4bf;font-size:.84rem}#notice{position:fixed;right:20px;bottom:20px;z-index:1200;border:1px solid #5d9f8d;border-radius:10px;background:#193b35;color:#d9f3e9;padding:11px 18px;opacity:0;pointer-events:none;transition:opacity .2s}#notice.visible{opacity:1}[hidden]{display:none!important}main,.section,.diagram,.canvas,.node,.main-route,.ab-route,.text-section,.written-content,.table-wrap,.appendix,.appendix-content,.rule-box,.section-heading>div{min-width:0;max-width:100%}h1,h2,h3,p,.text-step,.figure-bottom{overflow-wrap:anywhere}
+@media(max-width:1150px){.path-grid{grid-template-columns:minmax(0,1fr) 230px;gap:27px}.canvas{padding:24px 21px 16px}.process-top{gap:28px}.node h3,.audience-title h3{font-size:1.04rem}.node p{font-size:.86rem}.audience-grid{gap:12px}.behavior-split{grid-template-columns:1fr;padding:0 9px 11px}.assessment{margin:0}.assessment h3{gap:9px;font-size:1.08rem}.section-heading{align-items:flex-start}.tools{justify-content:flex-end}}
+@media(max-width:900px){.path-grid{grid-template-columns:minmax(0,1fr);gap:30px}.ab-route{border-top:1px solid #51452b;padding-top:25px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:center}.ab-label,.ab-boundary{grid-column:1/-1}.ab-label{margin:0}.ab-groups{margin:0}.ab-output{margin:0}.ab-boundary{margin:0}.behavior-split{grid-template-columns:1fr 1fr}.behavior-note{margin-bottom:30px}.section-heading{flex-wrap:wrap}.rule-grid{grid-template-columns:1fr}.ab-card p{font-size:.88rem}}
+@media(max-width:640px){html{scroll-padding-top:75px}.hero{padding:30px 20px 20px}.hero h1{font-size:1.8rem}.subtitle{font-size:1rem}.navigation{gap:0;padding:6px 8px}.navigation a{font-size:.9rem;padding:6px 15px}main{padding:0 13px}.section{padding-top:25px}.section-heading{gap:14px;margin-bottom:16px}.section-heading h2{font-size:1.26rem}.section-heading p{font-size:.92rem}.tools{justify-content:flex-start;gap:7px}.tools button,.tools .button{padding:8px 12px;font-size:.88rem}.diagram{border-radius:14px}.diagram-heading{padding:15px 17px;gap:10px}.diagram-heading strong{font-size:.97rem}.diagram-heading span{font-size:.82rem}.canvas{padding:22px 16px 16px}.process-top{grid-template-columns:1fr;gap:24px}.top-node{min-height:auto;padding:14px 13px}.node h3,.audience-title h3{font-size:1.1rem}.node p{font-size:.92rem}.path-grid{margin-top:30px}.path-label{margin-bottom:19px;gap:4px;flex-wrap:wrap}.path-label span{font-size:.84rem}.path-label strong{font-size:.96rem}.audience-grid{grid-template-columns:1fr;gap:22px}.audience{display:grid;grid-template-columns:1fr 1fr;align-items:center}.audience-title{border-bottom:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:16px 8px}.audience-title h3{font-size:1rem}.audience p{font-size:.88rem;margin:11px 0;padding:0 9px}.behavior-split{grid-column:1/-1;padding:0 9px 10px;grid-template-columns:1fr 1fr}.behavior-split span{font-size:.86rem;padding:5px}.behavior-note{display:block;font-size:.87rem;margin:17px 4px 30px}.behavior-note strong{display:block;margin-bottom:4px}.assessment{padding:16px 10px}.assessment h3{font-size:1rem;gap:7px}.assessment h3 b{font-size:.8rem}.assessment p{font-size:.85rem}.policy-types{gap:6px}.policy-types span{padding:3px 10px;font-size:.88rem}.output{margin-top:30px;padding:14px 10px}.figure-bottom{font-size:.82rem;gap:8px}.ab-route{grid-template-columns:1fr;gap:22px}.ab-label,.ab-boundary{grid-column:auto}.ab-card,.ab-output{width:100%}.ab-groups{max-width:100%;width:100%}.figure-legend{gap:8px 16px;font-size:.81rem;padding:12px 14px}.diagram.is-presenting .diagram-heading{padding:11px 13px;align-items:flex-start}.exit-button{font-size:.82rem;padding:6px 9px;min-height:34px}.written-content{padding:3px 18px 20px}.text-section{padding-top:18px}.text-section h3{font-size:1.08rem}.text-step{grid-template-columns:1fr;gap:3px;padding:9px 0}.appendix>summary{padding:14px 16px;font-size:.96rem}.appendix-content{padding:14px 15px 18px}.matrix-selector button{font-size:.88rem;padding:8px 10px}.rule-box{padding:14px}footer{padding:20px 15px 28px;flex-direction:column;gap:9px}.source-meta{font-size:.8rem}}
+@media print{@page{size:A3 landscape;margin:10mm}html{scroll-behavior:auto}body{background:#111c2e;print-color-adjust:exact;-webkit-print-color-adjust:exact}.hero,.navigation,.section-heading,.boundary-note,.written-section,.rules-section,footer,#notice,.exit-button{display:none!important}main{padding:0;max-width:none}.section{padding:0}.diagram{box-shadow:none;border-radius:0;border:0;break-inside:avoid}.diagram-heading{padding:12px 18px}.canvas{padding:18px 20px 12px}.process-top{gap:30px}.path-grid{grid-template-columns:minmax(0,1fr) 235px;gap:30px;margin-top:35px}.audience-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.audience{display:block}.behavior-split{grid-template-columns:1fr 1fr}.ab-route{border:0;padding-top:0;display:block}.ab-label{margin-bottom:18px}.ab-groups{margin:22px 0}.ab-output{margin-top:22px}.assessment{margin:0 15px}.node h3,.audience-title h3{font-size:18px}.node p{font-size:14px}.behavior-note{margin-bottom:26px}.figure-bottom{margin-top:17px}.diagram.is-presenting{position:static;overflow:visible;width:auto;height:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* Structured strategy text: one border per step, a quiet vertical sequence. */
+.written-content{padding:0;background:transparent;border:0;border-radius:0}.strategy-steps{max-width:1240px;margin:auto}.strategy-step{display:grid;grid-template-columns:180px minmax(0,1fr);gap:28px;padding:22px 26px;background:#101c2d;border:1px solid #2b405c;border-radius:12px;min-width:0}.strategy-step-heading{display:flex;align-items:flex-start;padding-top:2px}.strategy-step-heading h3{font-size:1.125rem;font-weight:650;line-height:1.5;margin:0;color:#e3eefb}.strategy-step-body{min-width:0}.condition-row{display:grid;grid-template-columns:126px minmax(0,1fr);gap:16px;align-items:start;font-size:1rem;line-height:1.7}.condition-row+.condition-row{margin-top:12px}.condition-row>strong{font-size:.875rem;font-weight:600;color:#9cb4cf;padding-top:2px}.condition-row ul{list-style:none;padding:0;margin:0;min-width:0}.condition-row li{font-size:1rem;line-height:1.75;color:#c2d3e8;margin:0}.condition-row li+li{margin-top:3px}.step-result{font-size:1rem;color:#c2d3e8;line-height:1.75;margin-bottom:10px}.step-result:last-child{margin-bottom:0}.step-connector{height:25px;display:flex;justify-content:center;align-items:center}.step-connector span{position:relative;display:block;width:1px;height:15px;background:#607a99}.step-connector span:after{content:"";position:absolute;bottom:-1px;left:-3px;width:7px;height:7px;border-right:1px solid #7896b8;border-bottom:1px solid #7896b8;transform:rotate(45deg)}.logic-token{display:inline-block;font-size:.875rem;line-height:1.4;font-weight:650;letter-spacing:.02em;background:#233750;color:#a6c7e9;border-radius:4px;padding:1px 6px;margin:0 4px;vertical-align:baseline}.gate-checklist{list-style:none;padding:0;margin:0;counter-reset:gate}.gate-checklist>li{counter-increment:gate;display:grid;grid-template-columns:32px 175px minmax(0,1fr);gap:15px;padding:17px 0;border-bottom:1px solid #2a3e57;align-items:start}.gate-checklist>li:before{content:counter(gate);font-size:.875rem;line-height:24px;color:#8da6c3;border:1px solid #38516e;border-radius:5px;text-align:center;width:25px;height:25px;margin-top:1px}.gate-label{font-size:1rem;font-weight:600;color:#dae8f8}.gate-checklist ul{list-style:none;margin:0;padding:0;min-width:0}.gate-checklist ul li{font-size:1rem;color:#bfd1e5;line-height:1.8}.gate-checklist ul li+li{margin-top:4px}.rule-toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:0 0 15px}.rule-toolbar h4{font-size:1rem;color:#d7e6f7;line-height:1.5;margin:0;font-weight:650}.excel-download{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #45627f;border-radius:8px;padding:7px 13px;min-height:36px;background:#162a40;color:#b9d5ee;font-size:.875rem;font-weight:600;white-space:nowrap}.excel-download:hover{background:#233f5b;border-color:#7ea6c9;color:#fff}.matrix-controls{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap;margin-bottom:13px}.matrix-controls .matrix-selector{margin-bottom:0}.rule-table th,.rule-table td{white-space:normal;vertical-align:top;font-size:1rem;line-height:1.75}.rule-table th:first-child,.rule-table td:first-child{min-width:125px}.rule-block{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #2a3e57}.rule-block h3{font-size:1.05rem;color:#d9e7f8;margin:0 0 6px}.rule-block p{margin:0}.ab-rule-lines{margin:18px 0 24px}.written-content>.minor-details{max-width:1240px;margin:22px auto 0}
+/* Minimum sizes for regular labels and conditions, including narrow screens. */
+.node-label,.audience-key,.behavior-split span,.behavior-note,.path-label span,.assessment p,.ab-groups span,.ab-output p,.ab-boundary,.figure-bottom,.figure-legend,.diagram-heading span,.policy-cell span,.matrix-note,footer{font-size:.875rem}.node p{font-size:1rem}.assessment p{font-size:.875rem}.section-heading p,.boundary-note,.appendix-content p,.profile-intro{font-size:1rem}.hash{font-size:.8125rem}.condition-row,.strategy-step-body,.rule-toolbar,.matrix-controls,.gate-checklist,.gate-checklist>li,.gate-checklist ul{min-width:0;max-width:100%}
+@media(max-width:900px){.strategy-step{grid-template-columns:145px minmax(0,1fr);gap:22px;padding:20px}.condition-row{grid-template-columns:112px minmax(0,1fr);gap:12px}.gate-checklist>li{grid-template-columns:28px 145px minmax(0,1fr);gap:12px}}
+@media(max-width:640px){.strategy-step{grid-template-columns:1fr;gap:14px;padding:18px}.strategy-step-heading{padding:0}.strategy-step-heading h3{font-size:1.125rem}.condition-row{grid-template-columns:1fr;gap:4px}.condition-row+.condition-row{margin-top:14px}.condition-row>strong{padding:0;font-size:.875rem}.step-connector{height:24px}.gate-checklist>li{grid-template-columns:28px minmax(0,1fr);gap:8px 12px;padding:17px 0}.gate-checklist>li>ul{grid-column:2}.gate-checklist>li:before{grid-row:1/3}.rule-toolbar{align-items:flex-start;gap:10px;flex-wrap:wrap}.rule-toolbar h4{font-size:1rem}.excel-download{font-size:.875rem;padding:7px 11px}.matrix-controls{gap:12px}.matrix-selector{gap:6px}.matrix-selector button{font-size:.875rem}.node-label,.audience-key,.behavior-split span,.behavior-note,.path-label span,.assessment p,.ab-groups span,.ab-output p,.ab-boundary,.figure-bottom,.figure-legend,.diagram-heading span,.policy-cell span,.matrix-note,footer{font-size:.875rem}.node p{font-size:1rem}.assessment p{font-size:.875rem}.appendix-content p,.section-heading p,.boundary-note,.profile-intro{font-size:1rem}}
+.gate-content{min-width:0}.gate-outcome{font-size:1rem;line-height:1.75;color:#97aec8;margin-top:4px}.rule-section-gap{height:30px}
+@media(max-width:640px){.gate-checklist>li>.gate-content{grid-column:2}.gate-content ul{grid-column:auto}}
+.behavior-note,.assessment p,.ab-boundary{font-size:1rem}
+.step-inline-note{margin-top:12px;padding-top:12px;border-top:1px solid #243a53;font-size:.875rem;line-height:1.7;color:#98b0cd}
+/* Shared reading width: flow steps and detailed rules share the same edges. */
+#written,#rules{width:100%;max-width:1240px;margin-inline:auto}
+#rules .appendix{width:100%}
+.rule-downloads{display:flex;gap:12px;flex-wrap:wrap}
+.source-meta-list{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px 16px;margin:0}
+.source-meta-list dt{font-size:.875rem;color:#9cb4cf}
+.source-meta-list dd{margin:0;color:#c2d3e8;overflow-wrap:anywhere}
+.source-subtitle{font-size:1rem;margin:22px 0 8px;color:#d7e6f7}
+.six-branch-section{margin-top:28px;padding-top:24px;border-top:1px solid #30465f}
+.six-branch-section .table-wrap{max-height:650px;border:1px solid #2c425d;border-radius:8px}
+table[data-table-key="six_branches"]{min-width:1010px}
+table[data-table-key="six_branches"] th,table[data-table-key="six_branches"] td{white-space:nowrap;font-size:1rem;padding:10px 14px}
+@media(max-width:640px){.six-branch-section{margin-top:22px;padding-top:18px}.six-branch-section .table-wrap{max-height:480px}}
+</style></head><body>
+<header class="hero"><p class="eyebrow">召回策略3</p><h1>从用户识别到策略分配</h1><p class="subtitle">先确认能否召回，再识别用户需求，最后匹配可给的政策。</p><p class="source-meta">依据当前保存配置 · 2026-12-07</p></header>
+<nav class="navigation" aria-label="页面目录"><a href="#flow">流程图</a><a href="#written">文字版策略</a><a href="#rules">完整执行规则</a></nav>
+<main>
+<section id="flow" class="section flow-section">
+  <div class="section-heading"><div><h2>一条主线，三类客群，AB优先分流</h2><p>风险约束贯穿全程；相同客群再按核心行为匹配不同规则。</p></div><div class="tools"><button id="presentButton">汇报视图</button><button id="printFlowButton">打印 / 保存 PDF</button></div></div>
+  <div class="diagram" id="diagram" aria-label="召回策略3流程图">
+    <div class="diagram-heading"><div><strong>召回策略3：从用户识别到策略分配</strong><span>共同准入后先分AB，其余用户进入三类客群主策略</span></div><button id="exitPresentation" class="exit-button" hidden>退出汇报视图</button></div>
+    <div class="canvas" id="canvas"><svg id="connectors" class="connectors" aria-hidden="true"></svg>
+      <div class="process-top">
+        <article class="node top-node" id="entry"><span class="node-label">输入</span><h3>已获额的待召回用户</h3><p>已有评分、行为标签与风险信息</p></article>
+        <article class="node top-node admission" id="admission"><span class="node-label">共同准入</span><h3>先确认符合召回条件</h3><p>获额状态、流失资格、风险排除</p></article>
+        <article class="node top-node routing" id="routing"><span class="node-label">优先判断</span><h3>是否进入AB实验？</h3><p>先认固定入组，再看启用规则</p></article>
+      </div>
+      <div class="path-grid">
+        <div class="main-route">
+          <div class="path-label" id="main-path-label"><span>未入组AB</span><strong>进入主策略3</strong></div>
+          <div class="audience-grid" id="audiences">
+            <article class="node audience secondary" id="secondary"><div class="audience-title"><span class="audience-key">优先识别</span><h3>二次流失用户</h3></div><p>再次满足流失条件<br>优先进入这一类</p><div class="behavior-split"><span>有核心行为</span><span>无核心行为</span></div></article>
+            <article class="node audience loan12" id="loan12"><div class="audience-title"><span class="audience-key">其次识别</span><h3>借款1—2次用户</h3></div><p>非二次流失<br>累计成功放款1—2次</p><div class="behavior-split"><span>有核心行为</span><span>无核心行为</span></div></article>
+            <article class="node audience regular" id="regular"><div class="audience-title"><span class="audience-key">其余用户</span><h3>普通用户</h3></div><p>非二次流失<br>且不属于借款1—2次</p><div class="behavior-split"><span>有核心行为</span><span>无核心行为</span></div></article>
+          </div>
+          <div class="behavior-note" id="core-note"><strong>核心行为</strong><span>评分日前3个完整业务日，改金额 / 切期次 / 看还款计划，任一命中。</span></div>
+          <article class="node assessment" id="assessment"><span class="node-label">各分支按自己的规则匹配</span><h3><span>意愿分</span><b>×</b><span>风险等级</span><b>×</b><span>额度使用率</span></h3><div class="policy-types"><span>减息</span><span>减息＋提额</span><span>base</span></div><p>high系列通过前置门槛后固定base；风险缺失先查历史逾期。</p></article>
+          <article class="node output" id="output"><span class="node-label">主策略输出</span><h3>召回名单＋策略标签</h3><p>每位入选用户对应明确政策，可导出交付</p></article>
+        </div>
+        <aside class="ab-route" aria-label="AB优先独立旁路">
+          <div class="path-label ab-label" id="ab-path-label"><span>已固定入组或命中启用AB</span><strong>按AB独立规则执行</strong></div>
+          <article class="node ab-card" id="ab-entry"><span class="node-label">优先旁路</span><h3>保留实验归属</h3><p>固定入组优先<br>命中启用规则则进入对应实验</p></article>
+          <div class="ab-groups" id="ab-groups"><div id="ab-treatment"><strong>实验组</strong><span>本组准入与政策</span></div><div id="ab-control"><strong>对照组</strong><span>本组准入与政策</span></div></div>
+          <article class="node ab-output" id="ab-output"><h3>AB名单与分组标签</h3><p>按本组规则形成输出</p></article>
+          <div class="ab-boundary">不通过本组规则，不回退主策略；AB政策不与主策略叠加。</div>
+        </aside>
+      </div>
+      <div class="figure-bottom"><span>三类客群互斥，二次流失优先。</span><span>所需标签未知，不直接当作“普通用户”或“无行为”。</span></div>
+    </div>
+    <div class="figure-legend"><span><i class="legend-dot secondary-dot"></i>二次流失优先</span><span><i class="legend-dot loan-dot"></i>借款1—2次</span><span><i class="legend-dot regular-dot"></i>普通用户</span><span><i class="legend-dot ab-dot"></i>AB独立旁路</span></div>
+  </div>
+  <p class="boundary-note">输出名单与策略标签；发券、触达和提单另行跟踪。</p>
+</section>
+<section id="written" class="section written-section"><div class="section-heading"><div><h2>文字版策略</h2><p>共同准入 → A/B → 客群 → 行为 → 意愿/风险/用额 → 政策 → 名单</p></div><div class="tools"><a class="button" href="召回策略3_结构化文字版.docx" download>下载Word</a><a class="button secondary-button" href="召回策略3_结构化文字版.txt" download>下载纯文字</a><button id="copyTextButton">复制文字</button></div></div><div class="written-content"><div class="strategy-steps"><article class="strategy-step" id="text-admission"><header class="strategy-step-heading"><h3>共同准入</h3></header><div class="strategy-step-body"><div class="condition-row"><strong>有效信息</strong><ul><li>用户标识有效 <span class="logic-token">AND</span> 流失天数为整数</li><li>V4评分有效：0—100分</li></ul></div><div class="condition-row"><strong>必过条件</strong><ul><li>流失≥8天 <span class="logic-token">AND</span> 最新获额通过</li><li>总使用率、最近放款使用率均有效</li></ul></div><div class="condition-row"><strong>风险拦截</strong><ul><li>af_flag、od_flag、diff15_fa_flag</li><li>任一=1 → 排除</li></ul></div><div class="condition-row"><strong>执行方向</strong><ul><li>通过 → 优先判断A/B实验</li><li>不通过 → 停止</li></ul></div></div></article><div class="step-connector" aria-hidden="true"><span></span></div><article class="strategy-step" id="text-ab"><header class="strategy-step-heading"><h3>A/B优先分流</h3></header><div class="strategy-step-body"><div class="condition-row"><strong>已入组</strong><ul><li>延续有效实验记录 → 保留原组别</li></ul></div><div class="condition-row"><strong>新命中</strong><ul><li>命中启用实验 → 按实验配置分组</li><li>独立准入、独立政策；不套主矩阵</li></ul></div><div class="condition-row"><strong>无承接</strong><ul><li>未由A/B承接 → 进入主策略3</li></ul></div><div class="condition-row"><strong>异常出口</strong><ul><li>实验规则不通过 → 停止，不回退主策略</li><li>命中多个实验 → 先处理冲突</li></ul></div><div class="step-inline-note">当前启用覆盖：二次流失；借款1—2次有行为、无行为。</div></div></article><div class="step-connector" aria-hidden="true"><span></span></div><article class="strategy-step" id="text-audience"><header class="strategy-step-heading"><h3>三类客群</h3></header><div class="strategy-step-body"><div class="condition-row"><strong>优先识别</strong><ul><li>二次及后续流失标签=1 → 二次流失</li></ul></div><div class="condition-row"><strong>其次识别</strong><ul><li>非二次 <span class="logic-token">AND</span> 成功放款1—2次 → 借款1—2次</li></ul></div><div class="condition-row"><strong>其余用户</strong><ul><li>非二次 <span class="logic-token">AND</span> 非1—2次标签 → 普通用户</li><li>客群标签未知 → 排除，不当作普通</li></ul></div></div></article><div class="step-connector" aria-hidden="true"><span></span></div><article class="strategy-step" id="text-behavior"><header class="strategy-step-heading"><h3>核心行为分流</h3></header><div class="strategy-step-body"><div class="condition-row"><strong>取数窗口</strong><ul><li>评分日前3个完整业务日期；不含评分日</li><li>业务时区：America/Belize</li></ul></div><div class="condition-row"><strong>有核心行为</strong><ul><li>改金额 <span class="logic-token">OR</span> 切期次 <span class="logic-token">OR</span> 查看还款计划 → 有</li></ul></div><div class="condition-row"><strong>无行为与未知</strong><ul><li>三项明确均为0 → 无</li><li>未判定为有，且证据不完整 → 未知 → 排除</li></ul></div><div class="condition-row"><strong>形成分支</strong><ul><li>三类客群 × 有/无行为 → 六条分支</li></ul></div></div></article><div class="step-connector" aria-hidden="true"><span></span></div><article class="strategy-step" id="text-assessment"><header class="strategy-step-heading"><h3>意愿、风险与用额</h3></header><div class="strategy-step-body"><div class="condition-row"><strong>主策略范围</strong><ul><li>流失8—14天 → 新增流失</li><li>流失≥15天 <span class="logic-token">AND</span> score&gt;0.56分 → 活跃流失</li></ul></div><div class="condition-row"><strong>意愿分档</strong><ul><li>高：25—100分；中：10≤分&lt;25；低：0≤分&lt;10</li><li>0.56是0—100刻度的分数，不是56分/56%</li></ul></div><div class="condition-row"><strong>风险处理</strong><ul><li>low、low1、middle → 分层矩阵</li><li>high系列 → 前置条件通过后base</li><li>风险缺失 → 历史逾期核验；其他未定义风险不兜底</li></ul></div><div class="condition-row"><strong>用额分组</strong><ul><li>总使用率≥90% <span class="logic-token">AND</span> 最近放款使用率≥90% → 高</li><li>两项有效且至少一项&lt;90% → 低</li><li>任一缺失 → 排除；按原始比率判断</li></ul></div></div></article><div class="step-connector" aria-hidden="true"><span></span></div><article class="strategy-step" id="text-policy"><header class="strategy-step-heading"><h3>优惠匹配</h3></header><div class="strategy-step-body"><div class="condition-row"><strong>A规则</strong><ul><li>二次流失 <span class="logic-token">AND</span> 有核心行为</li></ul></div><div class="condition-row"><strong>B规则</strong><ul><li>借款1—2次/普通用户 <span class="logic-token">AND</span> 有核心行为</li></ul></div><div class="condition-row"><strong>C规则</strong><ul><li>三类客群 <span class="logic-token">AND</span> 无核心行为</li></ul></div><div class="condition-row"><strong>匹配出口</strong><ul><li>对应规则 × 意愿档 × 风险 × 用额 → 策略</li><li>出口：减息、减息+提额、base；无独立提额</li></ul></div></div></article><div class="step-connector" aria-hidden="true"><span></span></div><article class="strategy-step" id="text-output"><header class="strategy-step-heading"><h3>名单输出</h3></header><div class="strategy-step-body"><div class="step-result">输出名单与策略标签。</div></div></article></div></div></section>
+<section id="rules" class="section rules-section"><div class="section-heading"><h2>完整执行规则</h2><a class="excel-download" href="downloads/recall_strategy3_all_rules.xlsx" download data-excel-key="all_rules">下载全部规则Excel</a></div>
+  <details class="appendix"><summary>策略矩阵</summary><div class="appendix-content"><div class="matrix-controls"><div class="matrix-selector" role="group" aria-label="选择政策矩阵"><button data-profile="A" class="active" aria-pressed="true">A 二次流失有行为</button><button data-profile="B" aria-pressed="false">B 其他客群有行为</button><button data-profile="C" aria-pressed="false">C 三类客群无行为</button></div><a class="excel-download" id="matrixExcelDownload" href="downloads/recall_strategy3_matrix_A.xlsx" download data-excel-key="matrix_A">下载本表Excel</a></div><div id="matrixTable" class="table-wrap"><table><thead><tr><th>意愿档</th><th>分数范围</th><th>风险等级</th><th>低用额</th><th>高用额</th></tr></thead><tbody><tr data-profile="A" data-band="high" data-risks="low1|low|middle"><td>高意愿</td><td>25—100分</td><td>low1 / low / middle</td><td class="policy-cell" data-strategy-code="10d">10d<span>减息10%</span></td><td class="policy-cell" data-strategy-code="10d+10r">10d+10r<span>减息10%＋提额10%</span></td></tr><tr data-profile="A" data-band="medium" data-risks="low1"><td>中意愿</td><td>10至不足25分</td><td>low1</td><td class="policy-cell" data-strategy-code="20d">20d<span>减息20%</span></td><td class="policy-cell" data-strategy-code="10d+10r">10d+10r<span>减息10%＋提额10%</span></td></tr><tr data-profile="A" data-band="medium" data-risks="low"><td>中意愿</td><td>10至不足25分</td><td>low</td><td class="policy-cell" data-strategy-code="20d">20d<span>减息20%</span></td><td class="policy-cell" data-strategy-code="10d+10r">10d+10r<span>减息10%＋提额10%</span></td></tr><tr data-profile="A" data-band="medium" data-risks="middle"><td>中意愿</td><td>10至不足25分</td><td>middle</td><td class="policy-cell" data-strategy-code="20d">20d<span>减息20%</span></td><td class="policy-cell" data-strategy-code="10d+10r">10d+10r<span>减息10%＋提额10%</span></td></tr><tr data-profile="A" data-band="low" data-risks="low1"><td>低意愿</td><td>0至不足10分</td><td>low1</td><td class="policy-cell" data-strategy-code="30d">30d<span>减息30%</span></td><td class="policy-cell" data-strategy-code="20d+10r">20d+10r<span>减息20%＋提额10%</span></td></tr><tr data-profile="A" data-band="low" data-risks="low"><td>低意愿</td><td>0至不足10分</td><td>low</td><td class="policy-cell" data-strategy-code="30d">30d<span>减息30%</span></td><td class="policy-cell" data-strategy-code="20d+10r">20d+10r<span>减息20%＋提额10%</span></td></tr><tr data-profile="A" data-band="low" data-risks="middle"><td>低意愿</td><td>0至不足10分</td><td>middle</td><td class="policy-cell" data-strategy-code="20d">20d<span>减息20%</span></td><td class="policy-cell" data-strategy-code="10d+10r">10d+10r<span>减息10%＋提额10%</span></td></tr></tbody></table></div><section class="six-branch-section" aria-labelledby="sixBranchHeading"><div class="rule-toolbar"><h4 id="sixBranchHeading">六分支完整明细</h4><a class="excel-download" href="downloads/recall_strategy3_six_branches.xlsx" download data-excel-key="six_branches">下载明细Excel</a></div><div class="table-wrap"><table class="rule-table" data-table-key="six_branches" aria-label="六分支策略明细"><thead><tr><th>客群</th><th>核心行为</th><th>共享规则</th><th>意愿档</th><th>分数范围</th><th>风险等级</th><th>低用额</th><th>高用额</th></tr></thead><tbody><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>高意愿</td><td>25—100分</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>高意愿</td><td>25—100分</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>高意愿</td><td>25—100分</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>中意愿</td><td>10≤分&lt;25</td><td>low1</td><td>20d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>中意愿</td><td>10≤分&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>中意愿</td><td>10≤分&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>低意愿</td><td>0≤分&lt;10</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>低意愿</td><td>0≤分&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>二次流失</td><td>有核心行为</td><td>A</td><td>低意愿</td><td>0≤分&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>二次流失</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>middle</td><td>30d</td><td>20d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>高意愿</td><td>25—100分</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>高意愿</td><td>25—100分</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>高意愿</td><td>25—100分</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>中意愿</td><td>10≤分&lt;25</td><td>low1</td><td>20d</td><td>20d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>中意愿</td><td>10≤分&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>中意愿</td><td>10≤分&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>低意愿</td><td>0≤分&lt;10</td><td>low1</td><td>20d</td><td>20d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>低意愿</td><td>0≤分&lt;10</td><td>low</td><td>20d</td><td>20d+10r</td></tr><tr><td>借款1—2次</td><td>有核心行为</td><td>B</td><td>低意愿</td><td>0≤分&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>借款1—2次</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>middle</td><td>30d</td><td>20d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>高意愿</td><td>25—100分</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>高意愿</td><td>25—100分</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>高意愿</td><td>25—100分</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>中意愿</td><td>10≤分&lt;25</td><td>low1</td><td>20d</td><td>20d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>中意愿</td><td>10≤分&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>中意愿</td><td>10≤分&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>低意愿</td><td>0≤分&lt;10</td><td>low1</td><td>20d</td><td>20d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>低意愿</td><td>0≤分&lt;10</td><td>low</td><td>20d</td><td>20d+10r</td></tr><tr><td>普通用户</td><td>有核心行为</td><td>B</td><td>低意愿</td><td>0≤分&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>高意愿</td><td>25—100分</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>中意愿</td><td>10≤分&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>普通用户</td><td>无核心行为</td><td>C</td><td>低意愿</td><td>0≤分&lt;10</td><td>middle</td><td>30d</td><td>20d+10r</td></tr></tbody></table></div></section></div></details>
+  <details class="appendix"><summary>风险缺失补充条件</summary><div class="appendix-content"><div class="rule-toolbar"><h4>历史逾期门槛</h4><a class="excel-download" href="downloads/recall_strategy3_risk_missing.xlsx" download data-excel-key="risk_missing">下载Excel</a></div><div class="table-wrap"><table class="rule-table" data-table-key="risk_missing"><thead><tr><th>成功放款次数</th><th>门槛</th><th>判定</th></tr></thead><tbody><tr><td>1次</td><td>逾期笔数≤0<br><span class="logic-token">AND</span> 逾期期数≤0</td><td>两项均已知且均满足</td></tr><tr><td>2次</td><td>逾期笔数≤1<br><span class="logic-token">AND</span> 逾期期数≤1</td><td>两项均已知且均满足</td></tr><tr><td>3次及以上</td><td>最大历史逾期天数≤15<br><span class="logic-token">AND</span>（逾期笔数≤2 <span class="logic-token">OR</span> 逾期期数≤5）</td><td>最大天数已知<br>OR中至少一项明确通过</td></tr><tr><td>次数不明确</td><td>缺失、非整数或不足1</td><td>不通过</td></tr><tr><td>门槛无法确认</td><td>所需证据不足</td><td>不通过</td></tr><tr><td>核验通过</td><td>低用额 → 20d<br>高用额 → 10d+10r</td><td>不按意愿档切换政策</td></tr></tbody></table></div></div></details>
+  <details class="appendix"><summary>规则文件</summary><div class="appendix-content rule-downloads"><a class="excel-download" href="downloads/recall_strategy3_common_gates.xlsx" download data-excel-key="common_gates">共同门槛Excel</a><a class="excel-download" href="downloads/recall_strategy3_scope_rules.xlsx" download data-excel-key="scope_rules">主策略范围Excel</a></div></details>
+  <details class="appendix"><summary>配置来源</summary><div class="appendix-content"><dl class="source-meta-list"><dt>策略</dt><dd>召回策略3</dd><dt>读取时间</dt><dd>2026-12-07 18:46:12（北京）</dd><dt>版本ID</dt><dd class="hash">3031b67e7e80493ca74ea306872ac4b8</dd><dt>SHA-256</dt><dd class="hash">341a85cedc9e40d43b05050d84b4783734c6f6fb664d1db4f128a3d2add3adb9</dd></dl><h4 class="source-subtitle">启用实验</h4><ul class="ab-list"><li>二次流失测试-2 · 调整</li><li>借款1-2次测试_2-1 · 调整</li><li>借款1-2次测试_2-2 · 调整</li></ul><details class="minor-details"><summary>保存配置原文</summary><pre>{
+  &quot;id&quot;: &quot;3031b67e7e80493ca74ea306872ac4b8&quot;,
+  &quot;name&quot;: &quot;召回策略3&quot;,
+  &quot;description&quot;: &quot;T7+召回全流程&quot;,
+  &quot;config&quot;: {
+    &quot;name&quot;: &quot;召回策略1&quot;,
+    &quot;description&quot;: &quot;T7+召回全流程1默认规则&quot;,
+    &quot;schema_version&quot;: 1,
+    &quot;base&quot;: {
+      &quot;min_churn_days&quot;: 8,
+      &quot;require_utilization&quot;: true,
+      &quot;require_latest_pass&quot;: true,
+      &quot;exclude_flags&quot;: [
+        &quot;af_flag&quot;,
+        &quot;od_flag&quot;,
+        &quot;diff15_fa_flag&quot;
+      ]
+    },
+    &quot;cohorts&quot;: {
+      &quot;new_min&quot;: 8,
+      &quot;new_max&quot;: 14,
+      &quot;active_min&quot;: 15,
+      &quot;active_score_gt&quot;: 0.56
+    },
+    &quot;utilization&quot;: {
+      &quot;total_gte&quot;: 0.9,
+      &quot;last_gte&quot;: 0.9,
+      &quot;operator&quot;: &quot;and&quot;
+    },
+    &quot;risk&quot;: {
+      &quot;no_policy_levels&quot;: [
+        &quot;high&quot;,
+        &quot;high1&quot;,
+        &quot;high2&quot;
+      ],
+      &quot;no_policy_strategy&quot;: &quot;base&quot;,
+      &quot;known_levels&quot;: [
+        &quot;low1&quot;,
+        &quot;low&quot;,
+        &quot;middle&quot;
+      ]
+    },
+    &quot;missing_risk&quot;: {
+      &quot;first_cnt_max&quot;: 0,
+      &quot;first_terms_max&quot;: 0,
+      &quot;second_cnt_max&quot;: 1,
+      &quot;second_terms_max&quot;: 1,
+      &quot;other_max_days&quot;: 15,
+      &quot;other_cnt_max&quot;: 2,
+      &quot;other_terms_max&quot;: 5,
+      &quot;other_operator&quot;: &quot;or&quot;,
+      &quot;low_strategy&quot;: &quot;20d&quot;,
+      &quot;high_strategy&quot;: &quot;10d+10r&quot;
+    },
+    &quot;score_bands&quot;: [
+      {
+        &quot;id&quot;: &quot;high&quot;,
+        &quot;label&quot;: &quot;高意愿&quot;,
+        &quot;min&quot;: 25,
+        &quot;strategies&quot;: {
+          &quot;low1&quot;: {
+            &quot;low&quot;: &quot;10d&quot;,
+            &quot;high&quot;: &quot;10d+10r&quot;
+          },
+          &quot;low&quot;: {
+            &quot;low&quot;: &quot;10d&quot;,
+            &quot;high&quot;: &quot;10d+10r&quot;
+          },
+          &quot;middle&quot;: {
+            &quot;low&quot;: &quot;10d&quot;,
+            &quot;high&quot;: &quot;10d+10r&quot;
+          }
+        }
+      },
+      {
+        &quot;id&quot;: &quot;medium&quot;,
+        &quot;label&quot;: &quot;中意愿&quot;,
+        &quot;min&quot;: 10,
+        &quot;strategies&quot;: {
+          &quot;low1&quot;: {
+            &quot;low&quot;: &quot;30d&quot;,
+            &quot;high&quot;: &quot;20d+10r&quot;
+          },
+          &quot;low&quot;: {
+            &quot;low&quot;: &quot;20d&quot;,
+            &quot;high&quot;: &quot;10d+10r&quot;
+          },
+          &quot;middle&quot;: {
+            &quot;low&quot;: &quot;20d&quot;,
+            &quot;high&quot;: &quot;10d+10r&quot;
+          }
+        }
+      },
+      {
+        &quot;id&quot;: &quot;low&quot;,
+        &quot;label&quot;: &quot;低意愿&quot;,
+        &quot;min&quot;: 0,
+        &quot;strategies&quot;: {
+          &quot;low1&quot;: {
+            &quot;low&quot;: &quot;40d&quot;,
+            &quot;high&quot;: &quot;30d+10r&quot;
+          },
+          &quot;low&quot;: {
+            &quot;low&quot;: &quot;30d&quot;,
+            &quot;high&quot;: &quot;20d+10r&quot;
+          },
+          &quot;middle&quot;: {
+            &quot;low&quot;: &quot;20d&quot;,
+            &quot;high&quot;: &quot;10d+10r&quot;
+          }
+        }
+      }
+    ],
+    &quot;overrides&quot;: [
+      {
+        &quot;id&quot;: &quot;rule_1795151223799&quot;,
+        &quot;name&quot;: &quot;自定义规则 1&quot;,
+        &quot;enabled&quot;: false,
+        &quot;when&quot;: {
+          &quot;all&quot;: [
+            {
+              &quot;field&quot;: &quot;churn_days&quot;,
+              &quot;op&quot;: &quot;gte&quot;,
+              &quot;value&quot;: 15
+            }
+          ]
+        },
+        &quot;strategy&quot;: &quot;20d&quot;
+      }
+    ],
+    &quot;behavior&quot;: {
+      &quot;enabled&quot;: false,
+      &quot;lookback_days&quot;: 7,
+      &quot;operator&quot;: &quot;and&quot;,
+      &quot;amount_change&quot;: &quot;any&quot;,
+      &quot;term_change&quot;: &quot;any&quot;,
+      &quot;repayment_plan_view&quot;: &quot;any&quot;
+    },
+    &quot;rule_studio&quot;: {
+      &quot;version&quot;: 1,
+      &quot;enabledAudiences&quot;: [
+        &quot;secondary&quot;,
+        &quot;loan_1_2&quot;,
+        &quot;regular&quot;
+      ],
+      &quot;audiences&quot;: {
+        &quot;secondary&quot;: {
+          &quot;riskLevels&quot;: [
+            &quot;low1&quot;,
+            &quot;low&quot;,
+            &quot;middle&quot;,
+            &quot;__missing__&quot;
+          ],
+          &quot;noPolicyLevels&quot;: [
+            &quot;high&quot;,
+            &quot;high1&quot;,
+            &quot;high2&quot;
+          ],
+          &quot;noPolicyStrategy&quot;: &quot;base&quot;,
+          &quot;missingRisk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_terms_max&quot;: 5,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;
+          },
+          &quot;core&quot;: {
+            &quot;features&quot;: [
+              &quot;amount&quot;,
+              &quot;term&quot;,
+              &quot;plan&quot;
+            ],
+            &quot;operator&quot;: &quot;or&quot;,
+            &quot;groups&quot;: [
+              &quot;yes&quot;,
+              &quot;no&quot;
+            ]
+          },
+          &quot;children&quot;: {
+            &quot;yes&quot;: {
+              &quot;cohorts&quot;: {
+                &quot;new_min&quot;: 8,
+                &quot;new_max&quot;: 14,
+                &quot;active_min&quot;: 15,
+                &quot;active_score_gt&quot;: 0.56
+              },
+              &quot;utilization&quot;: {
+                &quot;total_gte&quot;: 0.9,
+                &quot;last_gte&quot;: 0.9,
+                &quot;operator&quot;: &quot;and&quot;
+              },
+              &quot;score_bands&quot;: [
+                {
+                  &quot;id&quot;: &quot;high&quot;,
+                  &quot;label&quot;: &quot;高意愿&quot;,
+                  &quot;min&quot;: 25,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;medium&quot;,
+                  &quot;label&quot;: &quot;中意愿&quot;,
+                  &quot;min&quot;: 10,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;low&quot;,
+                  &quot;label&quot;: &quot;低意愿&quot;,
+                  &quot;min&quot;: 0,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                }
+              ],
+              &quot;missingStrategies&quot;: {
+                &quot;low_strategy&quot;: &quot;20d&quot;,
+                &quot;high_strategy&quot;: &quot;10d+10r&quot;
+              }
+            },
+            &quot;no&quot;: {
+              &quot;cohorts&quot;: {
+                &quot;new_min&quot;: 8,
+                &quot;new_max&quot;: 14,
+                &quot;active_min&quot;: 15,
+                &quot;active_score_gt&quot;: 0.56
+              },
+              &quot;utilization&quot;: {
+                &quot;total_gte&quot;: 0.9,
+                &quot;last_gte&quot;: 0.9,
+                &quot;operator&quot;: &quot;and&quot;
+              },
+              &quot;score_bands&quot;: [
+                {
+                  &quot;id&quot;: &quot;high&quot;,
+                  &quot;label&quot;: &quot;高意愿&quot;,
+                  &quot;min&quot;: 25,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;medium&quot;,
+                  &quot;label&quot;: &quot;中意愿&quot;,
+                  &quot;min&quot;: 10,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;low&quot;,
+                  &quot;label&quot;: &quot;低意愿&quot;,
+                  &quot;min&quot;: 0,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;40d&quot;,
+                      &quot;high&quot;: &quot;30d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    }
+                  }
+                }
+              ],
+              &quot;missingStrategies&quot;: {
+                &quot;low_strategy&quot;: &quot;20d&quot;,
+                &quot;high_strategy&quot;: &quot;10d+10r&quot;
+              }
+            }
+          }
+        },
+        &quot;loan_1_2&quot;: {
+          &quot;riskLevels&quot;: [
+            &quot;low1&quot;,
+            &quot;low&quot;,
+            &quot;middle&quot;,
+            &quot;__missing__&quot;
+          ],
+          &quot;noPolicyLevels&quot;: [
+            &quot;high&quot;,
+            &quot;high1&quot;,
+            &quot;high2&quot;
+          ],
+          &quot;noPolicyStrategy&quot;: &quot;base&quot;,
+          &quot;missingRisk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_terms_max&quot;: 5,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;
+          },
+          &quot;core&quot;: {
+            &quot;features&quot;: [
+              &quot;amount&quot;,
+              &quot;term&quot;,
+              &quot;plan&quot;
+            ],
+            &quot;operator&quot;: &quot;or&quot;,
+            &quot;groups&quot;: [
+              &quot;yes&quot;,
+              &quot;no&quot;
+            ]
+          },
+          &quot;children&quot;: {
+            &quot;yes&quot;: {
+              &quot;cohorts&quot;: {
+                &quot;new_min&quot;: 8,
+                &quot;new_max&quot;: 14,
+                &quot;active_min&quot;: 15,
+                &quot;active_score_gt&quot;: 0.56
+              },
+              &quot;utilization&quot;: {
+                &quot;total_gte&quot;: 0.9,
+                &quot;last_gte&quot;: 0.9,
+                &quot;operator&quot;: &quot;and&quot;
+              },
+              &quot;score_bands&quot;: [
+                {
+                  &quot;id&quot;: &quot;high&quot;,
+                  &quot;label&quot;: &quot;高意愿&quot;,
+                  &quot;min&quot;: 25,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;medium&quot;,
+                  &quot;label&quot;: &quot;中意愿&quot;,
+                  &quot;min&quot;: 10,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;low&quot;,
+                  &quot;label&quot;: &quot;低意愿&quot;,
+                  &quot;min&quot;: 0,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                }
+              ],
+              &quot;missingStrategies&quot;: {
+                &quot;low_strategy&quot;: &quot;20d&quot;,
+                &quot;high_strategy&quot;: &quot;10d+10r&quot;
+              }
+            },
+            &quot;no&quot;: {
+              &quot;cohorts&quot;: {
+                &quot;new_min&quot;: 8,
+                &quot;new_max&quot;: 14,
+                &quot;active_min&quot;: 15,
+                &quot;active_score_gt&quot;: 0.56
+              },
+              &quot;utilization&quot;: {
+                &quot;total_gte&quot;: 0.9,
+                &quot;last_gte&quot;: 0.9,
+                &quot;operator&quot;: &quot;and&quot;
+              },
+              &quot;score_bands&quot;: [
+                {
+                  &quot;id&quot;: &quot;high&quot;,
+                  &quot;label&quot;: &quot;高意愿&quot;,
+                  &quot;min&quot;: 25,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;medium&quot;,
+                  &quot;label&quot;: &quot;中意愿&quot;,
+                  &quot;min&quot;: 10,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;low&quot;,
+                  &quot;label&quot;: &quot;低意愿&quot;,
+                  &quot;min&quot;: 0,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;40d&quot;,
+                      &quot;high&quot;: &quot;30d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    }
+                  }
+                }
+              ],
+              &quot;missingStrategies&quot;: {
+                &quot;low_strategy&quot;: &quot;20d&quot;,
+                &quot;high_strategy&quot;: &quot;10d+10r&quot;
+              }
+            }
+          }
+        },
+        &quot;regular&quot;: {
+          &quot;riskLevels&quot;: [
+            &quot;low1&quot;,
+            &quot;low&quot;,
+            &quot;middle&quot;,
+            &quot;__missing__&quot;
+          ],
+          &quot;noPolicyLevels&quot;: [
+            &quot;high&quot;,
+            &quot;high1&quot;,
+            &quot;high2&quot;
+          ],
+          &quot;noPolicyStrategy&quot;: &quot;base&quot;,
+          &quot;missingRisk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_terms_max&quot;: 5,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;
+          },
+          &quot;core&quot;: {
+            &quot;features&quot;: [
+              &quot;amount&quot;,
+              &quot;term&quot;,
+              &quot;plan&quot;
+            ],
+            &quot;operator&quot;: &quot;or&quot;,
+            &quot;groups&quot;: [
+              &quot;yes&quot;,
+              &quot;no&quot;
+            ]
+          },
+          &quot;children&quot;: {
+            &quot;yes&quot;: {
+              &quot;cohorts&quot;: {
+                &quot;new_min&quot;: 8,
+                &quot;new_max&quot;: 14,
+                &quot;active_min&quot;: 15,
+                &quot;active_score_gt&quot;: 0.56
+              },
+              &quot;utilization&quot;: {
+                &quot;total_gte&quot;: 0.9,
+                &quot;last_gte&quot;: 0.9,
+                &quot;operator&quot;: &quot;and&quot;
+              },
+              &quot;score_bands&quot;: [
+                {
+                  &quot;id&quot;: &quot;high&quot;,
+                  &quot;label&quot;: &quot;高意愿&quot;,
+                  &quot;min&quot;: 25,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;medium&quot;,
+                  &quot;label&quot;: &quot;中意愿&quot;,
+                  &quot;min&quot;: 10,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;low&quot;,
+                  &quot;label&quot;: &quot;低意愿&quot;,
+                  &quot;min&quot;: 0,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                }
+              ],
+              &quot;missingStrategies&quot;: {
+                &quot;low_strategy&quot;: &quot;20d&quot;,
+                &quot;high_strategy&quot;: &quot;10d+10r&quot;
+              }
+            },
+            &quot;no&quot;: {
+              &quot;cohorts&quot;: {
+                &quot;new_min&quot;: 8,
+                &quot;new_max&quot;: 14,
+                &quot;active_min&quot;: 15,
+                &quot;active_score_gt&quot;: 0.56
+              },
+              &quot;utilization&quot;: {
+                &quot;total_gte&quot;: 0.9,
+                &quot;last_gte&quot;: 0.9,
+                &quot;operator&quot;: &quot;and&quot;
+              },
+              &quot;score_bands&quot;: [
+                {
+                  &quot;id&quot;: &quot;high&quot;,
+                  &quot;label&quot;: &quot;高意愿&quot;,
+                  &quot;min&quot;: 25,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;10d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;medium&quot;,
+                  &quot;label&quot;: &quot;中意愿&quot;,
+                  &quot;min&quot;: 10,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;20d&quot;,
+                      &quot;high&quot;: &quot;10d+10r&quot;
+                    }
+                  }
+                },
+                {
+                  &quot;id&quot;: &quot;low&quot;,
+                  &quot;label&quot;: &quot;低意愿&quot;,
+                  &quot;min&quot;: 0,
+                  &quot;strategies&quot;: {
+                    &quot;low1&quot;: {
+                      &quot;low&quot;: &quot;40d&quot;,
+                      &quot;high&quot;: &quot;30d+10r&quot;
+                    },
+                    &quot;low&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    },
+                    &quot;middle&quot;: {
+                      &quot;low&quot;: &quot;30d&quot;,
+                      &quot;high&quot;: &quot;20d+10r&quot;
+                    }
+                  }
+                }
+              ],
+              &quot;missingStrategies&quot;: {
+                &quot;low_strategy&quot;: &quot;20d&quot;,
+                &quot;high_strategy&quot;: &quot;10d+10r&quot;
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  &quot;created_at&quot;: &quot;2026-11-28T11:01:52.429251+00:00&quot;
+}</pre></details></div></details>
+</section>
+</main><footer><span>召回策略3 · 当前保存配置的汇报版</span><a href="#flow">返回流程图</a></footer><div id="notice" role="status" aria-live="polite"></div><script>window.STRATEGY_REPORT={"strategy_name":"召回策略3","source_id":"3031b67e7e80493ca74ea306872ac4b8","strategy_sha256":"341a85cedc9e40d43b05050d84b4783734c6f6fb664d1db4f128a3d2add3adb9","content_sha256":"d86fb609b63382c10ef20a377dc30ef7f73b153632500d92419662ba7d03a852","profiles":{"A":{"label":"二次流失且有核心行为","score_bands":[{"id":"high","label":"高意愿","min":25,"strategies":{"low1":{"low":"10d","high":"10d+10r"},"low":{"low":"10d","high":"10d+10r"},"middle":{"low":"10d","high":"10d+10r"}}},{"id":"medium","label":"中意愿","min":10,"strategies":{"low1":{"low":"20d","high":"10d+10r"},"low":{"low":"20d","high":"10d+10r"},"middle":{"low":"20d","high":"10d+10r"}}},{"id":"low","label":"低意愿","min":0,"strategies":{"low1":{"low":"30d","high":"20d+10r"},"low":{"low":"30d","high":"20d+10r"},"middle":{"low":"20d","high":"10d+10r"}}}],"branches":["secondary:yes"]},"B":{"label":"借款1—2次或普通用户且有核心行为","score_bands":[{"id":"high","label":"高意愿","min":25,"strategies":{"low1":{"low":"10d","high":"10d+10r"},"low":{"low":"10d","high":"10d+10r"},"middle":{"low":"10d","high":"10d+10r"}}},{"id":"medium","label":"中意愿","min":10,"strategies":{"low1":{"low":"20d","high":"20d+10r"},"low":{"low":"20d","high":"10d+10r"},"middle":{"low":"20d","high":"10d+10r"}}},{"id":"low","label":"低意愿","min":0,"strategies":{"low1":{"low":"20d","high":"20d+10r"},"low":{"low":"20d","high":"20d+10r"},"middle":{"low":"20d","high":"10d+10r"}}}],"branches":["loan_1_2:yes","regular:yes"]},"C":{"label":"三类客群无核心行为","score_bands":[{"id":"high","label":"高意愿","min":25,"strategies":{"low1":{"low":"10d","high":"10d+10r"},"low":{"low":"10d","high":"10d+10r"},"middle":{"low":"10d","high":"10d+10r"}}},{"id":"medium","label":"中意愿","min":10,"strategies":{"low1":{"low":"30d","high":"20d+10r"},"low":{"low":"20d","high":"10d+10r"},"middle":{"low":"20d","high":"10d+10r"}}},{"id":"low","label":"低意愿","min":0,"strategies":{"low1":{"low":"40d","high":"30d+10r"},"low":{"low":"30d","high":"20d+10r"},"middle":{"low":"30d","high":"20d+10r"}}}],"branches":["secondary:no","loan_1_2:no","regular:no"]}},"branch_to_profile":{"secondary:yes":"A","secondary:no":"C","loan_1_2:yes":"B","loan_1_2:no":"C","regular:yes":"B","regular:no":"C"},"active_ab_names":["二次流失测试-2 · 调整","借款1-2次测试_2-1 · 调整","借款1-2次测试_2-2 · 调整"],"policy_codes":["10d","10d+10r","20d","20d+10r","30d","30d+10r","40d","base"],"matrix_cells":54,"expanded_cells":108,"copy_text":"召回策略3：从用户识别到策略分配\n年终汇报结构化文字版\n共同准入 → A/B → 客群 → 行为 → 意愿/风险/用额 → 政策 → 名单\n\n一、共同准入\n有效信息：用户标识有效 AND 流失天数为整数\nV4评分有效：0—100分\n必过条件：流失≥8天 AND 最新获额通过\n总使用率、最近放款使用率均有效\n风险拦截：af_flag、od_flag、diff15_fa_flag\n任一=1 → 排除\n执行方向：通过 → 优先判断A/B实验\n不通过 → 停止\n\n二、A/B优先分流\n已入组：延续有效实验记录 → 保留原组别\n新命中：命中启用实验 → 按实验配置分组\n独立准入、独立政策；不套主矩阵\n无承接：未由A/B承接 → 进入主策略3\n异常出口：实验规则不通过 → 停止，不回退主策略\n命中多个实验 → 先处理冲突\n当前启用覆盖：二次流失；借款1—2次有行为、无行为。\n\n三、三类客群\n优先识别：二次及后续流失标签=1 → 二次流失\n其次识别：非二次 AND 成功放款1—2次 → 借款1—2次\n其余用户：非二次 AND 非1—2次标签 → 普通用户\n客群标签未知 → 排除，不当作普通\n\n四、核心行为分流\n取数窗口：评分日前3个完整业务日期；不含评分日\n业务时区：America/Belize\n有核心行为：改金额 OR 切期次 OR 查看还款计划 → 有\n无行为与未知：三项明确均为0 → 无\n未判定为有，且证据不完整 → 未知 → 排除\n形成分支：三类客群 × 有/无行为 → 六条分支\n\n五、意愿、风险与用额\n主策略范围：流失8—14天 → 新增流失\n流失≥15天 AND score>0.56分 → 活跃流失\n意愿分档：高：25—100分；中：10≤分\u003c25；低：0≤分\u003c10\n0.56是0—100刻度的分数，不是56分/56%\n风险处理：low、low1、middle → 分层矩阵\nhigh系列 → 前置条件通过后base\n风险缺失 → 历史逾期核验；其他未定义风险不兜底\n用额分组：总使用率≥90% AND 最近放款使用率≥90% → 高\n两项有效且至少一项\u003c90% → 低\n任一缺失 → 排除；按原始比率判断\n\n六、优惠匹配\nA规则：二次流失 AND 有核心行为\nB规则：借款1—2次/普通用户 AND 有核心行为\nC规则：三类客群 AND 无核心行为\n匹配出口：对应规则 × 意愿档 × 风险 × 用额 → 策略\n出口：减息、减息+提额、base；无独立提额\n\n七、名单输出\n输出名单与策略标签。\n","downloads":{"version":1,"source_strategy_id":"3031b67e7e80493ca74ea306872ac4b8","source_strategy_name":"召回策略3","source_strategy_sha256":"341a85cedc9e40d43b05050d84b4783734c6f6fb664d1db4f128a3d2add3adb9","content_sha256":"d86fb609b63382c10ef20a377dc30ef7f73b153632500d92419662ba7d03a852","files":{"all_rules":{"filename":"recall_strategy3_all_rules.xlsx","href":"downloads/recall_strategy3_all_rules.xlsx","title":"全部规则","sheets":["共同门槛","主策略范围","矩阵A","矩阵B","矩阵C","六分支规则","风险缺失门槛"],"row_count":113,"sheet_rows":{"共同门槛":10,"主策略范围":16,"矩阵A":9,"矩阵B":9,"矩阵C":9,"六分支规则":54,"风险缺失门槛":6},"sha256":"4aee8884d9cbfe7b861f0be87e60c1510d34db04d6389c5afbf45e12f0c6fdd6","bytes":23224},"common_gates":{"filename":"recall_strategy3_common_gates.xlsx","href":"downloads/recall_strategy3_common_gates.xlsx","title":"共同准入条件","sheets":["共同门槛"],"row_count":10,"sheet_rows":{"共同门槛":10},"sha256":"c4ec8a85707a192414f78ce653f531432014507b9ac7037197c73466bbb28fb6","bytes":5666},"scope_rules":{"filename":"recall_strategy3_scope_rules.xlsx","href":"downloads/recall_strategy3_scope_rules.xlsx","title":"主策略范围与分流","sheets":["主策略范围"],"row_count":16,"sheet_rows":{"主策略范围":16},"sha256":"6375859396a3832ddb7101c5ad92b003167857b0573cb156266cc0f496c17a52","bytes":6211},"matrix_A":{"filename":"recall_strategy3_matrix_A.xlsx","href":"downloads/recall_strategy3_matrix_A.xlsx","title":"政策矩阵A：二次流失且有核心行为","sheets":["矩阵A"],"row_count":9,"sheet_rows":{"矩阵A":9},"sha256":"b483e2e3569a6ab50c464ed766c2b4faead8962d14771cf8462e17fce23ca48d","bytes":5915},"matrix_B":{"filename":"recall_strategy3_matrix_B.xlsx","href":"downloads/recall_strategy3_matrix_B.xlsx","title":"政策矩阵B：借款1—2次或普通用户且有核心行为","sheets":["矩阵B"],"row_count":9,"sheet_rows":{"矩阵B":9},"sha256":"4b211f1d9b796f784a0d7ac9c6d2bc6b70bfa38cf531d7b255193d3835a1f627","bytes":5926},"matrix_C":{"filename":"recall_strategy3_matrix_C.xlsx","href":"downloads/recall_strategy3_matrix_C.xlsx","title":"政策矩阵C：三类客群无核心行为","sheets":["矩阵C"],"row_count":9,"sheet_rows":{"矩阵C":9},"sha256":"d3605c85b425ccb11b99a06f5e5faa2f8c0192ef2553e9d355658ffe298c0ade","bytes":5916},"six_branches":{"filename":"recall_strategy3_six_branches.xlsx","href":"downloads/recall_strategy3_six_branches.xlsx","title":"六分支完整政策规则","sheets":["六分支规则"],"row_count":54,"sheet_rows":{"六分支规则":54},"sha256":"1e6a8bd819ef4599b626f2dbdb8e2aae5530e7d5d425a9d2a7e0ad3b32e460ea","bytes":8284},"risk_missing":{"filename":"recall_strategy3_risk_missing.xlsx","href":"downloads/recall_strategy3_risk_missing.xlsx","title":"风险缺失历史逾期核验","sheets":["风险缺失门槛"],"row_count":6,"sheet_rows":{"风险缺失门槛":6},"sha256":"a6f7e6a4a5908a9aeaa577f48c7f906619b37c6025f9da4fbdda79a42735d905","bytes":5671}},"created_beijing":"2026-12-07T19:44:44"}};</script><script>(function(){
+'use strict';
+const data=globalThis.STRATEGY_REPORT;
+if(!data)throw new Error('缺少已核验的策略配置');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function explain(code){if(code==='base')return '不新增优惠';const m=/^(\d+)d(?:\+(\d+)r)?$/.exec(code);return m?`减息${m[1]}%${m[2]?'＋提额'+m[2]+'%':''}`:code;}
+function matrixRows(profile){const p=data.profiles[profile];if(!p)throw new Error('未知政策矩阵');const out=[];for(const b of p.score_bands){const risks=Object.keys(b.strategies),same=risks.every(r=>JSON.stringify(b.strategies[r])===JSON.stringify(b.strategies[risks[0]]));if(b.id==='high'&&same)out.push({band:b.id,label:b.label,range:b.id==='high'?'25—100分':b.id==='medium'?'10至不足25分':'0至不足10分',risks,low:b.strategies[risks[0]].low,high:b.strategies[risks[0]].high});else for(const r of risks)out.push({band:b.id,label:b.label,range:b.id==='high'?'25—100分':b.id==='medium'?'10至不足25分':'0至不足10分',risks:[r],low:b.strategies[r].low,high:b.strategies[r].high});}return out;}
+function table(profile){return '<table><thead><tr><th>意愿档</th><th>分数范围</th><th>风险等级</th><th>低用额</th><th>高用额</th></tr></thead><tbody>'+matrixRows(profile).map(r=>`<tr data-profile="${profile}" data-band="${r.band}" data-risks="${r.risks.join('|')}"><td>${esc(r.label)}</td><td>${esc(r.range)}</td><td>${esc(r.risks.join(' / '))}</td><td class="policy-cell" data-strategy-code="${r.low}">${esc(r.low)}<span>${esc(explain(r.low))}</span></td><td class="policy-cell" data-strategy-code="${r.high}">${esc(r.high)}<span>${esc(explain(r.high))}</span></td></tr>`).join('')+'</tbody></table>';}
+globalThis.StrategyReportModel={matrixRows,table,explain};
+if(typeof document==='undefined')return;
+const $=id=>document.getElementById(id),canvas=$('canvas'),diagram=$('diagram');
+const color={main:'#789fcf',secondary:'#65cdbd',loan:'#ad90d7',regular:'#dbab76',ab:'#d9bd78',output:'#7fcaa8'};
+function point(el,side){const a=el.getBoundingClientRect(),b=canvas.getBoundingClientRect();return {x:a.left-b.left+(side==='left'?0:side==='right'?a.width:a.width/2),y:a.top-b.top+(side==='top'?0:side==='bottom'?a.height:a.height/2)};}
+function pathBetween(from,to,{fromSide='bottom',toSide='top',paint='main',outer=false}={}){const a=point($(from),fromSide),b=point($(to),toSide);let d;if(outer){const rail=canvas.getBoundingClientRect().width-7;d=`M ${a.x} ${a.y} H ${rail} V ${b.y-12} H ${b.x} V ${b.y-3}`;}else if(fromSide==='right'&&toSide==='left'){d=`M ${a.x} ${a.y} L ${b.x-3} ${b.y}`;}else{const mid=(a.y+b.y)/2;d=`M ${a.x} ${a.y} V ${mid} H ${b.x} V ${b.y-3}`;}return `<path d="${d}" fill="none" stroke="${color[paint]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-${paint})"/>`;}
+function draw(){const svg=$('connectors'),w=canvas.getBoundingClientRect().width,h=canvas.getBoundingClientRect().height;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const mobile=window.matchMedia('(max-width:640px)').matches,stacked=window.matchMedia('(max-width:900px)').matches;let s='<defs>'+Object.entries(color).map(([k,c])=>`<marker id="arrow-${k}" markerWidth="7" markerHeight="7" refX="5.3" refY="3.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3.5 L0,7 Z" fill="${c}"/></marker>`).join('')+'</defs>';
+ const line=(a,b,opts)=>{s+=pathBetween(a,b,opts);};
+ line('entry','admission',mobile?{}:{fromSide:'right',toSide:'left'});line('admission','routing',mobile?{}:{fromSide:'right',toSide:'left'});
+ line('routing','main-path-label');line('routing','ab-path-label',stacked?{fromSide:'right',paint:'ab',outer:true}:{paint:'ab'});
+ for(const [id,paint]of [['secondary','secondary'],['loan12','loan'],['regular','regular']]){line('main-path-label',id,{paint});line(id,'core-note',{paint});}
+ line('core-note','assessment');line('assessment','output',{paint:'output'});line('ab-path-label','ab-entry',{paint:'ab'});
+ for(const id of ['ab-treatment','ab-control']){line('ab-entry',id,{paint:'ab'});line(id,'ab-output',{paint:'ab'});}
+ svg.innerHTML=s;
+}
+let pending=false;function redraw(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;draw();});}
+function setProfile(profile){$('matrixTable').innerHTML=table(profile);const file=data.downloads.files['matrix_'+profile];$('matrixExcelDownload').href=file.href;$('matrixExcelDownload').dataset.excelKey='matrix_'+profile;document.querySelectorAll('[data-profile]').forEach(b=>{if(b.tagName!=='BUTTON')return;const selected=b.dataset.profile===profile;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});}
+document.querySelectorAll('.matrix-selector [data-profile]').forEach(b=>b.addEventListener('click',()=>setProfile(b.dataset.profile)));
+function notice(text){$('notice').textContent=text;$('notice').classList.add('visible');setTimeout(()=>$('notice').classList.remove('visible'),2200);}
+function presentation(on){diagram.classList.toggle('is-presenting',on);document.body.classList.toggle('presentation-open',on);$('exitPresentation').hidden=!on;redraw();}
+async function enter(){presentation(true);try{if(diagram.requestFullscreen)await diagram.requestFullscreen();}catch(_){/* Fullscreen unavailable: accessible fixed-screen fallback remains active. */}redraw();$('exitPresentation').focus();}
+async function leave(){try{if(document.fullscreenElement===diagram&&document.exitFullscreen)await document.exitFullscreen();}finally{presentation(false);$('presentButton').focus();}}
+$('presentButton').addEventListener('click',enter);$('exitPresentation').addEventListener('click',leave);
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement!==diagram)presentation(false);else presentation(true);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&diagram.classList.contains('is-presenting'))leave();});
+$('printFlowButton').addEventListener('click',()=>{draw();window.print();});
+$('copyTextButton').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(data.copy_text);notice('文字版策略已复制');}catch(_){const t=document.createElement('textarea');t.value=data.copy_text;t.style.position='fixed';t.style.left='-9999px';document.body.appendChild(t);t.select();const done=document.execCommand('copy');t.remove();notice(done?'文字版策略已复制':'请使用下载纯文字文件');}});
+window.addEventListener('resize',redraw);window.addEventListener('beforeprint',draw);window.addEventListener('afterprint',redraw);window.addEventListener('load',redraw);if(typeof ResizeObserver!=='undefined')new ResizeObserver(redraw).observe(canvas);if(document.fonts?.ready)document.fonts.ready.then(redraw);
+setProfile('A');redraw();
+})();
+</script></body></html>
