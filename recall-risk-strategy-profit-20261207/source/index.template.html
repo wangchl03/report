@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>召回风险与策略盈利诊断</title>
+<meta name="description" content="11月召回三日首次提单的风险、策略、到期盈利与逾期诊断。冻结财务离线复算，完整底数与代码可核对。">
+<style>{{STYLE}}</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <div class="eyebrow">召回经营分析</div>
+  <h1>召回风险与策略盈利诊断</h1>
+  <p class="lead">从风险看收益，从策略找问题，把调整优先级落到具体组合。</p>
+  <div class="meta"><span>11月三日内真实首提 · 11月成功放款 · 整单到期 ≤ 12月2日</span><br><span>财务冻结：北京2026-12-04 13:29:22 · 报告生成：2026-12-07 · America/Belize</span></div>
+</header>
+<nav class="navigation" aria-label="报告目录"><a href="#overview">结论概览</a><a href="#risk">风险分层</a><a href="#matrix">风险与策略</a><a href="#loss">利润拆解</a><a href="#actions">优先验证</a><a href="#appendix">口径与代码</a></nav>
+<main>
+  <section id="overview" class="section">
+    <div class="section-heading"><div><p class="kicker">先看全局</p><h2>先定位亏损组合，再决定怎样调整</h2></div><span class="tag">冻结样本离线复算</span></div>
+    <div id="globalKpis" class="kpis"></div>
+    <div id="findings" class="findings"></div>
+    <p class="scope-note">新增与活跃1030、1106、1116、1123，共8批。全部 base 与风险缺失名单保留。这里的总体与各分组人数均独立去重，分组人数不可直接相加。</p>
+  </section>
+  <div class="filter-bar" role="region" aria-label="分析筛选">
+    <div class="segmented" role="group" aria-label="客群选择"><button data-family="all" class="active" aria-pressed="true">全部客群</button><button data-family="new" aria-pressed="false">新增召回</button><button data-family="active" aria-pressed="false">活跃召回</button></div>
+    <label class="select-label">风险等级 <span class="select-wrap"><select id="riskFilter" aria-label="筛选风险等级"></select></span></label>
+    <div class="filter-state" id="filterState" aria-live="polite"></div>
+    <button class="text-button" id="resetFilters">重置筛选</button>
+  </div>
+  <section id="risk" class="section">
+    <div class="section-heading"><div><p class="kicker">风险分层</p><h2>同样是召回，收益表现并不一样</h2></div></div>
+    <div class="context-line" id="scopeStats"></div>
+    <div class="panel"><div class="panel-heading"><h3>到期盈利率与当前逾期率</h3><div class="legend"><span><i class="swatch positive"></i>盈利率</span><span><i class="swatch overdue"></i>逾期率</span></div></div><div id="riskChart" class="chart"></div><p class="chart-note">盈利率按到期放款本金加权；逾期率按到期订单数计算。到期量少于30笔标为小样本，零到期不推断盈利与风险。</p></div>
+    <div id="riskCards" class="risk-cards"></div>
+    <details class="data-details"><summary>查看风险分层完整数据</summary><div class="table-wrap" id="riskTable"></div></details>
+  </section>
+  <section id="matrix" class="section">
+    <div class="section-heading"><div><p class="kicker">风险与策略交叉</p><h2>把平均数拆到具体策略组合</h2></div><div class="segmented compact" role="group" aria-label="矩阵指标"><button data-metric="profit_rate" class="active" aria-pressed="true">盈利率</button><button data-metric="overdue_rate" aria-pressed="false">逾期率</button></div></div>
+    <div class="panel matrix-panel"><div class="matrix-caption"><span id="matrixCaption"></span><span class="muted">点击单元格查看本金、回款及0回款损失</span></div><div id="heatmap" class="heatmap-scroll"></div></div>
+    <div id="cellDetail" class="panel cell-detail" aria-live="polite"></div>
+    <div class="panel"><div class="panel-heading"><h3>收益与逾期的关系</h3><span class="muted">每个气泡为一个风险×策略组合，面积随本金变化</span></div><div id="strategyScatter" class="chart"></div><p class="chart-note">纵轴盈利率，横轴当前逾期率。点击气泡与矩阵联动；悬停可查看到期量和本金。观察差异不能直接证明政策效果。</p></div>
+    <details class="data-details"><summary>查看风险×策略完整数据</summary><div class="table-wrap" id="crossTable"></div></details>
+  </section>
+  <section id="loss" class="section">
+    <div class="section-heading"><div><p class="kicker">利润拆解</p><h2>逾期数量之外，还要看回款程度</h2></div><span id="lossScope" class="tag"></span></div>
+    <div class="panel"><div id="lossChart" class="chart"></div><p class="chart-note">盈利额 = 非当前逾期订单盈利 + 当前逾期且有回款订单损益 − 0回款订单本金。是已记录回款下的现金损益，不含其他经营成本。</p></div>
+    <div id="lossNarrative" class="findings small"></div>
+    <details class="data-details"><summary>查看选中范围的损益与回款底数</summary><div class="table-wrap" id="lossTable"></div></details>
+  </section>
+  <section id="actions" class="section">
+    <div class="section-heading"><div><p class="kicker">优先验证</p><h2>先处理可调整、且已有成熟样本的组合</h2></div><label class="select-label">明细排序 <span class="select-wrap"><select id="prioritySort" aria-label="策略优先级排序"><option value="loss">亏损金额从高到低</option><option value="profit">盈利率从低到高</option><option value="overdue">逾期率从高到低</option><option value="sample">到期量从多到少</option></select></span></label></div>
+    <p class="scope-note">可调整范围仅 low、low1、middle；high、high2继续不发优惠政策。名单 strat 是历史策略标签，不能当成已核实的实际发券或用券。</p>
+    <details class="data-details"><summary>查看可调整策略优先级明细</summary><div class="table-wrap" id="priorityTable"></div></details>
+    <div id="actionCards" class="action-cards"></div>
+    <details class="data-details"><summary>查看同一组合在新增与活跃中的表现</summary><div class="table-wrap" id="familyTable"></div></details>
+  </section>
+  <section id="appendix" class="section">
+    <div class="section-heading"><div><p class="kicker">完整依据</p><h2>统计口径、完整数据与代码</h2></div></div>
+    <div class="download-row"><button id="downloadJson">下载全部聚合JSON</button><button id="downloadCross">下载交叉数据CSV</button><a class="button" href="source_code.zip" download>下载完整代码</a></div>
+    <details class="data-details"><summary>完整统计口径</summary><div class="definitions">{{DEFINITIONS}}</div></details>
+    <details class="data-details"><summary>8批名单、跨月首提与完整指标</summary><p class="inside-note">1030批的完整三日窗口包含10月30日、31日及11月1日。先取真实首提，再筛11月；不会跳过10月首提，用11月后续订单补位。财务源只覆盖符合条件的已到期放款，不能据此推断所有首提的放款率。</p><div class="table-wrap" id="batchTable"></div></details>
+    <details class="data-details"><summary>数据核验与来源时间</summary><div id="qualityPanel" class="definitions"></div></details>
+    <details class="data-details"><summary>完整统计代码与数据提取来源</summary><p class="inside-note">本次使用原报告冻结名单、申请身份和财务离线重算，不查询数据库、不刷新回款。原提取SQL仅作来源参考；重新查询当前物理表不能复原历史回款。私有用户与订单明细未打包。</p>{{SOURCE_CODE}}</details>
+  </section>
+</main>
+<footer><a href="#top">返回顶部</a><span>独立去重人数 · 订单号去重财务 · 完整 base 保留 · 冻结财务复算</span></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>window.REPORT_DATA={{REPORT_DATA}};</script>
+<script>{{APP}}</script>
+</body></html>

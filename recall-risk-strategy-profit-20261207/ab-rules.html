@@ -1,0 +1,889 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三项已启用AB测试｜入组条件与实验规则</title><style>
+:root{color-scheme:dark;--bg:#09111f;--panel:#111e32;--line:#2b3c56;--text:#eaf1fb;--muted:#a8b9ce;--accent:#7dc9ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.8 system-ui,-apple-system,"PingFang SC",sans-serif}main{max-width:1240px;margin:auto;padding:42px 24px 72px}header{text-align:center;margin-bottom:32px}h1{font-size:32px;line-height:1.5;margin:10px 0}h2{font-size:23px;margin:0 0 14px}h3{font-size:19px;margin:0 0 14px}p{margin:10px 0}.meta,.small{font-size:13px;color:var(--muted)}a{color:var(--accent)}section{padding:28px;margin:24px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel)}ul{padding-left:24px}.lead{font-size:17px;color:#c7e5ff}.arms{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.arm{background:#0b1729;border:1px solid var(--line);padding:22px;border-radius:12px}.delivery{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);color:#b8dfff}details{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}summary{cursor:pointer;color:#c5e4ff;font-weight:600}.table-wrap{overflow:auto;margin-top:14px}table{border-collapse:collapse;min-width:500px;width:100%;font-size:14px}td,th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#183049;color:#d7eaff}pre{white-space:pre;overflow:auto;background:#07101e;padding:18px;font-size:13px;max-height:600px}.note{border-left:3px solid #73b8ed;padding:10px 18px;background:#132b43;border-radius:4px}code{color:#9dd8ff}.tags{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.tags span{border:1px solid var(--line);border-radius:30px;padding:4px 16px;font-size:14px}@media(max-width:850px){.arms{grid-template-columns:1fr}h1{font-size:26px}main{padding:24px 14px}section{padding:20px}}
+.arm,.arms,section,details{min-width:0}.arms{grid-template-columns:repeat(2,minmax(0,1fr))}.table-wrap{max-width:100%}p,.small,.delivery{overflow-wrap:anywhere}pre{max-width:100%}@media(max-width:850px){.arms{grid-template-columns:minmax(0,1fr)}} </style></head><body><main><header><div class="meta">平台当前启用配置 · 2026年12月7日核对</div><h1>三项已启用AB测试<br>入组条件与实验规则</h1><div class="tags"><span>3项已启用</span><span>实验组50% · 对照组50%</span><span>固定分组</span></div><p class="meta">配置读取：北京时间2026-12-07 14:31:48 · <a href="http://127.0.0.1:8787/#ab-tests">打开平台AB测试</a></p></header>
+<section><h2>共同基础准入与分组方式</h2><p>以下圈选条件用于<strong>首次入组</strong>。两组运行时的基础安全规则继承当次第二过程所选主策略；不能只看AB计划中保存的base配置。</p><p>当前默认主基础准入为：有效用户与有效V4意愿分；流失天数≥8；最新获额通过；总额度使用率与最近放款额度使用率均有有效值；af_flag、od_flag、diff15_fa_flag任一为1则排除，并排除固定测试用户。</p><ul><li>首次圈选均要求风险等级为<strong>low、low1或middle</strong>，不首次纳入high、high1、high2或风险缺失用户。</li><li><strong>二次流失优先分类。</strong>已命中二次流失的用户，不再作为借款1—2次客群首次入组。</li><li><strong>核心行为：</strong>评分日前3个完整America/Belize自然日内，切换期次、更改金额、查看还款计划，任一发生即“有”。不包含评分当天。覆盖不足为未知，不能算“无”。</li><li><strong>借款1—2次：</strong>累计成功放款次数total_remit_rnb为1或2，不是提单次数。</li><li><strong>二次流失：</strong>召回后有成功放款，再次结清全部订单；以结清日期为起点，日期差≥8仍未再提单，且本轮最后获额通过。包含后续再次满足条件的流失轮次，使用当前状态标签。</li></ul><p>新入组按固定种子排序，尽量达到50%/50%；奇数多出的1人分给实验组。已入组用户保留原组，标签变化不自动换组，但仍执行本次基础安全与组内召回规则。命中多个启用计划会报冲突，不任意选一项。</p></section>
+<section><h2>两组共同的召回输出门槛</h2><ul><li>流失8—14天：进入新增层；流失≥15天：还需V4意愿分<strong>score&gt;0.56</strong>。</li><li>V4意愿分为0—100分。这里实际配置阈值是<strong>0.56分</strong>；策略矩阵分为高意愿≥25、中意愿10—&lt;25、低意愿&lt;10。</li><li><strong>高用额：</strong>总额度使用率≥90%且最近放款额度使用率≥90%，两项同时满足。两项有效但不同时满足的归低用额；矩阵使用原始使用率。</li><li>分组之后未通过本组召回规则的，仍保留原实验组别，本次不输出召回，不回退主策略。</li></ul><p class="note">策略代码中d表示减息比例，r表示提额比例。例如10d+10r为减息10%＋提额10%；红包有效期单独按3天或7天配置。</p></section>
+<section><h2>二次流失测试-2 · 调整</h2><p class="lead">首次入组：当前二次流失用户；不限制核心行为或累计借款次数。</p><p>风险等级为 low、low1、middle；不额外限制流失天数范围、借款次数范围或额度使用率范围，仍须先通过共同基础准入。两组来自同一圈选人群，各占50%。</p><div class="arms"><article class="arm"><h3>对照组 control</h3><p><strong>逐人沿用上次召回后发生过提单的策略。</strong>从第一过程特征截止时点之前的历史召回中，选最近一次召回后有提单的批次。提单归属其之前最近一次召回，窗口到下一次召回为止；这笔历史提单不要求成功放款。</p><p>后续没有提单的召回批次不会覆盖该策略。未找到有效历史策略时，该用户本次不召回；不会改用当前矩阵或主策略。仅沿用策略代码，红包有效期及触达参数使用下列本组设置。</p><div class="delivery">红包有效期 <strong>3天</strong> · 计划时间 09:00 · APP红包</div></article><article class="arm"><h3>实验组 treatment</h3><p>按本组独立的“意愿分×风险等级×额度使用率”矩阵分配策略。</p><details><summary>展开完整策略矩阵</summary><div class="table-wrap"><table><thead><tr><th>V4提单意愿分</th><th>风险等级</th><th>低用额策略</th><th>高用额策略</th></tr></thead><tbody><tr><td>分数≥25</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr></tbody></table></div></details><div class="delivery">红包有效期 <strong>7天</strong> · 计划时间 09:00 · APP红包</div></article></div><p class="small">已启用版本：18afda27674341abb76460c37c274704。</p></section><section><h2>借款1-2次测试_2-1 · 调整</h2><p class="lead">首次入组：非二次流失，累计成功放款1—2次；有核心行为。</p><p>风险等级为 low、low1、middle；不额外限制流失天数范围、借款次数范围或额度使用率范围，仍须先通过共同基础准入。两组来自同一圈选人群，各占50%。</p><div class="arms"><article class="arm"><h3>对照组 control</h3><p>按本组独立的“意愿分×风险等级×额度使用率”矩阵分配策略。</p><details><summary>展开完整策略矩阵</summary><div class="table-wrap"><table><thead><tr><th>V4提单意愿分</th><th>风险等级</th><th>低用额策略</th><th>高用额策略</th></tr></thead><tbody><tr><td>分数≥25</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr></tbody></table></div></details><div class="delivery">红包有效期 <strong>3天</strong> · 计划时间 09:00 · APP红包</div></article><article class="arm"><h3>实验组 treatment</h3><p>按本组独立的“意愿分×风险等级×额度使用率”矩阵分配策略。</p><details><summary>展开完整策略矩阵</summary><div class="table-wrap"><table><thead><tr><th>V4提单意愿分</th><th>风险等级</th><th>低用额策略</th><th>高用额策略</th></tr></thead><tbody><tr><td>分数≥25</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low1</td><td>20d</td><td>20d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low1</td><td>20d</td><td>20d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low</td><td>20d</td><td>20d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr></tbody></table></div></details><div class="delivery">红包有效期 <strong>7天</strong> · 计划时间 09:00 · APP红包</div></article></div><p class="small">已启用版本：ab5446bf5fdf416a93654313cffdf338。</p></section><section><h2>借款1-2次测试_2-2 · 调整</h2><p class="lead">首次入组：非二次流失，累计成功放款1—2次；无核心行为（特征覆盖完整且三项均未发生）。</p><p>风险等级为 low、low1、middle；不额外限制流失天数范围、借款次数范围或额度使用率范围，仍须先通过共同基础准入。两组来自同一圈选人群，各占50%。</p><div class="arms"><article class="arm"><h3>对照组 control</h3><p>按本组独立的“意愿分×风险等级×额度使用率”矩阵分配策略。</p><details><summary>展开完整策略矩阵</summary><div class="table-wrap"><table><thead><tr><th>V4提单意愿分</th><th>风险等级</th><th>低用额策略</th><th>高用额策略</th></tr></thead><tbody><tr><td>分数≥25</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low</td><td>20d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>middle</td><td>20d</td><td>10d+10r</td></tr></tbody></table></div></details><div class="delivery">红包有效期 <strong>7天</strong> · 计划时间 09:00 · APP红包</div></article><article class="arm"><h3>实验组 treatment</h3><p>按本组独立的“意愿分×风险等级×额度使用率”矩阵分配策略。</p><details><summary>展开完整策略矩阵</summary><div class="table-wrap"><table><thead><tr><th>V4提单意愿分</th><th>风险等级</th><th>低用额策略</th><th>高用额策略</th></tr></thead><tbody><tr><td>分数≥25</td><td>low1</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>low</td><td>10d</td><td>10d+10r</td></tr><tr><td>分数≥25</td><td>middle</td><td>10d</td><td>10d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low1</td><td>30d</td><td>20d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>low</td><td>30d</td><td>20d+10r</td></tr><tr><td>10≤分数&lt;25</td><td>middle</td><td>20d</td><td>10d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low1</td><td>40d</td><td>30d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>low</td><td>40d</td><td>30d+10r</td></tr><tr><td>0≤分数&lt;10</td><td>middle</td><td>30d</td><td>20d+10r</td></tr></tbody></table></div></details><div class="delivery">红包有效期 <strong>7天</strong> · 计划时间 09:00 · APP红包</div></article></div><p class="small">已启用版本：eccbaa4dfc794673ae3ec42192793442。</p></section><section><h2>既有成员风险变化与参数边界</h2><p>首次入组筛选与既有固定台账不同。既有成员不因客群、行为或风险标签漂移自动换组；在当次基础准入和组内流失条件通过后，high*固定为base，历史策略不能覆盖这条规则。风险缺失时按组内逾期规则处理。</p><details><summary>展开风险缺失的默认规则</summary><p>累计成功放款1次：逾期笔数≤0且逾期期数≤0；累计2次：两项均≤1；累计3次及以上：最大逾期天数≤15，且“逾期笔数≤2”或“逾期期数≤5”至少满足一项。逾期证据不足以明确判断条件时不召回。通过后低用额20d，高用额10d+10r。</p></details><p>三项计划的触达参数均为APP红包、09:00。此处展示的是配置，不代表本页面实际发券。历史批次以其当次冻结的规则为准，不能把当前配置直接当作旧批次执行记录。</p><details><summary>展开三项已启用计划的完整只读配置</summary><pre>[
+  {
+    &quot;id&quot;: &quot;18afda27674341abb76460c37c274704&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;config&quot;: {
+      &quot;control&quot;: {
+        &quot;config&quot;: {
+          &quot;base&quot;: {
+            &quot;exclude_flags&quot;: [
+              &quot;af_flag&quot;,
+              &quot;od_flag&quot;,
+              &quot;diff15_fa_flag&quot;
+            ],
+            &quot;min_churn_days&quot;: 8,
+            &quot;require_latest_pass&quot;: true,
+            &quot;require_utilization&quot;: true
+          },
+          &quot;behavior&quot;: {
+            &quot;amount_change&quot;: &quot;any&quot;,
+            &quot;enabled&quot;: false,
+            &quot;lookback_days&quot;: 7,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;repayment_plan_view&quot;: &quot;any&quot;,
+            &quot;term_change&quot;: &quot;any&quot;
+          },
+          &quot;cohorts&quot;: {
+            &quot;active_min&quot;: 15,
+            &quot;active_score_gt&quot;: 0.56,
+            &quot;new_max&quot;: 14,
+            &quot;new_min&quot;: 8
+          },
+          &quot;description&quot;: &quot;第二过程 AB 分组独立规则&quot;,
+          &quot;missing_risk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;other_terms_max&quot;: 5,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1
+          },
+          &quot;name&quot;: &quot;AB 对照组独立规则&quot;,
+          &quot;overrides&quot;: [],
+          &quot;risk&quot;: {
+            &quot;known_levels&quot;: [
+              &quot;low1&quot;,
+              &quot;low&quot;,
+              &quot;middle&quot;
+            ],
+            &quot;no_policy_levels&quot;: [
+              &quot;high&quot;,
+              &quot;high1&quot;,
+              &quot;high2&quot;
+            ],
+            &quot;no_policy_strategy&quot;: &quot;base&quot;
+          },
+          &quot;schema_version&quot;: 1,
+          &quot;score_bands&quot;: [
+            {
+              &quot;id&quot;: &quot;high&quot;,
+              &quot;label&quot;: &quot;高意愿&quot;,
+              &quot;min&quot;: 25,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;中意愿&quot;,
+              &quot;min&quot;: 10,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;low&quot;,
+              &quot;label&quot;: &quot;低意愿&quot;,
+              &quot;min&quot;: 0,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;30d+10r&quot;,
+                  &quot;low&quot;: &quot;40d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            }
+          ],
+          &quot;utilization&quot;: {
+            &quot;last_gte&quot;: 0.9,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;total_gte&quot;: 0.9
+          }
+        },
+        &quot;delivery&quot;: {
+          &quot;channel&quot;: &quot;APP红包&quot;,
+          &quot;coupon_validity_days&quot;: 3,
+          &quot;frequency_note&quot;: &quot;&quot;,
+          &quot;send_time&quot;: &quot;09:00&quot;
+        },
+        &quot;strategy_source&quot;: &quot;previous_recall_secondary&quot;
+      },
+      &quot;description&quot;: &quot;&quot;,
+      &quot;filters&quot;: {
+        &quot;audiences&quot;: [
+          &quot;secondary&quot;
+        ],
+        &quot;churn_days&quot;: {
+          &quot;max&quot;: null,
+          &quot;min&quot;: null
+        },
+        &quot;core_behavior&quot;: &quot;any&quot;,
+        &quot;loan_count&quot;: {
+          &quot;max&quot;: null,
+          &quot;min&quot;: null
+        },
+        &quot;risk_levels&quot;: [
+          &quot;low1&quot;,
+          &quot;low&quot;,
+          &quot;middle&quot;
+        ],
+        &quot;utilization&quot;: {
+          &quot;last_max&quot;: null,
+          &quot;last_min&quot;: null,
+          &quot;operator&quot;: &quot;and&quot;,
+          &quot;total_max&quot;: null,
+          &quot;total_min&quot;: null
+        }
+      },
+      &quot;name&quot;: &quot;二次流失测试-2 · 调整&quot;,
+      &quot;seed&quot;: &quot;recall-ab-20261128&quot;,
+      &quot;treatment&quot;: {
+        &quot;config&quot;: {
+          &quot;base&quot;: {
+            &quot;exclude_flags&quot;: [
+              &quot;af_flag&quot;,
+              &quot;od_flag&quot;,
+              &quot;diff15_fa_flag&quot;
+            ],
+            &quot;min_churn_days&quot;: 8,
+            &quot;require_latest_pass&quot;: true,
+            &quot;require_utilization&quot;: true
+          },
+          &quot;behavior&quot;: {
+            &quot;amount_change&quot;: &quot;any&quot;,
+            &quot;enabled&quot;: false,
+            &quot;lookback_days&quot;: 7,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;repayment_plan_view&quot;: &quot;any&quot;,
+            &quot;term_change&quot;: &quot;any&quot;
+          },
+          &quot;cohorts&quot;: {
+            &quot;active_min&quot;: 15,
+            &quot;active_score_gt&quot;: 0.56,
+            &quot;new_max&quot;: 14,
+            &quot;new_min&quot;: 8
+          },
+          &quot;description&quot;: &quot;第二过程 AB 分组独立规则&quot;,
+          &quot;missing_risk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;other_terms_max&quot;: 5,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1
+          },
+          &quot;name&quot;: &quot;AB 实验组独立规则&quot;,
+          &quot;overrides&quot;: [],
+          &quot;risk&quot;: {
+            &quot;known_levels&quot;: [
+              &quot;low1&quot;,
+              &quot;low&quot;,
+              &quot;middle&quot;
+            ],
+            &quot;no_policy_levels&quot;: [
+              &quot;high&quot;,
+              &quot;high1&quot;,
+              &quot;high2&quot;
+            ],
+            &quot;no_policy_strategy&quot;: &quot;base&quot;
+          },
+          &quot;schema_version&quot;: 1,
+          &quot;score_bands&quot;: [
+            {
+              &quot;id&quot;: &quot;high&quot;,
+              &quot;label&quot;: &quot;高意愿&quot;,
+              &quot;min&quot;: 25,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;中意愿&quot;,
+              &quot;min&quot;: 10,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;low&quot;,
+              &quot;label&quot;: &quot;低意愿&quot;,
+              &quot;min&quot;: 0,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;30d+10r&quot;,
+                  &quot;low&quot;: &quot;40d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            }
+          ],
+          &quot;utilization&quot;: {
+            &quot;last_gte&quot;: 0.9,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;total_gte&quot;: 0.9
+          }
+        },
+        &quot;delivery&quot;: {
+          &quot;channel&quot;: &quot;APP红包&quot;,
+          &quot;coupon_validity_days&quot;: 7,
+          &quot;frequency_note&quot;: &quot;&quot;,
+          &quot;send_time&quot;: &quot;09:00&quot;
+        },
+        &quot;strategy_source&quot;: &quot;configured&quot;
+      },
+      &quot;treatment_ratio&quot;: 0.5
+    },
+    &quot;sha256&quot;: &quot;8d94dcbf658ac76b60656a05bb756234bea272ab364753f57fac1f926f5bfd10&quot;,
+    &quot;created_at&quot;: &quot;2026-12-05T11:58:15.912881+00:00&quot;
+  },
+  {
+    &quot;id&quot;: &quot;ab5446bf5fdf416a93654313cffdf338&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;config&quot;: {
+      &quot;control&quot;: {
+        &quot;config&quot;: {
+          &quot;base&quot;: {
+            &quot;exclude_flags&quot;: [
+              &quot;af_flag&quot;,
+              &quot;od_flag&quot;,
+              &quot;diff15_fa_flag&quot;
+            ],
+            &quot;min_churn_days&quot;: 8,
+            &quot;require_latest_pass&quot;: true,
+            &quot;require_utilization&quot;: true
+          },
+          &quot;behavior&quot;: {
+            &quot;amount_change&quot;: &quot;any&quot;,
+            &quot;enabled&quot;: false,
+            &quot;lookback_days&quot;: 7,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;repayment_plan_view&quot;: &quot;any&quot;,
+            &quot;term_change&quot;: &quot;any&quot;
+          },
+          &quot;cohorts&quot;: {
+            &quot;active_min&quot;: 15,
+            &quot;active_score_gt&quot;: 0.56,
+            &quot;new_max&quot;: 14,
+            &quot;new_min&quot;: 8
+          },
+          &quot;description&quot;: &quot;第二过程 AB 分组独立规则&quot;,
+          &quot;missing_risk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;other_terms_max&quot;: 5,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1
+          },
+          &quot;name&quot;: &quot;AB 对照组独立规则&quot;,
+          &quot;overrides&quot;: [],
+          &quot;risk&quot;: {
+            &quot;known_levels&quot;: [
+              &quot;low1&quot;,
+              &quot;low&quot;,
+              &quot;middle&quot;
+            ],
+            &quot;no_policy_levels&quot;: [
+              &quot;high&quot;,
+              &quot;high1&quot;,
+              &quot;high2&quot;
+            ],
+            &quot;no_policy_strategy&quot;: &quot;base&quot;
+          },
+          &quot;schema_version&quot;: 1,
+          &quot;score_bands&quot;: [
+            {
+              &quot;id&quot;: &quot;high&quot;,
+              &quot;label&quot;: &quot;高意愿&quot;,
+              &quot;min&quot;: 25,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;中意愿&quot;,
+              &quot;min&quot;: 10,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;low&quot;,
+              &quot;label&quot;: &quot;低意愿&quot;,
+              &quot;min&quot;: 0,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;30d+10r&quot;,
+                  &quot;low&quot;: &quot;40d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            }
+          ],
+          &quot;utilization&quot;: {
+            &quot;last_gte&quot;: 0.9,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;total_gte&quot;: 0.9
+          }
+        },
+        &quot;delivery&quot;: {
+          &quot;channel&quot;: &quot;APP红包&quot;,
+          &quot;coupon_validity_days&quot;: 3,
+          &quot;frequency_note&quot;: &quot;&quot;,
+          &quot;send_time&quot;: &quot;09:00&quot;
+        },
+        &quot;strategy_source&quot;: &quot;configured&quot;
+      },
+      &quot;description&quot;: &quot;&quot;,
+      &quot;filters&quot;: {
+        &quot;audiences&quot;: [
+          &quot;loan_1_2&quot;
+        ],
+        &quot;churn_days&quot;: {
+          &quot;max&quot;: null,
+          &quot;min&quot;: null
+        },
+        &quot;core_behavior&quot;: &quot;yes&quot;,
+        &quot;loan_count&quot;: {
+          &quot;max&quot;: null,
+          &quot;min&quot;: null
+        },
+        &quot;risk_levels&quot;: [
+          &quot;low1&quot;,
+          &quot;low&quot;,
+          &quot;middle&quot;
+        ],
+        &quot;utilization&quot;: {
+          &quot;last_max&quot;: null,
+          &quot;last_min&quot;: null,
+          &quot;operator&quot;: &quot;and&quot;,
+          &quot;total_max&quot;: null,
+          &quot;total_min&quot;: null
+        }
+      },
+      &quot;name&quot;: &quot;借款1-2次测试_2-1 · 调整&quot;,
+      &quot;seed&quot;: &quot;recall-ab-20261128&quot;,
+      &quot;treatment&quot;: {
+        &quot;config&quot;: {
+          &quot;base&quot;: {
+            &quot;exclude_flags&quot;: [
+              &quot;af_flag&quot;,
+              &quot;od_flag&quot;,
+              &quot;diff15_fa_flag&quot;
+            ],
+            &quot;min_churn_days&quot;: 8,
+            &quot;require_latest_pass&quot;: true,
+            &quot;require_utilization&quot;: true
+          },
+          &quot;behavior&quot;: {
+            &quot;amount_change&quot;: &quot;any&quot;,
+            &quot;enabled&quot;: false,
+            &quot;lookback_days&quot;: 7,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;repayment_plan_view&quot;: &quot;any&quot;,
+            &quot;term_change&quot;: &quot;any&quot;
+          },
+          &quot;cohorts&quot;: {
+            &quot;active_min&quot;: 15,
+            &quot;active_score_gt&quot;: 0.56,
+            &quot;new_max&quot;: 14,
+            &quot;new_min&quot;: 8
+          },
+          &quot;description&quot;: &quot;第二过程 AB 分组独立规则&quot;,
+          &quot;missing_risk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;other_terms_max&quot;: 5,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1
+          },
+          &quot;name&quot;: &quot;AB 实验组独立规则&quot;,
+          &quot;overrides&quot;: [],
+          &quot;risk&quot;: {
+            &quot;known_levels&quot;: [
+              &quot;low1&quot;,
+              &quot;low&quot;,
+              &quot;middle&quot;
+            ],
+            &quot;no_policy_levels&quot;: [
+              &quot;high&quot;,
+              &quot;high1&quot;,
+              &quot;high2&quot;
+            ],
+            &quot;no_policy_strategy&quot;: &quot;base&quot;
+          },
+          &quot;schema_version&quot;: 1,
+          &quot;score_bands&quot;: [
+            {
+              &quot;id&quot;: &quot;high&quot;,
+              &quot;label&quot;: &quot;高意愿&quot;,
+              &quot;min&quot;: 25,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;中意愿&quot;,
+              &quot;min&quot;: 10,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;low&quot;,
+              &quot;label&quot;: &quot;低意愿&quot;,
+              &quot;min&quot;: 0,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            }
+          ],
+          &quot;utilization&quot;: {
+            &quot;last_gte&quot;: 0.9,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;total_gte&quot;: 0.9
+          }
+        },
+        &quot;delivery&quot;: {
+          &quot;channel&quot;: &quot;APP红包&quot;,
+          &quot;coupon_validity_days&quot;: 7,
+          &quot;frequency_note&quot;: &quot;&quot;,
+          &quot;send_time&quot;: &quot;09:00&quot;
+        },
+        &quot;strategy_source&quot;: &quot;configured&quot;
+      },
+      &quot;treatment_ratio&quot;: 0.5
+    },
+    &quot;sha256&quot;: &quot;041edca7316070ef9940695eb89777c6bb9cfaa742e76fa08741bda43a38b548&quot;,
+    &quot;created_at&quot;: &quot;2026-12-05T11:58:04.851832+00:00&quot;
+  },
+  {
+    &quot;id&quot;: &quot;eccbaa4dfc794673ae3ec42192793442&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;config&quot;: {
+      &quot;control&quot;: {
+        &quot;config&quot;: {
+          &quot;base&quot;: {
+            &quot;exclude_flags&quot;: [
+              &quot;af_flag&quot;,
+              &quot;od_flag&quot;,
+              &quot;diff15_fa_flag&quot;
+            ],
+            &quot;min_churn_days&quot;: 8,
+            &quot;require_latest_pass&quot;: true,
+            &quot;require_utilization&quot;: true
+          },
+          &quot;behavior&quot;: {
+            &quot;amount_change&quot;: &quot;any&quot;,
+            &quot;enabled&quot;: false,
+            &quot;lookback_days&quot;: 7,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;repayment_plan_view&quot;: &quot;any&quot;,
+            &quot;term_change&quot;: &quot;any&quot;
+          },
+          &quot;cohorts&quot;: {
+            &quot;active_min&quot;: 15,
+            &quot;active_score_gt&quot;: 0.56,
+            &quot;new_max&quot;: 14,
+            &quot;new_min&quot;: 8
+          },
+          &quot;description&quot;: &quot;第二过程 AB 分组独立规则&quot;,
+          &quot;missing_risk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;other_terms_max&quot;: 5,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1
+          },
+          &quot;name&quot;: &quot;AB 对照组独立规则&quot;,
+          &quot;overrides&quot;: [],
+          &quot;risk&quot;: {
+            &quot;known_levels&quot;: [
+              &quot;low1&quot;,
+              &quot;low&quot;,
+              &quot;middle&quot;
+            ],
+            &quot;no_policy_levels&quot;: [
+              &quot;high&quot;,
+              &quot;high1&quot;,
+              &quot;high2&quot;
+            ],
+            &quot;no_policy_strategy&quot;: &quot;base&quot;
+          },
+          &quot;schema_version&quot;: 1,
+          &quot;score_bands&quot;: [
+            {
+              &quot;id&quot;: &quot;high&quot;,
+              &quot;label&quot;: &quot;高意愿&quot;,
+              &quot;min&quot;: 25,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;中意愿&quot;,
+              &quot;min&quot;: 10,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;low&quot;,
+              &quot;label&quot;: &quot;低意愿&quot;,
+              &quot;min&quot;: 0,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;30d+10r&quot;,
+                  &quot;low&quot;: &quot;40d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            }
+          ],
+          &quot;utilization&quot;: {
+            &quot;last_gte&quot;: 0.9,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;total_gte&quot;: 0.9
+          }
+        },
+        &quot;delivery&quot;: {
+          &quot;channel&quot;: &quot;APP红包&quot;,
+          &quot;coupon_validity_days&quot;: 7,
+          &quot;frequency_note&quot;: &quot;&quot;,
+          &quot;send_time&quot;: &quot;09:00&quot;
+        },
+        &quot;strategy_source&quot;: &quot;configured&quot;
+      },
+      &quot;description&quot;: &quot;&quot;,
+      &quot;filters&quot;: {
+        &quot;audiences&quot;: [
+          &quot;loan_1_2&quot;
+        ],
+        &quot;churn_days&quot;: {
+          &quot;max&quot;: null,
+          &quot;min&quot;: null
+        },
+        &quot;core_behavior&quot;: &quot;no&quot;,
+        &quot;loan_count&quot;: {
+          &quot;max&quot;: null,
+          &quot;min&quot;: null
+        },
+        &quot;risk_levels&quot;: [
+          &quot;low1&quot;,
+          &quot;low&quot;,
+          &quot;middle&quot;
+        ],
+        &quot;utilization&quot;: {
+          &quot;last_max&quot;: null,
+          &quot;last_min&quot;: null,
+          &quot;operator&quot;: &quot;and&quot;,
+          &quot;total_max&quot;: null,
+          &quot;total_min&quot;: null
+        }
+      },
+      &quot;name&quot;: &quot;借款1-2次测试_2-2 · 调整&quot;,
+      &quot;seed&quot;: &quot;recall-ab-20261128&quot;,
+      &quot;treatment&quot;: {
+        &quot;config&quot;: {
+          &quot;base&quot;: {
+            &quot;exclude_flags&quot;: [
+              &quot;af_flag&quot;,
+              &quot;od_flag&quot;,
+              &quot;diff15_fa_flag&quot;
+            ],
+            &quot;min_churn_days&quot;: 8,
+            &quot;require_latest_pass&quot;: true,
+            &quot;require_utilization&quot;: true
+          },
+          &quot;behavior&quot;: {
+            &quot;amount_change&quot;: &quot;any&quot;,
+            &quot;enabled&quot;: false,
+            &quot;lookback_days&quot;: 7,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;repayment_plan_view&quot;: &quot;any&quot;,
+            &quot;term_change&quot;: &quot;any&quot;
+          },
+          &quot;cohorts&quot;: {
+            &quot;active_min&quot;: 15,
+            &quot;active_score_gt&quot;: 0.56,
+            &quot;new_max&quot;: 14,
+            &quot;new_min&quot;: 8
+          },
+          &quot;description&quot;: &quot;第二过程 AB 分组独立规则&quot;,
+          &quot;missing_risk&quot;: {
+            &quot;first_cnt_max&quot;: 0,
+            &quot;first_terms_max&quot;: 0,
+            &quot;high_strategy&quot;: &quot;10d+10r&quot;,
+            &quot;low_strategy&quot;: &quot;20d&quot;,
+            &quot;other_cnt_max&quot;: 2,
+            &quot;other_max_days&quot;: 15,
+            &quot;other_operator&quot;: &quot;or&quot;,
+            &quot;other_terms_max&quot;: 5,
+            &quot;second_cnt_max&quot;: 1,
+            &quot;second_terms_max&quot;: 1
+          },
+          &quot;name&quot;: &quot;AB 实验组独立规则&quot;,
+          &quot;overrides&quot;: [],
+          &quot;risk&quot;: {
+            &quot;known_levels&quot;: [
+              &quot;low1&quot;,
+              &quot;low&quot;,
+              &quot;middle&quot;
+            ],
+            &quot;no_policy_levels&quot;: [
+              &quot;high&quot;,
+              &quot;high1&quot;,
+              &quot;high2&quot;
+            ],
+            &quot;no_policy_strategy&quot;: &quot;base&quot;
+          },
+          &quot;schema_version&quot;: 1,
+          &quot;score_bands&quot;: [
+            {
+              &quot;id&quot;: &quot;high&quot;,
+              &quot;label&quot;: &quot;高意愿&quot;,
+              &quot;min&quot;: 25,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;10d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;medium&quot;,
+              &quot;label&quot;: &quot;中意愿&quot;,
+              &quot;min&quot;: 10,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;10d+10r&quot;,
+                  &quot;low&quot;: &quot;20d&quot;
+                }
+              }
+            },
+            {
+              &quot;id&quot;: &quot;low&quot;,
+              &quot;label&quot;: &quot;低意愿&quot;,
+              &quot;min&quot;: 0,
+              &quot;strategies&quot;: {
+                &quot;low&quot;: {
+                  &quot;high&quot;: &quot;30d+10r&quot;,
+                  &quot;low&quot;: &quot;40d&quot;
+                },
+                &quot;low1&quot;: {
+                  &quot;high&quot;: &quot;30d+10r&quot;,
+                  &quot;low&quot;: &quot;40d&quot;
+                },
+                &quot;middle&quot;: {
+                  &quot;high&quot;: &quot;20d+10r&quot;,
+                  &quot;low&quot;: &quot;30d&quot;
+                }
+              }
+            }
+          ],
+          &quot;utilization&quot;: {
+            &quot;last_gte&quot;: 0.9,
+            &quot;operator&quot;: &quot;and&quot;,
+            &quot;total_gte&quot;: 0.9
+          }
+        },
+        &quot;delivery&quot;: {
+          &quot;channel&quot;: &quot;APP红包&quot;,
+          &quot;coupon_validity_days&quot;: 7,
+          &quot;frequency_note&quot;: &quot;&quot;,
+          &quot;send_time&quot;: &quot;09:00&quot;
+        },
+        &quot;strategy_source&quot;: &quot;configured&quot;
+      },
+      &quot;treatment_ratio&quot;: 0.5
+    },
+    &quot;sha256&quot;: &quot;bd39dcc5ffa103f30ad02d3ac83b14b0fb1265eac1faa2a04ccb84dfd18d6c37&quot;,
+    &quot;created_at&quot;: &quot;2026-12-05T11:57:45.189373+00:00&quot;
+  }
+]</pre></details></section><footer class="small">本页独立整理平台当前AB规则；与风险盈利诊断使用的12月4日历史财务样本分开说明，不把历史财务表现当作这三项实验的效果。</footer></main></body></html>
