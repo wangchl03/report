@@ -825,6 +825,30 @@ GROUP BY 1;
 """
 
 
+def strat_chart_data_js() -> str:
+    """Combine NA and base for the strat chart without changing source statistics."""
+    return r"""
+const stratDisplay = (() => {
+  const groups = new Map();
+  (D.strat || []).forEach(row => {
+    const label = String(row.strat);
+    const key = ['na','base'].includes(label.trim().toLowerCase()) ? 'NA＋base' : label;
+    const group = groups.get(key) || {strat:key, n_user:0, n_apply:0, pct:row.pct};
+    group.n_user += Number(row.n_user || 0);
+    group.n_apply += Number(row.n_apply || 0);
+    groups.set(key, group);
+  });
+  const rows = [...groups.values()];
+  rows.forEach(row => {
+    if (row.strat === 'NA＋base' || row.pct == null) {
+      row.pct = row.n_user ? Math.round(10000*row.n_apply/row.n_user)/100 : 0;
+    }
+  });
+  return rows.sort((a,b) => b.n_user-a.n_user || a.strat.localeCompare(b.strat));
+})();
+"""
+
+
 def write_html(data, batch):
     complete_dashboard_series(data)
     k = data["kpi"]
@@ -931,7 +955,7 @@ details.code pre{{overflow:auto;max-height:520px;font-size:11px;line-height:1.45
   <div class="card chart"><h3>流失天数提单率</h3><p>7–15 / 16–30 / 31–60 / 61–90 / 91–180 / 180d+</p><div class="box"><canvas id="c10"></canvas></div></div>
 </div>
 """
-    html_js = r"""
+    html_js = strat_chart_data_js() + r"""
 const col = {cy:'#43c7e7', gr:'#64dcae', am:'#ffc26b', pk:'#f68ab0'};
 Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
 Chart.defaults.color='#aac5da';
@@ -1078,9 +1102,9 @@ new Chart(document.getElementById('c8'), {type:'bar', data:{labels:['本周新�
     meta.data.forEach((pt,j)=>{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById('c9'), {type:'bar', data:{labels:D.strat.map(x=>x.strat), datasets:[
-  {label:'名单人数', data:D.strat.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
-  {label:'提单率%', data:D.strat.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
+new Chart(document.getElementById('c9'), {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
+  {label:'名单人数', data:stratDisplay.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
+  {label:'提单率%', data:stratDisplay.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
   plugins:[{id:'rateLabel9', afterDatasetsDraw(chart){ drawRateLabels(chart); }}]});
 new Chart(document.getElementById('c10'), {type:'bar', data:{labels:D.churn.map(x=>x.bin), datasets:[
@@ -1214,7 +1238,7 @@ def panel_body(data, batch, pfx):
 
 
 def charts_js_for(pfx: str) -> str:
-    js = r"""
+    js = strat_chart_data_js() + r"""
 const fd = D.first_daily, ad = D.apply_daily, rd = D.remit_daily, dd = D.due_daily, k=D.kpi;
 line('__P__c1', fd.map(x=>x.d.slice(5)), [
   {label:'累计提单人数', data:fd.map(x=>x.cum), borderColor:col.cy, backgroundColor:'rgba(67,199,231,.12)', fill:true, tension:.25, yAxisID:'y', pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.cy, pointBorderColor:col.cy, borderWidth:2, clip:false},
@@ -1280,9 +1304,9 @@ new Chart(document.getElementById('__P__c8'), {type:'bar', data:{labels:['本周
     meta.data.forEach((pt,j)=>{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById('__P__c9'), {type:'bar', data:{labels:D.strat.map(x=>x.strat), datasets:[
-  {label:'名单人数', data:D.strat.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
-  {label:'提单率%', data:D.strat.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
+new Chart(document.getElementById('__P__c9'), {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
+  {label:'名单人数', data:stratDisplay.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
+  {label:'提单率%', data:stratDisplay.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
   plugins:[{id:'rateLabel9', afterDatasetsDraw(chart){ drawRateLabels(chart); }}]});
 new Chart(document.getElementById('__P__c10'), {type:'bar', data:{labels:D.churn.map(x=>x.bin), datasets:[
@@ -1297,12 +1321,6 @@ new Chart(document.getElementById('__P__c10'), {type:'bar', data:{labels:D.churn
 def monthly_panel_body():
     """A single reusable panel; batch selections are aggregated in the browser."""
     return """
-<div class="top">
-  <div class="kicker" id="selection-title">月度召回</div>
-  <p class="meta" id="selection-summary"></p>
-  <p class="meta selected-batches" id="selection-batches"></p>
-  <p class="meta">按召回月份分组，后续表现统计至业务昨日；订单按提单前最近一次有效召回归属，同一用户可跨批次重复计数。</p>
-</div>
 <div class="empty-state" id="selection-empty" role="status" hidden>尚未选择批次，请点击上方批次胶囊，或选择“全选”。</div>
 <div id="selection-data">
 <section class="kpis" aria-label="已选批次汇总指标">
@@ -1431,16 +1449,12 @@ function renderSelection() {
     button.classList.toggle('on',selected);button.setAttribute('aria-pressed',String(selected));
   });
   document.getElementById('selection-count').textContent='已选 '+slugs.length+' / '+month.slugs.length+' 个批次';
-  document.getElementById('selection-title').textContent=month.label+'召回 · 已选 '+slugs.length+' 个批次';
-  document.getElementById('selection-batches').textContent=slugs.length ? '批次：'+slugs.map(slug=>BATCH_META[slug].label).join('、') : '';
   const empty=document.getElementById('selection-empty'), content=document.getElementById('selection-data');
   empty.hidden=slugs.length>0;content.hidden=!slugs.length;
-  document.getElementById('selection-summary').textContent='';
   if(!slugs.length) { selectionData=null;empty.textContent='尚未选择批次，请点击上方批次胶囊，或选择“全选”。';return; }
   try { selectionData=aggregateBatches(slugs); }
   catch(error) { content.hidden=true;empty.hidden=false;empty.textContent=error.message;return; }
   const k=selectionData.kpi;
-  document.getElementById('selection-summary').textContent='召回 '+numberText(k.n_user)+' 人次 · 统计至 '+k.as_of+' · 本周 '+k.week_start+' 起（周一）';
   document.querySelectorAll('#p-selection [data-metric]').forEach(element=>{
     const key=element.dataset.metric;element.textContent=key.endsWith('_pct') || key==='apply_rate' ? percentText(k[key]) : numberText(k[key]);
   });
@@ -1496,7 +1510,7 @@ def write_hub(items):
             continue
         key = batch["recall_date"][:7]
         if not months or months[-1]["key"] != key:
-            months.append({"key": key, "label": f"{int(key[-2:])}月", "slugs": []})
+            months.append({"key": key, "label": f"{int(key[:4]) % 100:02d}年{int(key[-2:])}月", "slugs": []})
         months[-1]["slugs"].append(batch["slug"])
     btns = ['<button type="button" data-mode="cumulative" class="on" aria-pressed="true" aria-controls="p-cumulative">累计召回</button>']
     btns += [f'<button type="button" data-mode="month" data-month="{month["key"]}" aria-pressed="false" aria-controls="p-selection">{month["label"]}</button>' for month in months]
@@ -1535,7 +1549,6 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .filter-actions button{{border:1px solid var(--line);border-radius:999px;color:var(--text);background:transparent;font-size:12px;line-height:18px;height:22px;padding:0 11px;cursor:pointer}}
 .filter-actions button:hover{{border-color:var(--cy);color:var(--cy)}}
 .empty-state{{text-align:center;margin-top:18px;border:1px dashed var(--line);border-radius:14px;padding:40px 16px;color:var(--muted)}}
-.selected-batches{{overflow-wrap:anywhere}}
 .panel{{display:none}}
 .panel.on{{display:block}}
 .top{{text-align:center;border-bottom:1px solid var(--line);padding:8px 0 16px}}

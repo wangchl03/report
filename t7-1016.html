@@ -1203,6 +1203,30 @@ GROUP BY 1;
 &quot;&quot;&quot;
 
 
+def strat_chart_data_js() -&gt; str:
+    &quot;&quot;&quot;Combine NA and base for the strat chart without changing source statistics.&quot;&quot;&quot;
+    return r&quot;&quot;&quot;
+const stratDisplay = (() =&gt; {
+  const groups = new Map();
+  (D.strat || []).forEach(row =&gt; {
+    const label = String(row.strat);
+    const key = [&#x27;na&#x27;,&#x27;base&#x27;].includes(label.trim().toLowerCase()) ? &#x27;NA＋base&#x27; : label;
+    const group = groups.get(key) || {strat:key, n_user:0, n_apply:0, pct:row.pct};
+    group.n_user += Number(row.n_user || 0);
+    group.n_apply += Number(row.n_apply || 0);
+    groups.set(key, group);
+  });
+  const rows = [...groups.values()];
+  rows.forEach(row =&gt; {
+    if (row.strat === &#x27;NA＋base&#x27; || row.pct == null) {
+      row.pct = row.n_user ? Math.round(10000*row.n_apply/row.n_user)/100 : 0;
+    }
+  });
+  return rows.sort((a,b) =&gt; b.n_user-a.n_user || a.strat.localeCompare(b.strat));
+})();
+&quot;&quot;&quot;
+
+
 def write_html(data, batch):
     complete_dashboard_series(data)
     k = data[&quot;kpi&quot;]
@@ -1309,7 +1333,7 @@ details.code pre{{overflow:auto;max-height:520px;font-size:11px;line-height:1.45
   &lt;div class=&quot;card chart&quot;&gt;&lt;h3&gt;流失天数提单率&lt;/h3&gt;&lt;p&gt;7–15 / 16–30 / 31–60 / 61–90 / 91–180 / 180d+&lt;/p&gt;&lt;div class=&quot;box&quot;&gt;&lt;canvas id=&quot;c10&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &quot;&quot;&quot;
-    html_js = r&quot;&quot;&quot;
+    html_js = strat_chart_data_js() + r&quot;&quot;&quot;
 const col = {cy:&#x27;#43c7e7&#x27;, gr:&#x27;#64dcae&#x27;, am:&#x27;#ffc26b&#x27;, pk:&#x27;#f68ab0&#x27;};
 Chart.defaults.font.family=&#x27;-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,sans-serif&#x27;;
 Chart.defaults.color=&#x27;#aac5da&#x27;;
@@ -1456,9 +1480,9 @@ new Chart(document.getElementById(&#x27;c8&#x27;), {type:&#x27;bar&#x27;, data:{
     meta.data.forEach((pt,j)=&gt;{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById(&#x27;c9&#x27;), {type:&#x27;bar&#x27;, data:{labels:D.strat.map(x=&gt;x.strat), datasets:[
-  {label:&#x27;名单人数&#x27;, data:D.strat.map(x=&gt;x.n_user), backgroundColor:&#x27;rgba(67,199,231,.35)&#x27;, yAxisID:&#x27;y&#x27;},
-  {label:&#x27;提单率%&#x27;, data:D.strat.map(x=&gt;x.pct), type:&#x27;line&#x27;, borderColor:col.pk, yAxisID:&#x27;y2&#x27;, tension:.2, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
+new Chart(document.getElementById(&#x27;c9&#x27;), {type:&#x27;bar&#x27;, data:{labels:stratDisplay.map(x=&gt;x.strat), datasets:[
+  {label:&#x27;名单人数&#x27;, data:stratDisplay.map(x=&gt;x.n_user), backgroundColor:&#x27;rgba(67,199,231,.35)&#x27;, yAxisID:&#x27;y&#x27;},
+  {label:&#x27;提单率%&#x27;, data:stratDisplay.map(x=&gt;x.pct), type:&#x27;line&#x27;, borderColor:col.pk, yAxisID:&#x27;y2&#x27;, tension:.2, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
   plugins:[{id:&#x27;rateLabel9&#x27;, afterDatasetsDraw(chart){ drawRateLabels(chart); }}]});
 new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:{labels:D.churn.map(x=&gt;x.bin), datasets:[
@@ -1592,7 +1616,7 @@ def panel_body(data, batch, pfx):
 
 
 def charts_js_for(pfx: str) -&gt; str:
-    js = r&quot;&quot;&quot;
+    js = strat_chart_data_js() + r&quot;&quot;&quot;
 const fd = D.first_daily, ad = D.apply_daily, rd = D.remit_daily, dd = D.due_daily, k=D.kpi;
 line(&#x27;__P__c1&#x27;, fd.map(x=&gt;x.d.slice(5)), [
   {label:&#x27;累计提单人数&#x27;, data:fd.map(x=&gt;x.cum), borderColor:col.cy, backgroundColor:&#x27;rgba(67,199,231,.12)&#x27;, fill:true, tension:.25, yAxisID:&#x27;y&#x27;, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.cy, pointBorderColor:col.cy, borderWidth:2, clip:false},
@@ -1658,9 +1682,9 @@ new Chart(document.getElementById(&#x27;__P__c8&#x27;), {type:&#x27;bar&#x27;, d
     meta.data.forEach((pt,j)=&gt;{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById(&#x27;__P__c9&#x27;), {type:&#x27;bar&#x27;, data:{labels:D.strat.map(x=&gt;x.strat), datasets:[
-  {label:&#x27;名单人数&#x27;, data:D.strat.map(x=&gt;x.n_user), backgroundColor:&#x27;rgba(67,199,231,.35)&#x27;, yAxisID:&#x27;y&#x27;},
-  {label:&#x27;提单率%&#x27;, data:D.strat.map(x=&gt;x.pct), type:&#x27;line&#x27;, borderColor:col.pk, yAxisID:&#x27;y2&#x27;, tension:.2, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
+new Chart(document.getElementById(&#x27;__P__c9&#x27;), {type:&#x27;bar&#x27;, data:{labels:stratDisplay.map(x=&gt;x.strat), datasets:[
+  {label:&#x27;名单人数&#x27;, data:stratDisplay.map(x=&gt;x.n_user), backgroundColor:&#x27;rgba(67,199,231,.35)&#x27;, yAxisID:&#x27;y&#x27;},
+  {label:&#x27;提单率%&#x27;, data:stratDisplay.map(x=&gt;x.pct), type:&#x27;line&#x27;, borderColor:col.pk, yAxisID:&#x27;y2&#x27;, tension:.2, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
   plugins:[{id:&#x27;rateLabel9&#x27;, afterDatasetsDraw(chart){ drawRateLabels(chart); }}]});
 new Chart(document.getElementById(&#x27;__P__c10&#x27;), {type:&#x27;bar&#x27;, data:{labels:D.churn.map(x=&gt;x.bin), datasets:[
@@ -1675,12 +1699,6 @@ new Chart(document.getElementById(&#x27;__P__c10&#x27;), {type:&#x27;bar&#x27;, 
 def monthly_panel_body():
     &quot;&quot;&quot;A single reusable panel; batch selections are aggregated in the browser.&quot;&quot;&quot;
     return &quot;&quot;&quot;
-&lt;div class=&quot;top&quot;&gt;
-  &lt;div class=&quot;kicker&quot; id=&quot;selection-title&quot;&gt;月度召回&lt;/div&gt;
-  &lt;p class=&quot;meta&quot; id=&quot;selection-summary&quot;&gt;&lt;/p&gt;
-  &lt;p class=&quot;meta selected-batches&quot; id=&quot;selection-batches&quot;&gt;&lt;/p&gt;
-  &lt;p class=&quot;meta&quot;&gt;按召回月份分组，后续表现统计至业务昨日；订单按提单前最近一次有效召回归属，同一用户可跨批次重复计数。&lt;/p&gt;
-&lt;/div&gt;
 &lt;div class=&quot;empty-state&quot; id=&quot;selection-empty&quot; role=&quot;status&quot; hidden&gt;尚未选择批次，请点击上方批次胶囊，或选择“全选”。&lt;/div&gt;
 &lt;div id=&quot;selection-data&quot;&gt;
 &lt;section class=&quot;kpis&quot; aria-label=&quot;已选批次汇总指标&quot;&gt;
@@ -1809,16 +1827,12 @@ function renderSelection() {
     button.classList.toggle(&#x27;on&#x27;,selected);button.setAttribute(&#x27;aria-pressed&#x27;,String(selected));
   });
   document.getElementById(&#x27;selection-count&#x27;).textContent=&#x27;已选 &#x27;+slugs.length+&#x27; / &#x27;+month.slugs.length+&#x27; 个批次&#x27;;
-  document.getElementById(&#x27;selection-title&#x27;).textContent=month.label+&#x27;召回 · 已选 &#x27;+slugs.length+&#x27; 个批次&#x27;;
-  document.getElementById(&#x27;selection-batches&#x27;).textContent=slugs.length ? &#x27;批次：&#x27;+slugs.map(slug=&gt;BATCH_META[slug].label).join(&#x27;、&#x27;) : &#x27;&#x27;;
   const empty=document.getElementById(&#x27;selection-empty&#x27;), content=document.getElementById(&#x27;selection-data&#x27;);
   empty.hidden=slugs.length&gt;0;content.hidden=!slugs.length;
-  document.getElementById(&#x27;selection-summary&#x27;).textContent=&#x27;&#x27;;
   if(!slugs.length) { selectionData=null;empty.textContent=&#x27;尚未选择批次，请点击上方批次胶囊，或选择“全选”。&#x27;;return; }
   try { selectionData=aggregateBatches(slugs); }
   catch(error) { content.hidden=true;empty.hidden=false;empty.textContent=error.message;return; }
   const k=selectionData.kpi;
-  document.getElementById(&#x27;selection-summary&#x27;).textContent=&#x27;召回 &#x27;+numberText(k.n_user)+&#x27; 人次 · 统计至 &#x27;+k.as_of+&#x27; · 本周 &#x27;+k.week_start+&#x27; 起（周一）&#x27;;
   document.querySelectorAll(&#x27;#p-selection [data-metric]&#x27;).forEach(element=&gt;{
     const key=element.dataset.metric;element.textContent=key.endsWith(&#x27;_pct&#x27;) || key===&#x27;apply_rate&#x27; ? percentText(k[key]) : numberText(k[key]);
   });
@@ -1874,7 +1888,7 @@ def write_hub(items):
             continue
         key = batch[&quot;recall_date&quot;][:7]
         if not months or months[-1][&quot;key&quot;] != key:
-            months.append({&quot;key&quot;: key, &quot;label&quot;: f&quot;{int(key[-2:])}月&quot;, &quot;slugs&quot;: []})
+            months.append({&quot;key&quot;: key, &quot;label&quot;: f&quot;{int(key[:4]) % 100:02d}年{int(key[-2:])}月&quot;, &quot;slugs&quot;: []})
         months[-1][&quot;slugs&quot;].append(batch[&quot;slug&quot;])
     btns = [&#x27;&lt;button type=&quot;button&quot; data-mode=&quot;cumulative&quot; class=&quot;on&quot; aria-pressed=&quot;true&quot; aria-controls=&quot;p-cumulative&quot;&gt;累计召回&lt;/button&gt;&#x27;]
     btns += [f&#x27;&lt;button type=&quot;button&quot; data-mode=&quot;month&quot; data-month=&quot;{month[&quot;key&quot;]}&quot; aria-pressed=&quot;false&quot; aria-controls=&quot;p-selection&quot;&gt;{month[&quot;label&quot;]}&lt;/button&gt;&#x27; for month in months]
@@ -1913,7 +1927,6 @@ h1{{font-size:24px;margin:8px 0 6px}}
 .filter-actions button{{border:1px solid var(--line);border-radius:999px;color:var(--text);background:transparent;font-size:12px;line-height:18px;height:22px;padding:0 11px;cursor:pointer}}
 .filter-actions button:hover{{border-color:var(--cy);color:var(--cy)}}
 .empty-state{{text-align:center;margin-top:18px;border:1px dashed var(--line);border-radius:14px;padding:40px 16px;color:var(--muted)}}
-.selected-batches{{overflow-wrap:anywhere}}
 .panel{{display:none}}
 .panel.on{{display:block}}
 .top{{text-align:center;border-bottom:1px solid var(--line);padding:8px 0 16px}}
@@ -2155,6 +2168,25 @@ details.code pre{overflow:auto;max-height:520px;font-size:11px;line-height:1.45;
 &lt;script&gt;
 const D = /* 由后端写入，对象结构同 t7_1016_dashboard_data.json */;
 
+const stratDisplay = (() =&gt; {
+  const groups = new Map();
+  (D.strat || []).forEach(row =&gt; {
+    const label = String(row.strat);
+    const key = [&#x27;na&#x27;,&#x27;base&#x27;].includes(label.trim().toLowerCase()) ? &#x27;NA＋base&#x27; : label;
+    const group = groups.get(key) || {strat:key, n_user:0, n_apply:0, pct:row.pct};
+    group.n_user += Number(row.n_user || 0);
+    group.n_apply += Number(row.n_apply || 0);
+    groups.set(key, group);
+  });
+  const rows = [...groups.values()];
+  rows.forEach(row =&gt; {
+    if (row.strat === &#x27;NA＋base&#x27; || row.pct == null) {
+      row.pct = row.n_user ? Math.round(10000*row.n_apply/row.n_user)/100 : 0;
+    }
+  });
+  return rows.sort((a,b) =&gt; b.n_user-a.n_user || a.strat.localeCompare(b.strat));
+})();
+
 const col = {cy:&#x27;#43c7e7&#x27;, gr:&#x27;#64dcae&#x27;, am:&#x27;#ffc26b&#x27;, pk:&#x27;#f68ab0&#x27;};
 Chart.defaults.font.family=&#x27;-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,sans-serif&#x27;;
 Chart.defaults.color=&#x27;#aac5da&#x27;;
@@ -2301,9 +2333,9 @@ new Chart(document.getElementById(&#x27;c8&#x27;), {type:&#x27;bar&#x27;, data:{
     meta.data.forEach((pt,j)=&gt;{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById(&#x27;c9&#x27;), {type:&#x27;bar&#x27;, data:{labels:D.strat.map(x=&gt;x.strat), datasets:[
-  {label:&#x27;名单人数&#x27;, data:D.strat.map(x=&gt;x.n_user), backgroundColor:&#x27;rgba(67,199,231,.35)&#x27;, yAxisID:&#x27;y&#x27;},
-  {label:&#x27;提单率%&#x27;, data:D.strat.map(x=&gt;x.pct), type:&#x27;line&#x27;, borderColor:col.pk, yAxisID:&#x27;y2&#x27;, tension:.2, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
+new Chart(document.getElementById(&#x27;c9&#x27;), {type:&#x27;bar&#x27;, data:{labels:stratDisplay.map(x=&gt;x.strat), datasets:[
+  {label:&#x27;名单人数&#x27;, data:stratDisplay.map(x=&gt;x.n_user), backgroundColor:&#x27;rgba(67,199,231,.35)&#x27;, yAxisID:&#x27;y&#x27;},
+  {label:&#x27;提单率%&#x27;, data:stratDisplay.map(x=&gt;x.pct), type:&#x27;line&#x27;, borderColor:col.pk, yAxisID:&#x27;y2&#x27;, tension:.2, pointStyle:&#x27;circle&#x27;, pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
   plugins:[{id:&#x27;rateLabel9&#x27;, afterDatasetsDraw(chart){ drawRateLabels(chart); }}]});
 new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:{labels:D.churn.map(x=&gt;x.bin), datasets:[
@@ -2319,6 +2351,25 @@ new Chart(document.getElementById(&#x27;c10&#x27;), {type:&#x27;bar&#x27;, data:
 </main>
 <script>
 const D = {"attribution": {"mode": "latest_valid_recall_before_apply", "user_count_unit": "recall_occurrence", "interval": "recall_dt <= apply_date < next_recall_dt"}, "kpi": {"generated_at_beijing": "2026-12-07 19:38:41", "n_user": 1139, "n_apply": 549, "apply_rate": 48.2, "n_apply_week": 79, "n_first_week": 15, "n_remit": 1014, "n_remit_week": 90, "n_due": 586, "n_due_od": 207, "profit_pct": 17.33, "overdue_pct": 35.32, "week_start": "2026-11-30", "as_of": "2026-12-06", "recall_date": "2026-10-16", "remit_day": "o.remit_date::date", "due_repaid": 2449852.0, "due_remit": 2088089.0}, "first_daily": [{"d": "2026-10-16", "n": 35, "cum": 35, "rate": 3.07}, {"d": "2026-10-17", "n": 34, "cum": 69, "rate": 6.06}, {"d": "2026-10-18", "n": 34, "cum": 103, "rate": 9.04}, {"d": "2026-10-19", "n": 22, "cum": 125, "rate": 10.97}, {"d": "2026-10-20", "n": 20, "cum": 145, "rate": 12.73}, {"d": "2026-10-21", "n": 22, "cum": 167, "rate": 14.66}, {"d": "2026-10-22", "n": 25, "cum": 192, "rate": 16.86}, {"d": "2026-10-23", "n": 28, "cum": 220, "rate": 19.32}, {"d": "2026-10-24", "n": 23, "cum": 243, "rate": 21.33}, {"d": "2026-10-25", "n": 23, "cum": 266, "rate": 23.35}, {"d": "2026-10-26", "n": 16, "cum": 282, "rate": 24.76}, {"d": "2026-10-27", "n": 18, "cum": 300, "rate": 26.34}, {"d": "2026-10-28", "n": 16, "cum": 316, "rate": 27.74}, {"d": "2026-10-29", "n": 8, "cum": 324, "rate": 28.45}, {"d": "2026-10-30", "n": 9, "cum": 333, "rate": 29.24}, {"d": "2026-10-31", "n": 11, "cum": 344, "rate": 30.2}, {"d": "2026-11-01", "n": 10, "cum": 354, "rate": 31.08}, {"d": "2026-11-02", "n": 10, "cum": 364, "rate": 31.96}, {"d": "2026-11-03", "n": 8, "cum": 372, "rate": 32.66}, {"d": "2026-11-04", "n": 8, "cum": 380, "rate": 33.36}, {"d": "2026-11-05", "n": 12, "cum": 392, "rate": 34.42}, {"d": "2026-11-06", "n": 11, "cum": 403, "rate": 35.38}, {"d": "2026-11-07", "n": 6, "cum": 409, "rate": 35.91}, {"d": "2026-11-08", "n": 8, "cum": 417, "rate": 36.61}, {"d": "2026-11-09", "n": 6, "cum": 423, "rate": 37.14}, {"d": "2026-11-10", "n": 9, "cum": 432, "rate": 37.93}, {"d": "2026-11-11", "n": 9, "cum": 441, "rate": 38.72}, {"d": "2026-11-12", "n": 4, "cum": 445, "rate": 39.07}, {"d": "2026-11-13", "n": 5, "cum": 450, "rate": 39.51}, {"d": "2026-11-14", "n": 10, "cum": 460, "rate": 40.39}, {"d": "2026-11-15", "n": 6, "cum": 466, "rate": 40.91}, {"d": "2026-11-16", "n": 11, "cum": 477, "rate": 41.88}, {"d": "2026-11-17", "n": 4, "cum": 481, "rate": 42.23}, {"d": "2026-11-18", "n": 9, "cum": 490, "rate": 43.02}, {"d": "2026-11-19", "n": 2, "cum": 492, "rate": 43.2}, {"d": "2026-11-20", "n": 8, "cum": 500, "rate": 43.9}, {"d": "2026-11-21", "n": 8, "cum": 508, "rate": 44.6}, {"d": "2026-11-22", "n": 6, "cum": 514, "rate": 45.13}, {"d": "2026-11-23", "n": 3, "cum": 517, "rate": 45.39}, {"d": "2026-11-24", "n": 3, "cum": 520, "rate": 45.65}, {"d": "2026-11-25", "n": 3, "cum": 523, "rate": 45.92}, {"d": "2026-11-26", "n": 4, "cum": 527, "rate": 46.27}, {"d": "2026-11-27", "n": 1, "cum": 528, "rate": 46.36}, {"d": "2026-11-28", "n": 2, "cum": 530, "rate": 46.53}, {"d": "2026-11-29", "n": 4, "cum": 534, "rate": 46.88}, {"d": "2026-11-30", "n": 4, "cum": 538, "rate": 47.23}, {"d": "2026-12-01", "n": 3, "cum": 541, "rate": 47.5}, {"d": "2026-12-02", "n": 1, "cum": 542, "rate": 47.59}, {"d": "2026-12-03", "n": 2, "cum": 544, "rate": 47.76}, {"d": "2026-12-04", "n": 3, "cum": 547, "rate": 48.02}, {"d": "2026-12-05", "n": 2, "cum": 549, "rate": 48.2}, {"d": "2026-12-06", "n": 0, "cum": 549, "rate": 48.2}], "apply_daily": [{"d": "2026-10-16", "n_order": 36, "n_user": 35}, {"d": "2026-10-17", "n_order": 35, "n_user": 35}, {"d": "2026-10-18", "n_order": 34, "n_user": 34}, {"d": "2026-10-19", "n_order": 22, "n_user": 22}, {"d": "2026-10-20", "n_order": 20, "n_user": 20}, {"d": "2026-10-21", "n_order": 25, "n_user": 25}, {"d": "2026-10-22", "n_order": 28, "n_user": 28}, {"d": "2026-10-23", "n_order": 30, "n_user": 30}, {"d": "2026-10-24", "n_order": 26, "n_user": 26}, {"d": "2026-10-25", "n_order": 25, "n_user": 25}, {"d": "2026-10-26", "n_order": 22, "n_user": 22}, {"d": "2026-10-27", "n_order": 32, "n_user": 31}, {"d": "2026-10-28", "n_order": 23, "n_user": 23}, {"d": "2026-10-29", "n_order": 15, "n_user": 15}, {"d": "2026-10-30", "n_order": 21, "n_user": 21}, {"d": "2026-10-31", "n_order": 22, "n_user": 22}, {"d": "2026-11-01", "n_order": 26, "n_user": 26}, {"d": "2026-11-02", "n_order": 15, "n_user": 15}, {"d": "2026-11-03", "n_order": 21, "n_user": 21}, {"d": "2026-11-04", "n_order": 16, "n_user": 16}, {"d": "2026-11-05", "n_order": 26, "n_user": 26}, {"d": "2026-11-06", "n_order": 28, "n_user": 28}, {"d": "2026-11-07", "n_order": 16, "n_user": 16}, {"d": "2026-11-08", "n_order": 19, "n_user": 19}, {"d": "2026-11-09", "n_order": 16, "n_user": 16}, {"d": "2026-11-10", "n_order": 19, "n_user": 19}, {"d": "2026-11-11", "n_order": 18, "n_user": 18}, {"d": "2026-11-12", "n_order": 20, "n_user": 19}, {"d": "2026-11-13", "n_order": 23, "n_user": 23}, {"d": "2026-11-14", "n_order": 16, "n_user": 16}, {"d": "2026-11-15", "n_order": 23, "n_user": 23}, {"d": "2026-11-16", "n_order": 31, "n_user": 30}, {"d": "2026-11-17", "n_order": 22, "n_user": 22}, {"d": "2026-11-18", "n_order": 21, "n_user": 21}, {"d": "2026-11-19", "n_order": 13, "n_user": 13}, {"d": "2026-11-20", "n_order": 24, "n_user": 24}, {"d": "2026-11-21", "n_order": 25, "n_user": 25}, {"d": "2026-11-22", "n_order": 24, "n_user": 24}, {"d": "2026-11-23", "n_order": 20, "n_user": 20}, {"d": "2026-11-24", "n_order": 17, "n_user": 16}, {"d": "2026-11-25", "n_order": 14, "n_user": 14}, {"d": "2026-11-26", "n_order": 17, "n_user": 17}, {"d": "2026-11-27", "n_order": 15, "n_user": 15}, {"d": "2026-11-28", "n_order": 18, "n_user": 17}, {"d": "2026-11-29", "n_order": 20, "n_user": 20}, {"d": "2026-11-30", "n_order": 20, "n_user": 18}, {"d": "2026-12-01", "n_order": 18, "n_user": 15}, {"d": "2026-12-02", "n_order": 8, "n_user": 8}, {"d": "2026-12-03", "n_order": 12, "n_user": 12}, {"d": "2026-12-04", "n_order": 13, "n_user": 13}, {"d": "2026-12-05", "n_order": 20, "n_user": 20}, {"d": "2026-12-06", "n_order": 6, "n_user": 6}], "remit_daily": [{"d": "2026-10-16", "n": 33, "cum": 33}, {"d": "2026-10-17", "n": 34, "cum": 67}, {"d": "2026-10-18", "n": 33, "cum": 100}, {"d": "2026-10-19", "n": 20, "cum": 120}, {"d": "2026-10-20", "n": 19, "cum": 139}, {"d": "2026-10-21", "n": 23, "cum": 162}, {"d": "2026-10-22", "n": 26, "cum": 188}, {"d": "2026-10-23", "n": 30, "cum": 218}, {"d": "2026-10-24", "n": 24, "cum": 242}, {"d": "2026-10-25", "n": 23, "cum": 265}, {"d": "2026-10-26", "n": 24, "cum": 289}, {"d": "2026-10-27", "n": 31, "cum": 320}, {"d": "2026-10-28", "n": 23, "cum": 343}, {"d": "2026-10-29", "n": 14, "cum": 357}, {"d": "2026-10-30", "n": 21, "cum": 378}, {"d": "2026-10-31", "n": 20, "cum": 398}, {"d": "2026-11-01", "n": 26, "cum": 424}, {"d": "2026-11-02", "n": 14, "cum": 438}, {"d": "2026-11-03", "n": 18, "cum": 456}, {"d": "2026-11-04", "n": 16, "cum": 472}, {"d": "2026-11-05", "n": 24, "cum": 496}, {"d": "2026-11-06", "n": 27, "cum": 523}, {"d": "2026-11-07", "n": 16, "cum": 539}, {"d": "2026-11-08", "n": 15, "cum": 554}, {"d": "2026-11-09", "n": 15, "cum": 569}, {"d": "2026-11-10", "n": 18, "cum": 587}, {"d": "2026-11-11", "n": 14, "cum": 601}, {"d": "2026-11-12", "n": 18, "cum": 619}, {"d": "2026-11-13", "n": 22, "cum": 641}, {"d": "2026-11-14", "n": 16, "cum": 657}, {"d": "2026-11-15", "n": 21, "cum": 678}, {"d": "2026-11-16", "n": 28, "cum": 706}, {"d": "2026-11-17", "n": 19, "cum": 725}, {"d": "2026-11-18", "n": 18, "cum": 743}, {"d": "2026-11-19", "n": 9, "cum": 752}, {"d": "2026-11-20", "n": 23, "cum": 775}, {"d": "2026-11-21", "n": 22, "cum": 797}, {"d": "2026-11-22", "n": 22, "cum": 819}, {"d": "2026-11-23", "n": 16, "cum": 835}, {"d": "2026-11-24", "n": 14, "cum": 849}, {"d": "2026-11-25", "n": 12, "cum": 861}, {"d": "2026-11-26", "n": 16, "cum": 877}, {"d": "2026-11-27", "n": 14, "cum": 891}, {"d": "2026-11-28", "n": 17, "cum": 908}, {"d": "2026-11-29", "n": 16, "cum": 924}, {"d": "2026-11-30", "n": 19, "cum": 943}, {"d": "2026-12-01", "n": 16, "cum": 959}, {"d": "2026-12-02", "n": 8, "cum": 967}, {"d": "2026-12-03", "n": 10, "cum": 977}, {"d": "2026-12-04", "n": 13, "cum": 990}, {"d": "2026-12-05", "n": 17, "cum": 1007}, {"d": "2026-12-06", "n": 7, "cum": 1014}], "due_daily": [{"d": "2026-10-16", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-10-17", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-10-18", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-10-19", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-10-20", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-10-21", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": null, "cum_overdue_pct": null}, {"d": "2026-10-22", "n_due": 1, "n_od": 0, "repaid": 326.0, "remit": 195.0, "profit_pct": 67.18, "overdue_pct": 0.0, "cum_profit_pct": 67.18, "cum_overdue_pct": 0.0}, {"d": "2026-10-23", "n_due": 3, "n_od": 0, "repaid": 1740.0, "remit": 1003.0, "profit_pct": 73.48, "overdue_pct": 0.0, "cum_profit_pct": 72.45, "cum_overdue_pct": 0.0}, {"d": "2026-10-24", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": 72.45, "cum_overdue_pct": 0.0}, {"d": "2026-10-25", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": 72.45, "cum_overdue_pct": 0.0}, {"d": "2026-10-26", "n_due": 1, "n_od": 0, "repaid": 2112.0, "remit": 1300.0, "profit_pct": 62.46, "overdue_pct": 0.0, "cum_profit_pct": 67.25, "cum_overdue_pct": 0.0}, {"d": "2026-10-27", "n_due": 1, "n_od": 1, "repaid": 0.0, "remit": 240.0, "profit_pct": -100.0, "overdue_pct": 100.0, "cum_profit_pct": 52.59, "cum_overdue_pct": 16.67}, {"d": "2026-10-28", "n_due": 3, "n_od": 2, "repaid": 1912.0, "remit": 2465.0, "profit_pct": -22.43, "overdue_pct": 66.67, "cum_profit_pct": 17.05, "cum_overdue_pct": 33.33}, {"d": "2026-10-29", "n_due": 5, "n_od": 2, "repaid": 5152.0, "remit": 3947.0, "profit_pct": 30.53, "overdue_pct": 40.0, "cum_profit_pct": 22.86, "cum_overdue_pct": 35.71}, {"d": "2026-10-30", "n_due": 7, "n_od": 3, "repaid": 11061.0, "remit": 7672.0, "profit_pct": 44.17, "overdue_pct": 42.86, "cum_profit_pct": 32.58, "cum_overdue_pct": 38.1}, {"d": "2026-10-31", "n_due": 3, "n_od": 0, "repaid": 3803.0, "remit": 2340.0, "profit_pct": 62.52, "overdue_pct": 0.0, "cum_profit_pct": 36.24, "cum_overdue_pct": 33.33}, {"d": "2026-11-01", "n_due": 2, "n_od": 1, "repaid": 845.0, "remit": 1960.0, "profit_pct": -56.89, "overdue_pct": 50.0, "cum_profit_pct": 27.6, "cum_overdue_pct": 34.62}, {"d": "2026-11-02", "n_due": 3, "n_od": 1, "repaid": 1534.0, "remit": 1190.0, "profit_pct": 28.91, "overdue_pct": 33.33, "cum_profit_pct": 27.67, "cum_overdue_pct": 34.48}, {"d": "2026-11-03", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": 27.67, "cum_overdue_pct": 34.48}, {"d": "2026-11-04", "n_due": 0, "n_od": 0, "profit_pct": null, "overdue_pct": null, "remit": 0.0, "repaid": 0.0, "cum_profit_pct": 27.67, "cum_overdue_pct": 34.48}, {"d": "2026-11-05", "n_due": 12, "n_od": 4, "repaid": 21306.0, "remit": 17300.0, "profit_pct": 23.16, "overdue_pct": 33.33, "cum_profit_pct": 25.7, "cum_overdue_pct": 34.15}, {"d": "2026-11-06", "n_due": 15, "n_od": 7, "repaid": 60138.0, "remit": 47660.0, "profit_pct": 26.18, "overdue_pct": 46.67, "cum_profit_pct": 25.96, "cum_overdue_pct": 37.5}, {"d": "2026-11-07", "n_due": 13, "n_od": 2, "repaid": 26430.0, "remit": 17466.0, "profit_pct": 51.32, "overdue_pct": 15.38, "cum_profit_pct": 30.19, "cum_overdue_pct": 33.33}, {"d": "2026-11-08", "n_due": 2, "n_od": 0, "repaid": 2023.0, "remit": 1240.0, "profit_pct": 63.15, "overdue_pct": 0.0, "cum_profit_pct": 30.58, "cum_overdue_pct": 32.39}, {"d": "2026-11-09", "n_due": 14, "n_od": 5, "repaid": 34259.0, "remit": 24566.0, "profit_pct": 39.46, "overdue_pct": 35.71, "cum_profit_pct": 32.25, "cum_overdue_pct": 32.94}, {"d": "2026-11-10", "n_due": 10, "n_od": 3, "repaid": 38377.0, "remit": 25810.0, "profit_pct": 48.69, "overdue_pct": 30.0, "cum_profit_pct": 34.96, "cum_overdue_pct": 32.63}, {"d": "2026-11-11", "n_due": 10, "n_od": 5, "repaid": 23451.0, "remit": 21314.0, "profit_pct": 10.03, "overdue_pct": 50.0, "cum_profit_pct": 31.97, "cum_overdue_pct": 34.29}, {"d": "2026-11-12", "n_due": 25, "n_od": 9, "repaid": 106078.0, "remit": 92785.0, "profit_pct": 14.33, "overdue_pct": 36.0, "cum_profit_pct": 25.92, "cum_overdue_pct": 34.62}, {"d": "2026-11-13", "n_due": 17, "n_od": 6, "repaid": 105050.0, "remit": 81488.0, "profit_pct": 28.91, "overdue_pct": 35.29, "cum_profit_pct": 26.61, "cum_overdue_pct": 34.69}, {"d": "2026-11-14", "n_due": 25, "n_od": 6, "repaid": 137696.0, "remit": 99080.0, "profit_pct": 38.97, "overdue_pct": 24.0, "cum_profit_pct": 29.33, "cum_overdue_pct": 33.14}, {"d": "2026-11-15", "n_due": 10, "n_od": 3, "repaid": 54001.0, "remit": 57099.0, "profit_pct": -5.43, "overdue_pct": 30.0, "cum_profit_pct": 25.42, "cum_overdue_pct": 32.97}, {"d": "2026-11-16", "n_due": 28, "n_od": 10, "repaid": 88900.0, "remit": 73675.0, "profit_pct": 20.67, "overdue_pct": 35.71, "cum_profit_pct": 24.82, "cum_overdue_pct": 33.33}, {"d": "2026-11-17", "n_due": 19, "n_od": 4, "repaid": 89980.0, "remit": 65980.0, "profit_pct": 36.37, "overdue_pct": 21.05, "cum_profit_pct": 26.0, "cum_overdue_pct": 32.31}, {"d": "2026-11-18", "n_due": 18, "n_od": 9, "repaid": 134857.0, "remit": 131445.0, "profit_pct": 2.6, "overdue_pct": 50.0, "cum_profit_pct": 22.05, "cum_overdue_pct": 33.6}, {"d": "2026-11-19", "n_due": 25, "n_od": 4, "repaid": 104102.0, "remit": 74999.0, "profit_pct": 38.8, "overdue_pct": 16.0, "cum_profit_pct": 23.52, "cum_overdue_pct": 31.99}, {"d": "2026-11-20", "n_due": 25, "n_od": 7, "repaid": 124159.0, "remit": 92670.0, "profit_pct": 33.98, "overdue_pct": 28.0, "cum_profit_pct": 24.54, "cum_overdue_pct": 31.65}, {"d": "2026-11-21", "n_due": 20, "n_od": 6, "repaid": 107504.0, "remit": 92152.0, "profit_pct": 16.66, "overdue_pct": 30.0, "cum_profit_pct": 23.84, "cum_overdue_pct": 31.55}, {"d": "2026-11-22", "n_due": 17, "n_od": 7, "repaid": 76275.0, "remit": 69240.0, "profit_pct": 10.16, "overdue_pct": 41.18, "cum_profit_pct": 22.99, "cum_overdue_pct": 32.04}, {"d": "2026-11-23", "n_due": 27, "n_od": 9, "repaid": 119207.0, "remit": 102000.0, "profit_pct": 16.87, "overdue_pct": 33.33, "cum_profit_pct": 22.47, "cum_overdue_pct": 32.13}, {"d": "2026-11-24", "n_due": 20, "n_od": 7, "repaid": 107090.0, "remit": 99700.0, "profit_pct": 7.41, "overdue_pct": 35.0, "cum_profit_pct": 21.33, "cum_overdue_pct": 32.28}, {"d": "2026-11-25", "n_due": 21, "n_od": 10, "repaid": 40980.0, "remit": 39530.0, "profit_pct": 3.67, "overdue_pct": 47.62, "cum_profit_pct": 20.81, "cum_overdue_pct": 33.08}, {"d": "2026-11-26", "n_due": 23, "n_od": 7, "repaid": 108954.0, "remit": 84455.0, "profit_pct": 29.01, "overdue_pct": 30.43, "cum_profit_pct": 21.29, "cum_overdue_pct": 32.94}, {"d": "2026-11-27", "n_due": 16, "n_od": 5, "repaid": 72570.0, "remit": 56890.0, "profit_pct": 27.56, "overdue_pct": 31.25, "cum_profit_pct": 21.53, "cum_overdue_pct": 32.88}, {"d": "2026-11-28", "n_due": 21, "n_od": 6, "repaid": 82800.0, "remit": 67470.0, "profit_pct": 22.72, "overdue_pct": 28.57, "cum_profit_pct": 21.58, "cum_overdue_pct": 32.68}, {"d": "2026-11-29", "n_due": 9, "n_od": 2, "repaid": 24533.0, "remit": 16903.0, "profit_pct": 45.14, "overdue_pct": 22.22, "cum_profit_pct": 21.84, "cum_overdue_pct": 32.48}, {"d": "2026-11-30", "n_due": 17, "n_od": 8, "repaid": 68508.0, "remit": 85195.0, "profit_pct": -19.59, "overdue_pct": 47.06, "cum_profit_pct": 19.71, "cum_overdue_pct": 32.99}, {"d": "2026-12-01", "n_due": 15, "n_od": 6, "repaid": 89446.0, "remit": 66210.0, "profit_pct": 35.09, "overdue_pct": 40.0, "cum_profit_pct": 20.3, "cum_overdue_pct": 33.2}, {"d": "2026-12-02", "n_due": 15, "n_od": 9, "repaid": 55692.0, "remit": 64420.0, "profit_pct": -13.55, "overdue_pct": 60.0, "cum_profit_pct": 19.08, "cum_overdue_pct": 33.98}, {"d": "2026-12-03", "n_due": 26, "n_od": 10, "repaid": 154262.0, "remit": 133975.0, "profit_pct": 15.14, "overdue_pct": 38.46, "cum_profit_pct": 18.81, "cum_overdue_pct": 34.19}, {"d": "2026-12-04", "n_due": 13, "n_od": 7, "repaid": 26186.0, "remit": 32365.0, "profit_pct": -19.09, "overdue_pct": 53.85, "cum_profit_pct": 18.18, "cum_overdue_pct": 34.65}, {"d": "2026-12-05", "n_due": 16, "n_od": 9, "repaid": 55997.0, "remit": 65055.0, "profit_pct": -13.92, "overdue_pct": 56.25, "cum_profit_pct": 17.15, "cum_overdue_pct": 35.25}, {"d": "2026-12-06", "n_due": 13, "n_od": 5, "repaid": 80556.0, "remit": 65640.0, "profit_pct": 22.72, "overdue_pct": 38.46, "cum_profit_pct": 17.33, "cum_overdue_pct": 35.32}], "strat": [{"strat": "NA", "n_user": 351, "n_apply": 168, "pct": 47.86}, {"strat": "20d", "n_user": 277, "n_apply": 128, "pct": 46.21}, {"strat": "10d+10r", "n_user": 210, "n_apply": 94, "pct": 44.76}, {"strat": "20d+10r", "n_user": 186, "n_apply": 100, "pct": 53.76}, {"strat": "30d", "n_user": 115, "n_apply": 59, "pct": 51.3}], "churn": [{"bin": "7-15d", "n_user": 1139, "n_apply": 549, "pct": 48.2}]};
+
+const stratDisplay = (() => {
+  const groups = new Map();
+  (D.strat || []).forEach(row => {
+    const label = String(row.strat);
+    const key = ['na','base'].includes(label.trim().toLowerCase()) ? 'NA＋base' : label;
+    const group = groups.get(key) || {strat:key, n_user:0, n_apply:0, pct:row.pct};
+    group.n_user += Number(row.n_user || 0);
+    group.n_apply += Number(row.n_apply || 0);
+    groups.set(key, group);
+  });
+  const rows = [...groups.values()];
+  rows.forEach(row => {
+    if (row.strat === 'NA＋base' || row.pct == null) {
+      row.pct = row.n_user ? Math.round(10000*row.n_apply/row.n_user)/100 : 0;
+    }
+  });
+  return rows.sort((a,b) => b.n_user-a.n_user || a.strat.localeCompare(b.strat));
+})();
 
 const col = {cy:'#43c7e7', gr:'#64dcae', am:'#ffc26b', pk:'#f68ab0'};
 Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
@@ -2466,9 +2517,9 @@ new Chart(document.getElementById('c8'), {type:'bar', data:{labels:['本周新�
     meta.data.forEach((pt,j)=>{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById('c9'), {type:'bar', data:{labels:D.strat.map(x=>x.strat), datasets:[
-  {label:'名单人数', data:D.strat.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
-  {label:'提单率%', data:D.strat.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
+new Chart(document.getElementById('c9'), {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
+  {label:'名单人数', data:stratDisplay.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
+  {label:'提单率%', data:stratDisplay.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
   plugins:[{id:'rateLabel9', afterDatasetsDraw(chart){ drawRateLabels(chart); }}]});
 new Chart(document.getElementById('c10'), {type:'bar', data:{labels:D.churn.map(x=>x.bin), datasets:[
