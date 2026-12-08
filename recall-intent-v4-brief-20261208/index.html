@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="召回提单意愿模型V4应用评估：模型验证结果、应用边界与后续安排。数据基准为2026年11月23日。">
+  <title>召回提单意愿模型 V4 应用评估报告</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10151b;--surface:#151c24;--text:#e7ecf2;--muted:#aeb9c7;--line:#34404e;--accent:#aac7e5;--head:#1c2734}
+    *{box-sizing:border-box}
+    html{scroll-padding-top:24px}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}
+    a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+    .skip{position:absolute;left:20px;top:-60px;background:var(--surface);padding:8px 14px;z-index:2}
+    .skip:focus{top:10px}
+    .document{max-width:1080px;margin:0 auto;padding:58px 48px 40px}
+    .report-header{border-bottom:1px solid var(--line);padding-bottom:25px}
+    h1{font-size:32px;line-height:1.4;letter-spacing:.02em;margin:0;font-weight:650}
+    .subtitle{font-size:21px;margin:8px 0 18px;font-weight:500;color:var(--muted)}
+    .meta{display:flex;flex-wrap:wrap;gap:5px 28px;font-size:13px;color:var(--muted)}
+    nav{display:flex;flex-wrap:wrap;gap:10px 30px;padding:15px 0 0;font-size:14px}
+    nav a{text-decoration:none}
+    section{margin-top:34px}
+    h2{font-size:22px;font-weight:650;margin:0 0 16px;line-height:1.45;break-after:avoid}
+    h3{font-size:17px;font-weight:600;margin:24px 0 10px;break-after:avoid}
+    p{margin:0 0 13px}
+    strong{font-weight:650;color:#f3f6fa}
+    .conclusion{font-size:18px;line-height:1.8;margin-bottom:22px}
+    .metrics{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:24px;border-block:1px solid var(--line);padding:18px 0;margin:19px 0 16px}
+    .metric dt{font-size:13px;color:var(--muted);margin-bottom:4px}
+    .metric dd{margin:0;font-variant-numeric:tabular-nums;font-size:25px;line-height:1.5;font-weight:600;white-space:nowrap}
+    .metric small{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.7}
+    dl{margin:0}
+    .table-wrap{overflow-x:auto;margin:11px 0 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+    caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    th,td{padding:11px 14px;border-bottom:1px solid #29333f;vertical-align:top;text-align:left}
+    th{background:var(--head);font-weight:550;color:#e4edf7;white-space:nowrap}
+    td{background:var(--surface)}
+    tbody tr:last-child td{border-bottom:0}
+    .num{text-align:right;white-space:nowrap}
+    .note{color:var(--muted);font-size:13px;line-height:1.75}
+    .boundaries{margin:0;padding-left:1.35em}
+    .boundaries li{margin:0 0 10px;padding-left:.15em}
+    .plans th:first-child,.plans td:first-child{width:16%;white-space:nowrap}
+    .plans th:nth-child(2){width:45%}
+    .plans td{line-height:1.8}
+    .scope{border-top:1px solid var(--line);padding-top:20px;margin-top:29px;color:var(--muted);font-size:13px;line-height:1.8}
+    .scope p{margin-bottom:9px}
+    footer{margin-top:20px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+    @media(max-width:760px){
+      .document{padding:29px 21px 30px}
+      h1{font-size:26px}.subtitle{font-size:18px}.meta{display:block}.meta span{display:block;margin-bottom:3px}
+      nav{gap:7px 21px;font-size:13px}section{margin-top:29px}h2{font-size:20px}.conclusion{font-size:17px}
+      .metrics{grid-template-columns:1fr;gap:14px;padding:15px 0}.metric dd{font-size:24px}.metric small{display:inline;margin-left:8px}
+      table{font-size:13px}th,td{padding:10px 11px}.recent{min-width:620px}.plans{min-width:590px}
+    }
+    @media print{
+      @page{size:A4;margin:16mm 15mm;background:#10151b}
+      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      body{font-size:10.5pt;line-height:1.65;background:#10151b!important;color:#e7ecf2!important}
+      .document{max-width:none;padding:0}h1{font-size:23pt}.subtitle{font-size:15pt;margin-bottom:10pt}
+      .meta{font-size:9pt}nav,.skip{display:none}.report-header{padding-bottom:15pt}
+      section{margin-top:21pt}h2{font-size:15pt;margin-bottom:10pt}h3{font-size:12pt;margin-top:15pt}
+      .conclusion{font-size:12pt}.metrics{gap:16pt;padding:12pt 0;margin:12pt 0}.metric dd{font-size:18pt}.metric dt{font-size:9pt}.metric small{font-size:8.5pt}
+      .table-wrap{overflow:visible}table{font-size:9pt}th,td{padding:7pt 8pt}.note,.scope{font-size:9pt}
+      thead{display:table-header-group}tr,.metrics{break-inside:avoid}p,li{orphans:3;widows:3}footer{font-size:8pt}
+      a{color:inherit;text-decoration:none}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <article class="document">
+    <header class="report-header">
+      <h1>召回提单意愿模型 V4</h1>
+      <p class="subtitle">应用评估报告</p>
+      <div class="meta">
+        <span>模型范围：原V4，2026年10月22日冻结</span>
+        <span>数据基准：2026年11月23日</span>
+      </div>
+      <nav aria-label="报告目录">
+        <a href="#conclusion">主要结论</a>
+        <a href="#validation">验证结果</a>
+        <a href="#boundaries">应用边界</a>
+        <a href="#actions">后续安排</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section id="conclusion" aria-labelledby="conclusion-title">
+        <h2 id="conclusion-title">一、主要结论</h2>
+        <p class="conclusion"><strong>建议继续将原V4作为召回用户排序工具受控使用，优先补齐执行闭环与增量收益验证。</strong></p>
+        <p>五批核验结果显示，模型对未来96小时提单倾向的区分能力较稳定，前20%的高分用户覆盖约80%的实际提单用户，可为触达优先级和策略分层提供依据。</p>
+        <dl class="metrics" aria-label="近期验证核心指标">
+          <div class="metric"><dt>五批AUC</dt><dd>0.8801–0.8834</dd></div>
+          <div class="metric"><dt>前20%用户捕获率</dt><dd>79.23%–81.18%</dd></div>
+          <div class="metric"><dt>去重用户覆盖</dt><dd>50,956人</dd><small>175,837个用户批次观测</small></div>
+        </dl>
+        <p>同样本历史验证支持V4的整体排序能力优于V2。模型指导策略的<strong>增量净收益尚待验证</strong>，应通过随机AB及成熟贷后结果评估后，再决定扩大应用。</p>
+      </section>
+
+      <section id="validation" aria-labelledby="validation-title">
+        <h2 id="validation-title">二、验证结果</h2>
+        <h3>1. 同样本对比：V4整体识别能力改善</h3>
+        <p>10月16日历史留出样本共31,499人，目标96小时内649人提单，实际提单率2.06%。模型于10月22日冻结后解锁该样本标签，完成以下对比。</p>
+        <div class="table-wrap">
+          <table>
+            <caption>同一历史留出样本的V2与V4指标</caption>
+            <thead><tr><th scope="col">指标</th><th scope="col" class="num">V2</th><th scope="col" class="num">V4</th></tr></thead>
+            <tbody>
+              <tr><td>AUC</td><td class="num">0.8710</td><td class="num">0.8857</td></tr>
+              <tr><td>PR-AP</td><td class="num">0.1424</td><td class="num">0.2006</td></tr>
+              <tr><td>前20%用户捕获率</td><td class="num">78.74%</td><td class="num">80.59%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">AUC与PR-AP的改善得到配对重采样结果支持；前20%捕获率的差异区间跨0，尚不能确认该项提升。</p>
+
+        <h3>2. 五批实际核验：近期排序表现稳定</h3>
+        <p>使用各批当时留存的原始分数匹配后续实际订单，未重训、未重新评分。五批96小时目标窗口均已完整。</p>
+        <div class="table-wrap">
+          <table class="recent">
+            <caption>2026年10月至11月五批留存评分的96小时实际表现</caption>
+            <thead><tr><th scope="col">评分批次</th><th scope="col" class="num">评分用户</th><th scope="col" class="num">提单用户</th><th scope="col" class="num">提单率</th><th scope="col" class="num">AUC</th><th scope="col" class="num">前20%捕获率</th></tr></thead>
+            <tbody>
+              <tr><td>10-23</td><td class="num">46,470</td><td class="num">935</td><td class="num">2.01%</td><td class="num">0.8834</td><td class="num">81.18%</td></tr>
+              <tr><td>10-29</td><td class="num">31,775</td><td class="num">579</td><td class="num">1.82%</td><td class="num">0.8804</td><td class="num">79.79%</td></tr>
+              <tr><td>11-05</td><td class="num">32,186</td><td class="num">650</td><td class="num">2.02%</td><td class="num">0.8801</td><td class="num">80.62%</td></tr>
+              <tr><td>11-14</td><td class="num">32,746</td><td class="num">568</td><td class="num">1.73%</td><td class="num">0.8833</td><td class="num">79.23%</td></tr>
+              <tr><td>11-16</td><td class="num">32,660</td><td class="num">596</td><td class="num">1.82%</td><td class="num">0.8809</td><td class="num">79.53%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>前20%高分用户的实际提单率为6.87%–8.17%，约为全批的3.96–4.06倍，体现了较好的提单倾向集中度。优惠力度及触达方案的增量效果需另行验证。</p>
+      </section>
+
+      <section id="boundaries" aria-labelledby="boundaries-title">
+        <h2 id="boundaries-title">三、应用边界</h2>
+        <ul class="boundaries">
+          <li><strong>适用范围：</strong>当前成功放款在贷数为0，最近一次全部结清已达到至少7个业务自然日的适用用户。风险准入与优惠策略独立执行。</li>
+          <li><strong>已核验能力：</strong>按时点重建特征、调用冻结模型、输出评分和名单；五批留存评分已与后续订单匹配，并通过独立复算。</li>
+          <li><strong>验证限制：</strong>10月16日留出样本中，96.24%的用户曾出现在开发阶段批次。对全新用户的表现仍需隔离验证；历史数据入库及回补时点尚未完全还原。</li>
+          <li><strong>收益边界：</strong>评分发布、实际触达、券成本与成熟贷后结果尚未形成完整核验链路，现阶段无法量化模型指导策略带来的增量净收益。</li>
+        </ul>
+      </section>
+
+      <section id="actions" aria-labelledby="actions-title">
+        <h2 id="actions-title">四、后续安排</h2>
+        <div class="table-wrap">
+          <table class="plans">
+            <caption>下一阶段工作重点与验收要求</caption>
+            <thead><tr><th scope="col">推进事项</th><th scope="col">工作重点</th><th scope="col">验收要求</th></tr></thead>
+            <tbody>
+              <tr><td><strong>补齐运行闭环</strong></td><td>留存特征截止、评分生成、评分发布及策略执行时间；建立覆盖率、取数耗时、96小时预测效果与校准监控。</td><td>每批模型、数据、评分与执行结果可追溯，核心指标可复算。</td></tr>
+              <tr><td><strong>验证特征压缩</strong></td><td>当前1,090个输入中，654个在现有模型中分裂增益为0，占60%。在训练与开发范围筛选压缩候选，并用新时间批次及用户隔离样本验证。</td><td>达到预先确定的效果与成本门槛后，再决定替换原模型。</td></tr>
+              <tr><td><strong>验证策略收益</strong></td><td>在同一合格用户池开展分层随机AB，按全部原始分配用户统计；观察96小时提单、放款、成本及成熟贷后表现。</td><td>以每名分配用户的增量净收益作为长期主目标，同时约束逾期与投诉风险。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">盈利率按同一到期订单集合计算：（Σ回款金额 − Σ放款本金）÷ Σ放款本金。净收益另扣券、触达及其他相关成本。</p>
+      </section>
+
+      <aside class="scope" aria-label="统计说明与来源">
+        <p><strong>统计说明：</strong>预测目标为96小时内任意实际提单，不要求审批通过或成功放款。五批从各自特征截止时点起算；10月16日历史留出按冻结协议指定的目标起点起算。同批用户去重，跨批用户可重复出现，175,837为用户批次观测数。</p>
+        <p>原V4范围不含V4Pro与T0模型。统计快照为2026年11月23日15:53:18（北京时间），对应America/Belize时间01:53:18；本报告沿用该次核验结果。</p>
+        <p>资料来源：<a href="https://wangchl03.github.io/report/recall-intent-v4-leadership-20261123/?v=4a08445#overview" target="_blank" rel="noopener">召回提单意愿模型V4完整材料</a>。</p>
+      </aside>
+    </main>
+    <footer><span>召回提单意愿模型 V4</span><a href="#conclusion">返回主要结论</a></footer>
+  </article>
+</body>
+</html>
