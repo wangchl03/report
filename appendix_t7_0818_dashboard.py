@@ -1493,6 +1493,11 @@ document.getElementById('select-all').addEventListener('click',()=>{
   const month=MONTHS.find(month=>month.key===activeMonth);monthSelections.set(activeMonth,new Set(month.slugs));renderSelection();
 });
 document.getElementById('clear-selection').addEventListener('click',()=>{monthSelections.set(activeMonth,new Set());renderSelection();});
+// Dismiss the chooser without clearing the selected month or batches.
+document.addEventListener('pointerdown',event=>{
+  const filter=document.getElementById('batch-filter');
+  if(!filter.hidden && !filter.contains(event.target)) filter.hidden=true;
+},{capture:true});
 showCumulative();
 """
 
