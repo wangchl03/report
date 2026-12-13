@@ -1,0 +1,1705 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>V4 召回模型与策略迭代分析</title>
+  <style>:root {
+  color-scheme: dark;
+  --bg: #091321;
+  --surface: #101e31;
+  --surface-raised: #14243a;
+  --line: #2a3d55;
+  --text: #e5edf7;
+  --muted: #a8bad0;
+  --accent: #8edcf0;
+  --positive: #63dfbb;
+  --negative: #ff9d92;
+  --amber: #f0c27a;
+  --nav-offset: 84px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  scroll-padding-top: var(--nav-offset);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+a { color: var(--accent); text-underline-offset: 0.25em; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+h2, h3, h4 { line-height: 1.36; }
+p + p { margin-top: 0.8em; }
+.report-width { width: min(1280px, calc(100% - 72px)); margin-inline: auto; }
+.report-width > * { min-width: 0; }
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 8px;
+  left: 12px;
+  padding: 8px 12px;
+  transform: translateY(-160%);
+  background: var(--surface-raised);
+  border-radius: 6px;
+}
+
+.skip-link:focus { transform: none; }
+
+.hero {
+  margin-block: 34px 25px;
+  padding: clamp(28px, 4.5vw, 64px);
+  background: radial-gradient(ellipse at 86% 5%, #1a3c50 0%, transparent 61%), var(--surface);
+  border: 1px solid #33506a;
+  border-radius: 18px;
+}
+
+.eyebrow,
+.section-kicker {
+  font-size: 12px;
+  font-weight: 720;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.hero h1 {
+  margin-block: 10px 14px;
+  font-size: clamp(28px, 4.4vw, 54px);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+
+.hero .lede {
+  max-width: 72ch;
+  color: #c8d9ed;
+  font-size: clamp(16px, 1.8vw, 19px);
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 20px;
+  color: var(--muted);
+  margin-top: 18px;
+  font-size: 13px;
+}
+
+.nav-shell {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  background: rgba(9, 19, 33, 0.97);
+  border-block: 1px solid var(--line);
+}
+
+.report-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  padding-block: 7px;
+  gap: 5px;
+}
+
+.report-nav a {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 38px;
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: #cfdded;
+  text-decoration: none;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.35;
+}
+
+.report-nav a:hover, .report-nav a:focus-visible, .report-nav [aria-current] {
+  background: var(--surface-raised);
+  color: var(--accent);
+}
+
+main.report-width { padding-block: 28px 24px; }
+main > section[id] { padding-block: 34px; }
+main > section[id] + section[id] { border-top: 1px solid var(--line); }
+
+.section-head { display: grid; gap: 6px; margin-bottom: 19px; }
+.section-head h2 { font-size: clamp(23px, 2.8vw, 33px); }
+.section-head p:not(.section-kicker) { max-width: 85ch; color: var(--muted); }
+h3 { font-size: clamp(17px, 2vw, 22px); }
+h4 { font-size: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.accent { color: var(--accent); }
+.positive { color: var(--positive); }
+.negative { color: var(--negative); }
+
+.kpi-grid, .grid-2, .grid-3, .action-grid {
+  display: grid;
+  align-items: stretch;
+  gap: 15px;
+}
+
+.kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3, .action-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kpi-grid > *, .grid-2 > *, .grid-3 > *, .action-grid > * { min-width: 0; }
+.kpi-grid + *, .grid-2 + *, .grid-3 + *, .action-grid + * { margin-top: 16px; }
+
+.kpi, .panel {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.kpi { display: grid; align-content: start; gap: 4px; padding: 17px 19px; }
+.kpi :is(.label, dt) { color: #bfcee0; font-size: 13px; }
+.kpi :is(.value, strong, dd) {
+  display: block;
+  color: var(--positive);
+  font-size: clamp(23px, 3.05vw, 36px);
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.kpi .value.negative, .kpi strong.negative { color: var(--negative); }
+.kpi :is(.value, strong, dd) small { white-space: nowrap; font-size: 0.56em; }
+.kpi :is(.note, p, .muted) { color: var(--muted); font-size: 12.5px; }
+.panel { padding: clamp(15px, 2.1vw, 24px); }
+.panel > h3 + *, .panel > h4 + * { margin-top: 10px; }
+.panel > p { color: #c6d4e6; }
+.panel > .muted { color: var(--muted); }
+.panel .badge + h3 { margin-top: 9px; }
+
+.badge {
+  display: inline-block;
+  border: 1px solid #426077;
+  border-radius: 5px;
+  padding: 0 7px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.65;
+}
+
+.badge.positive { border-color: #386354; color: var(--positive); }
+.badge.negative { border-color: #82564f; color: var(--negative); }
+.badge.amber { border-color: #705b3e; color: var(--amber); }
+
+.insight {
+  padding: 15px 18px;
+  background: #14293a;
+  border: 1px solid #2e4d65;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+}
+
+.insight + * { margin-top: 16px; }
+.insight > h3, .insight > h4 { margin-bottom: 6px; }
+.insight > p { color: #d3e0ee; }
+
+.bar-chart { display: grid; gap: 12px; margin: 13px 0 0; }
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.85fr) minmax(36px, 1.8fr) minmax(45px, max-content);
+  align-items: center;
+  gap: 10px;
+  line-height: 1.45;
+  font-size: 14px;
+}
+
+.bar-row :is(.label, .bar-label) { color: #d0ddeb; }
+.bar-row .value {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 690;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  display: block;
+  height: 8px;
+  min-width: 0;
+  background: #22364d;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  width: var(--bar-width, 0%);
+  max-width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #78cbed;
+}
+
+.bar-fill.positive, .bar-row.positive .bar-fill { background: var(--positive); }
+.bar-fill.negative, .bar-row.negative .bar-fill { background: var(--negative); }
+.bar-fill.amber, .bar-row.amber .bar-fill { background: var(--amber); }
+.bar-fill.neutral, .bar-row.neutral .bar-fill { background: #839fb8; }
+
+.chart-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+.method-list { color: #c7d6e8; padding-left: 1.35em; margin: 0; }
+.method-list li + li { margin-top: 6px; }
+
+details {
+  min-width: 0;
+  margin-top: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #dbe7f4;
+  font-weight: 660;
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-top: 1.5px solid var(--accent);
+  border-right: 1.5px solid var(--accent);
+  transform: rotate(45deg);
+}
+
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details[open] > summary::before { transform: rotate(135deg) translateY(2px); }
+details > :not(summary) { margin: 12px 16px; min-width: 0; }
+details > .table-scroll { margin-inline: 0; }
+
+.table-scroll { max-width: 100%; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.5; }
+caption { color: var(--muted); text-align: left; padding: 8px 13px; }
+th, td { padding: 10px 13px; border-bottom: 1px solid #27394f; text-align: right; vertical-align: top; }
+tr > :first-child { text-align: left; }
+thead th { background: #15263c; color: #d2e0ee; font-weight: 630; }
+tbody th { color: #d5e1ef; font-weight: 600; }
+tbody tr:last-child > * { border-bottom: 0; }
+td { font-variant-numeric: tabular-nums; }
+td.text, th.text, .text-left { text-align: left; }
+
+pre, code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+code { color: #c7e0f3; font-size: 0.9em; }
+pre {
+  max-width: 100%;
+  max-height: 510px;
+  overflow: auto;
+  padding: 14px;
+  background: #081421;
+  border: 1px solid #27425a;
+  border-radius: 6px;
+  color: #c7daed;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre;
+  overscroll-behavior: contain;
+}
+
+pre code { color: inherit; font-size: inherit; }
+.report-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-block: 15px 30px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+@media (max-width: 860px) {
+  .report-width { width: calc(100% - 38px); }
+  .grid-3, .action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  :root { --nav-offset: 112px; }
+  :root:has(.report-nav > a:nth-child(9)) { --nav-offset: 152px; }
+  .report-width { width: calc(100% - 28px); }
+  .hero { margin-block: 18px 16px; padding: 23px 17px; border-radius: 12px; }
+  .hero-meta { margin-top: 13px; }
+  .report-nav { display: flex; justify-content: center; flex-wrap: wrap; }
+  .report-nav a { flex: 0 0 calc((100% - 10px) / 3); min-height: 34px; padding: 4px 3px; font-size: 12.5px; }
+  .report-nav:has(> a:nth-child(7)) a { flex-basis: calc((100% - 15px) / 4); }
+  main.report-width { padding-top: 10px; }
+  main > section[id] { padding-block: 23px; }
+  .section-head { margin-bottom: 13px; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-2, .grid-3, .action-grid { grid-template-columns: minmax(0, 1fr); }
+  .kpi-grid, .grid-2, .grid-3, .action-grid { gap: 10px; }
+  .kpi { padding: 12px 10px; }
+  .bar-row { grid-template-columns: minmax(72px, 0.85fr) minmax(30px, 1.4fr) minmax(42px, max-content); gap: 8px; font-size: 13px; }
+  .table-scroll table:not(.compact) { min-width: 490px; }
+  th, td { padding-inline: 10px; }
+  details > :not(summary) { margin-inline: 10px; }
+}
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#report-content">跳到报告正文</a>
+  <header class="hero report-width">
+    <p class="eyebrow">墨西哥流失召回</p><h1>提单意愿模型 V4 迭代分析</h1><p class="lede">评估流失天数对提单预测的价值，明确借款 1–2 次用户的后续召回试验。</p><div class="hero-meta"><span>新增与活跃截至 1205</span><span>观察截止 2026-12-13 20:50:46 北京</span><span>2026.12.14</span></div>
+  </header>
+  <div class="nav-shell">
+    <nav class="report-nav report-width" aria-label="报告章节">
+      <a href="#summary">结论</a><a href="#evidence">全量验证</a><a href="#return-gap">回归缺口</a><a href="#profile">客群画像</a><a href="#finance">到期盈利</a><a href="#action">迭代方案</a><a href="#methods">口径与代码</a>
+    </nav>
+  </div>
+  <main id="report-content" class="report-width" tabindex="-1">
+    <section id="summary"><header class="section-head"><h2>结论</h2><p>用全量批次复核模型特征，用回归缺口确定下一轮召回试验人群。</p></header><div class="kpi-grid"><article class="kpi"><span class="label">纳入全量验证</span><strong class="value">176,733 <small>人次</small></strong><p class="note">39,692 名用户 · 28 个批次</p></article><article class="kpi"><span class="label">8–14 天流失用户 7 日提单率</span><strong class="value">18.24%</strong><p class="note">31–60 天为 5.89%</p></article><article class="kpi"><span class="label">7 日窗口外回归</span><strong class="value">3,113 <small>人</small></strong><p class="note">占最终提单用户 22.81%</p></article><article class="kpi"><span class="label">其中成功借款 1–2 次</span><strong class="value">66.53%</strong><p class="note">合计 2,071 人</p></article></div><div class="grid-2"><article class="panel"><h3>V4 优先增强流失天数的贡献</h3><p>统一实际结清时间与评分截点，验证分段表达和新增／活跃场景交互。用时间外样本选择能提升高分提单覆盖的版本。</p></article><article class="panel"><h3>借款 1–2 次优先扩大后续活跃召回</h3><p>从新增召回满 7 日仍未提单且当前符合准入的人开始，按借款 1 次和 2 次分别测试更强的覆盖与触达。</p></article></div></section><section id="evidence"><header class="section-head"><h2>全量样本验证</h2><p>基于每次入选时可见的数据，观察召回当天至第 6 天是否实际提单。</p></header><div class="grid-2"><article class="panel"><h3>流失天数与 7 日提单率</h3><div class="bar-chart" role="group" aria-label="全量批次按流失天数的 7 日提单率"><div class="bar-row"><span class="bar-label">8–14 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:91.198%"></span></span><span class="value">18.24%</span></div><div class="bar-row"><span class="bar-label">15–30 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:53.951%"></span></span><span class="value">10.79%</span></div><div class="bar-row"><span class="bar-label">31–60 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:29.435%"></span></span><span class="value">5.89%</span></div><div class="bar-row"><span class="bar-label">61–90 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:17.110%"></span></span><span class="value">3.42%</span></div><div class="bar-row"><span class="bar-label">91–180 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:13.881%"></span></span><span class="value">2.78%</span></div><div class="bar-row"><span class="bar-label">181 天及以上</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:8.878%"></span></span><span class="value">1.78%</span></div></div><p class="chart-note">11,613 / 176,733 人次在各自窗口内提单，总体提单率 6.57%。</p></article><article class="panel"><h3>同批次、同借款次数对齐</h3><p>8–14 天组为 <strong>17.91%</strong>，15–30 天组为 <strong>12.51%</strong>，后者低 <strong>5.40 个百分点</strong>。11–12 月按相同方法复核，差距仍有 <strong>4.03 个百分点</strong>。</p><div class="bar-chart" role="group" aria-label="分层后 7 日提单率"><div class="bar-row"><span class="bar-label">8–14 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:89.570%"></span></span><span class="value">17.91%</span></div><div class="bar-row"><span class="bar-label">15–30 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:62.573%"></span></span><span class="value">12.51%</span></div></div><p class="chart-note">11–12 月，91–180 天与 181 天以上组分别为 2.55% 和 2.60%。长尾分段和独立贡献需用时间外样本检验。历史获额、风控和触达配置也可能影响提单。</p></article></div><details><summary>展开流失天数分档的提单底数</summary><div class="table-scroll"><table aria-label="展开流失天数分档的提单底数"><thead><tr><th scope="col">流失天数</th><th scope="col">新增提单／分母</th><th scope="col">活跃提单／分母</th><th scope="col">总体提单／分母</th></tr></thead><tbody><tr><th scope="row">8–14 天</th><td>3,420/18,580 （18.41%）</td><td>51/450 （11.33%）</td><td>3,471/19,030 （18.24%）</td></tr><tr><th scope="row">15–30 天</th><td>909/7,080 （12.84%）</td><td>2,449/24,041 （10.19%）</td><td>3,358/31,121 （10.79%）</td></tr><tr><th scope="row">31–60 天</th><td>220/2,851 （7.72%）</td><td>2,200/38,256 （5.75%）</td><td>2,420/41,107 （5.89%）</td></tr><tr><th scope="row">61–90 天</th><td>87/2,141 （4.06%）</td><td>929/27,549 （3.37%）</td><td>1,016/29,690 （3.42%）</td></tr><tr><th scope="row">91–180 天</th><td>71/2,409 （2.95%）</td><td>921/33,324 （2.76%）</td><td>992/35,733 （2.78%）</td></tr><tr><th scope="row">181 天及以上</th><td>53/6,312 （0.84%）</td><td>303/13,737 （2.21%）</td><td>356/20,049 （1.78%）</td></tr></tbody></table></div><p class="chart-note">另有 3 人次缺历史结清日期，均无窗口内提单。123 人次在召回日仍有在贷，剔除后，各档提单率的整体关系一致。</p></details><details><summary>展开同批次、同借款次数对齐结果</summary><div class="table-scroll"><table aria-label="展开同批次、同借款次数对齐结果"><thead><tr><th scope="col">时期与客群</th><th scope="col">共有分层数</th><th scope="col">8–14 天</th><th scope="col">15–30 天</th><th scope="col">后者差异</th></tr></thead><tbody><tr><th scope="row">8–12 月 · 总体</th><td>33</td><td>17.91%</td><td>12.51%</td><td>-5.40 个百分点</td></tr><tr><th scope="row">8–12 月 · 新增</th><td>27</td><td>18.67%</td><td>12.94%</td><td>-5.73 个百分点</td></tr><tr><th scope="row">8–12 月 · 活跃</th><td>6</td><td>11.32%</td><td>8.82%</td><td>-2.50 个百分点</td></tr><tr><th scope="row">11–12 月 · 总体</th><td>9</td><td>15.72%</td><td>11.69%</td><td>-4.03 个百分点</td></tr><tr><th scope="row">11–12 月 · 新增</th><td>6</td><td>17.74%</td><td>13.48%</td><td>-4.26 个百分点</td></tr><tr><th scope="row">11–12 月 · 活跃</th><td>3</td><td>11.48%</td><td>7.94%</td><td>-3.54 个百分点</td></tr></tbody></table></div><p class="chart-note">仅比较同时存在两档流失样本的同批次、同借款档位。每层使用两档样本量的调和权重，汇总两档提单率。</p></details><article class="insight"><h3>V4 当前有流失天数特征，下一版要验证它的独立贡献</h3><p><code>rc_recomputed_churn_days</code> 在现有模型的分裂增益中排名第 69，占 0.1926%。当前沉默天数、结清后末次回访距今也反映时间状态。现有 V4 预测未来 96 小时内提单，本页用 7 个业务自然日检验召回表现。 <a href="https://wangchl03.github.io/report/recall-v4-core100-feature-dictionary-20261126/">查看 V4 特征字典</a> · <a href="https://wangchl03.github.io/report/recall-intent-v4-brief-20261208/">查看 V4 模型简报</a></p></article></section><section id="return-gap"><header class="section-head"><h2>回归覆盖缺口</h2><p>把订单口径的覆盖率和去重用户的回归缺口分别核对。</p></header><div class="kpi-grid"><article class="kpi"><span class="label">7 日首提订单占比</span><strong class="value">76.12%</strong><p class="note">11,378 / 14,947 笔首提，按订单号去重</p></article><article class="kpi"><span class="label">最终提单的去重用户</span><strong class="value">13,649 <small>人</small></strong><p class="note">其中 10,536 人命中过任一批次 7 日首提</p></article><article class="kpi"><span class="label">未命中 7 日首提用户</span><strong class="value">3,113 <small>人</small></strong><p class="note">新增 1,347 · 活跃 1,766</p></article></div><div class="grid-2"><article class="panel"><h3>首提时为什么没有归入批次的 7 日首提</h3><div class="bar-chart" role="group" aria-label="首提前可覆盖批次的分布"><div class="bar-row"><span class="bar-label">有活跃批次</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:48.057%"></span></span><span class="value">1,496 人</span></div><div class="bar-row"><span class="bar-label">只有新增批次</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:18.953%"></span></span><span class="value">590 人</span></div><div class="bar-row"><span class="bar-label">该窗口无批次</span><span class="bar-track" aria-hidden="true"><span class="bar-fill amber" style="--bar-width:32.991%"></span></span><span class="value">1,027 人</span></div></div><p class="chart-note">按首次提单日及前 6 个 Belize 自然日查询召回名单。该范围内有活跃批次的 1,496 人均未进入对应活跃名单。</p><p>最近一次为新增的 1,347 人里，有 <strong>695 人（51.60%）</strong>首提前存在可覆盖的活跃批次。这部分支持优先测试新增客群向活跃批次的接续覆盖。</p></article><article class="panel"><h3>首提距最近一次入选的天数</h3><div class="bar-chart" role="group" aria-label="首次提单距最近一次入选召回的分布"><div class="bar-row"><span class="bar-label">7 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:31.600%"></span></span><span class="value">474 人</span></div><div class="bar-row"><span class="bar-label">8–14 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:93.400%"></span></span><span class="value">1,401 人</span></div><div class="bar-row"><span class="bar-label">15–21 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:38.800%"></span></span><span class="value">582 人</span></div><div class="bar-row"><span class="bar-label">22–30 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:15.867%"></span></span><span class="value">238 人</span></div><div class="bar-row"><span class="bar-label">31–60 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:19.867%"></span></span><span class="value">298 人</span></div><div class="bar-row"><span class="bar-label">61–90 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:6.067%"></span></span><span class="value">91 人</span></div><div class="bar-row"><span class="bar-label">91–114 天</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:1.933%"></span></span><span class="value">29 人</span></div></div><p class="chart-note">中位数 12 天，7–14 天内回归 1,875 人，占 60.23%。召回日记为 D0，7 日窗口为 D0–D6。</p></article></div><details><summary>展开首提前入选次数和可覆盖批次</summary><div class="table-scroll"><table aria-label="展开首提前入选次数和可覆盖批次"><thead><tr><th scope="col">首提前入选次数</th><th scope="col">有批次但未入选</th><th scope="col">当时无可覆盖批次</th><th scope="col">合计</th></tr></thead><tbody><tr><th scope="row">1 批</th><td>1,007</td><td>405</td><td>1,412</td></tr><tr><th scope="row">2 批及以上</th><td>1,079</td><td>622</td><td>1,701</td></tr></tbody></table></div><p class="chart-note">这里同时检查新增与活跃批次。多次入选且首提时有可覆盖批次的人共 1,079 名。名单可核实入选，实际触达以发送记录为准。</p></details><details><summary>展开新增、活跃的基数和占比</summary><div class="table-scroll"><table aria-label="展开新增、活跃的基数和占比"><thead><tr><th scope="col">最近一次入选类型</th><th scope="col">去重召回人数</th><th scope="col">最终提单人数</th><th scope="col">窗口外回归人数</th><th scope="col">占本组召回</th><th scope="col">占本组回归</th></tr></thead><tbody><tr><th scope="row">新增</th><td>11,115</td><td>5,680</td><td>1,347</td><td>12.12%</td><td>23.71%</td></tr><tr><th scope="row">活跃</th><td>28,577</td><td>7,969</td><td>1,766</td><td>6.18%</td><td>22.16%</td></tr></tbody></table></div><p class="chart-note">有首提的用户按首提前最后一次入选归组，其余用户按观察截止前最后一次入选归组。</p></details><details><summary>展开 91–114 天间隔对应的最近召回批次</summary><div class="table-scroll"><table aria-label="展开 91–114 天间隔对应的最近召回批次"><thead><tr><th scope="col">上次召回批次</th><th scope="col">人数</th><th scope="col">最短间隔</th><th scope="col">最长间隔</th></tr></thead><tbody><tr><th scope="row">新增 0819</th><td>27</td><td>91</td><td>114</td></tr><tr><th scope="row">活跃 0903</th><td>1</td><td>91</td><td>91</td></tr><tr><th scope="row">新增 0910</th><td>1</td><td>91</td><td>91</td></tr></tbody></table></div><p class="chart-note">0819 为合并名单中记录的实际召回日。</p></details></section><section id="profile"><header class="section-head"><h2>窗口外回归用户画像</h2><p>取每人首次提单前最后一次入选的召回批次。</p></header><div class="grid-3"><article class="panel"><h3>累计成功借款 1–2 次占比</h3><div class="bar-chart" role="group" aria-label="借款 1–2 次用户占比"><div class="bar-row"><span class="bar-label">新增</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:67.632%"></span></span><span class="value">67.63%</span></div><div class="bar-row"><span class="bar-label">活跃</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:65.685%"></span></span><span class="value">65.69%</span></div><div class="bar-row"><span class="bar-label">总体</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:66.527%"></span></span><span class="value">66.53%</span></div></div><p class="chart-note">合计 2,071 人。两组借款次数中位数均为 2 次。</p></article><article class="panel"><h3>流失天数中位数</h3><div class="bar-chart" role="group" aria-label="距结清的流失天数中位数"><div class="bar-row"><span class="bar-label">新增</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:18.750%"></span></span><span class="value">15 天</span></div><div class="bar-row"><span class="bar-label">活跃</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:83.750%"></span></span><span class="value">67 天</span></div><div class="bar-row"><span class="bar-label">总体</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:52.500%"></span></span><span class="value">42 天</span></div></div><p class="chart-note">按上次实际召回日计算，帮助区分新增与活跃组的回流节奏。</p></article><article class="panel"><h3>有分用户在原批次前 1/3</h3><div class="bar-chart" role="group" aria-label="历史名单内分数排名"><div class="bar-row"><span class="bar-label">新增</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:43.191%"></span></span><span class="value">43.19%</span></div><div class="bar-row"><span class="bar-label">活跃</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:45.369%"></span></span><span class="value">45.37%</span></div></div><p class="chart-note">新增有分覆盖 19.08%，活跃为 89.86%。按原批次分数排名汇总。</p></article></div><details><summary>展开借款次数的完整分布</summary><div class="table-scroll"><table aria-label="展开借款次数的完整分布"><thead><tr><th scope="col">累计成功借款次数</th><th scope="col">新增组</th><th scope="col">活跃组</th><th scope="col">总体</th></tr></thead><tbody><tr><th scope="row">1 次</th><td>596（44.25%）</td><td>785（44.45%）</td><td>1,381（44.36%）</td></tr><tr><th scope="row">2 次</th><td>315（23.39%）</td><td>375（21.23%）</td><td>690（22.17%）</td></tr><tr><th scope="row">3 次</th><td>147（10.91%）</td><td>214（12.12%）</td><td>361（11.60%）</td></tr><tr><th scope="row">4–5 次</th><td>162（12.03%）</td><td>225（12.74%）</td><td>387（12.43%）</td></tr><tr><th scope="row">6–10 次</th><td>104（7.72%）</td><td>116（6.57%）</td><td>220（7.07%）</td></tr><tr><th scope="row">11 次及以上</th><td>23（1.71%）</td><td>51（2.89%）</td><td>74（2.38%）</td></tr></tbody></table></div></details><details><summary>展开流失天数的完整分布</summary><div class="table-scroll"><table aria-label="展开流失天数的完整分布"><thead><tr><th scope="col">实际召回日流失天数</th><th scope="col">新增组</th><th scope="col">活跃组</th><th scope="col">总体</th></tr></thead><tbody><tr><th scope="row">8–14 天</th><td>671（49.81%）</td><td>4（0.23%）</td><td>675（21.68%）</td></tr><tr><th scope="row">15–30 天</th><td>249（18.49%）</td><td>396（22.42%）</td><td>645（20.72%）</td></tr><tr><th scope="row">31–60 天</th><td>125（9.28%）</td><td>415（23.50%）</td><td>540（17.35%）</td></tr><tr><th scope="row">61–90 天</th><td>48（3.56%）</td><td>330（18.69%）</td><td>378（12.14%）</td></tr><tr><th scope="row">91–180 天</th><td>83（6.16%）</td><td>439（24.86%）</td><td>522（16.77%）</td></tr><tr><th scope="row">181 天及以上</th><td>171（12.69%）</td><td>182（10.31%）</td><td>353（11.34%）</td></tr></tbody></table></div><p class="chart-note">统一从历史订单回算。早期活跃两批的 179 人缺原字段，部分早期批次保存的流失天数较实际召回日口径少 1–24 天。</p></details><details><summary>展开历史 score 的原始区间与覆盖</summary><div class="table-scroll"><table aria-label="展开历史 score 的原始区间与覆盖"><thead><tr><th scope="col">原始分区间</th><th scope="col">新增有分用户</th><th scope="col">活跃有分用户</th></tr></thead><tbody><tr><th scope="row">0–1</th><td>54（21.01%）</td><td>300（18.90%）</td></tr><tr><th scope="row">&gt;1 至 10</th><td>24（9.34%）</td><td>178（11.22%）</td></tr><tr><th scope="row">&gt;10 至 30</th><td>39（15.18%）</td><td>135（8.51%）</td></tr><tr><th scope="row">&gt;30 至 50</th><td>24（9.34%）</td><td>98（6.18%）</td></tr><tr><th scope="row">&gt;50 至 70</th><td>24（9.34%）</td><td>272（17.14%）</td></tr><tr><th scope="row">&gt;70 至 90</th><td>42（16.34%）</td><td>290（18.27%）</td></tr><tr><th scope="row">&gt;90 至 100</th><td>50（19.46%）</td><td>302（19.03%）</td></tr><tr><th scope="row">&gt;100</th><td>0（0.00%）</td><td>12（0.76%）</td></tr><tr><th scope="row">原名单无分</th><td>1,090</td><td>179</td></tr></tbody></table></div><p class="chart-note">原始 score 的数值范围随批次变化。区间比例仅使用有分样本。</p></details><details><summary>展开历史 score 的批次内排名</summary><div class="table-scroll"><table aria-label="展开历史 score 的批次内排名"><thead><tr><th scope="col">最近一次入选类型</th><th scope="col">有分人数</th><th scope="col">前 10%</th><th scope="col">前 1/3，含前 10%</th></tr></thead><tbody><tr><th scope="row">新增</th><td>257</td><td>39（15.18%）</td><td>111（43.19%）</td></tr><tr><th scope="row">活跃</th><td>1,587</td><td>286（18.02%）</td><td>720（45.37%）</td></tr></tbody></table></div><p class="chart-note">排序范围为各自原批次有分用户，同分共用名次。</p></details></section><section id="finance"><header class="section-head"><h2>回归订单的价值</h2><p>订单按订单号去重。盈利率按到期订单本金加权。</p></header><div class="grid-2"><article class="panel"><h3>到期盈利率</h3><div class="bar-chart" role="group" aria-label="不同订单范围的到期盈利率"><div class="bar-row"><span class="bar-label">窗口外 · 每人首提</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:57.506%"></span></span><span class="value">14.38%</span></div><div class="bar-row"><span class="bar-label">窗口外 · 首提起累计</span><span class="bar-track" aria-hidden="true"><span class="bar-fill positive" style="--bar-width:69.093%"></span></span><span class="value">17.27%</span></div><div class="bar-row"><span class="bar-label">7 日命中 · 首提订单</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:78.182%"></span></span><span class="value">19.55%</span></div><div class="bar-row"><span class="bar-label">7 日命中 · 累计成功放款</span><span class="bar-track" aria-hidden="true"><span class="bar-fill neutral" style="--bar-width:73.672%"></span></span><span class="value">18.42%</span></div></div><p class="chart-note">7 日命中组为原报告对照口径。两组盈利反映历史回款表现，触达试验以增量盈利作验收。</p></article><article class="panel"><h3>窗口外回归的放款与到期</h3><p>每人第一笔实际提单共 <strong>2,587 笔放款</strong>、<strong>2,390 笔到期</strong>。从首提起累计 <strong>6,668 笔放款</strong>、<strong>5,342 笔到期</strong>，累计到期盈利 <strong>356.13 万墨西哥比索</strong>。</p><p class="chart-note">窗口外回归财务快照为北京时间 2026-12-13 21:20:43，到期截至 2026-12-12 Belize。</p></article></div><details><summary>展开提单、放款、到期和回款底数</summary><div class="table-scroll"><table aria-label="展开提单、放款、到期和回款底数"><thead><tr><th scope="col">订单范围</th><th scope="col">提单笔数</th><th scope="col">放款笔数</th><th scope="col">到期笔数</th><th scope="col">到期本金（比索）</th><th scope="col">实还（比索）</th><th scope="col">到期盈利率</th></tr></thead><tbody><tr><th scope="row">窗口外 · 每人首提</th><td>3,113</td><td>2,587</td><td>2,390</td><td>7,498,141.00</td><td>8,576,106.78</td><td>14.38%</td></tr><tr><th scope="row">窗口外 · 首提起累计</th><td>7,836</td><td>6,668</td><td>5,342</td><td>20,617,184.00</td><td>24,178,450.62</td><td>17.27%</td></tr><tr><th scope="row">7 日命中 · 首提订单</th><td>11,378</td><td>10,653</td><td>7,959</td><td>26,832,214.00</td><td>32,076,720.37</td><td>19.55%</td></tr><tr><th scope="row">7 日命中 · 累计成功放款</th><td>—</td><td>23,637</td><td>16,511</td><td>66,221,960.00</td><td>78,418,790.25</td><td>18.42%</td></tr></tbody></table></div><p class="chart-note">窗口外累计从每人首笔实际提单起，含首提。命中组的累计表按原报告输出成功放款笔数。</p></details></section><section id="action"><header class="section-head"><h2>迭代方案</h2><p>共同目标是在相同触达规模下覆盖更多提单，并用到期盈利和风险约束扩量。</p></header><div class="grid-2"><article class="panel"><h3>模型迭代 · 增强流失天数的有效贡献</h3><ol class="method-list"><li><strong>统一口径。</strong>评分日减最近干净结清日，取评分前已产生的订单。统一复核训练、离线回放和线上取数。</li><li><strong>比较候选版本。</strong>以当前 V4 为基线，分别试验统一后的连续天数和分段天数，再验证与新增／活跃以及借款次数的交互。</li><li><strong>核查重合。</strong>和当前沉默天数、结清后回访距今一起消融，确认新增表达提供独立信息。</li><li><strong>时间外验收。</strong>沿用 96 小时提单标签，按后续批次分别核对 PR-AUC、前 10% 和前 1/3 的真实提单覆盖，以及固定触达规模的提单率。7 日结果单独用于运营监测。</li></ol></article><article class="panel"><h3>运营试验 · 提高借款 1–2 次用户的召回力度</h3><ol class="method-list"><li><strong>优先入池。</strong>新增批次满 7 个业务自然日仍未提单、当前符合获额和风控的借款 1–2 次用户，优先进入下一活跃批次的试验池。</li><li><strong>组内随机。</strong>借款 1 次与 2 次分开，以流失天数、风险和核心行为分层。试验组增加活跃召回覆盖，对照组保留当前策略。</li><li><strong>验收再扩量。</strong>观察 7 日增量提单和放款，到期后复核增量盈利、到期逾期率。按借款 1 次和 2 次分别决定扩量与优惠力度。</li></ol></article></div><article class="insight"><h3>客群规模支持优先试验</h3><p>窗口外回归中有 2,071 人借款 1–2 次。全量原批次内，借款 1 次、2 次、3 次及以上的 7 日提单率依次为 5.58%、6.61%、7.83%。试验需要区分召回增量与自然回归，保留对照组才能判断覆盖增加后的真实效果。</p></article><details><summary>展开全量批次的借款次数与 7 日提单</summary><div class="table-scroll"><table aria-label="展开全量批次的借款次数与 7 日提单"><thead><tr><th scope="col">累计成功借款</th><th scope="col">新增提单／分母</th><th scope="col">活跃提单／分母</th><th scope="col">总体提单／分母</th></tr></thead><tbody><tr><th scope="row">1 次</th><td>1,853/18,214 （10.17%）</td><td>2,548/60,675 （4.20%）</td><td>4,401/78,889 （5.58%）</td></tr><tr><th scope="row">2 次</th><td>997/8,112 （12.29%）</td><td>1,424/28,533 （4.99%）</td><td>2,421/36,645 （6.61%）</td></tr><tr><th scope="row">3+ 次</th><td>1,910/13,047 （14.64%）</td><td>2,881/48,149 （5.98%）</td><td>4,791/61,196 （7.83%）</td></tr></tbody></table></div></details></section>
+    <section id="methods"><header class="section-head"><h2>口径与完整代码</h2><p>按需展开统计口径和只读复算代码。</p></header><details><summary>展开完整统计口径与截止时点</summary><ol class="method-list"><li>纳入截至 2026-12-05 的新增及活跃 28 个批次。回归和首提窗口按北京时间 2026-12-13 20:50:46 对应的 Belize 截点固定。</li><li>7 日覆盖报告先取每个批次内首提，再按订单号去重。同一个人在不同批次有不同首提订单时，可计多笔。窗口外回归按去重用户统计，要求用户在全部纳入批次均未命中 7 日首提。</li><li>全量特征验证按用户与批次建样本，每次入选独立定义 D0–D6 内有没有提单。重叠窗口可以分别命中，用于评估当时的批次特征和结果。</li><li>借款次数按实际召回日零时前累计成功放款数，流失天数取最近结清到实际召回日的 Belize 自然日差。3 人次缺历史结清日期，汇总保留并单独审计。</li><li>窗口外回归财务读取截至北京时间 2026-12-13 21:20:43，到期截至 Belize 2026-12-12。到期盈利率为到期订单实还总额除以放款本金总额减 1，成熟口径配置沿用原报表。</li><li>名单归属用于回溯覆盖，实际触达另查发送记录。历史名单原始分数按各批次保存值展示，排名以批内有分用户为基数。</li></ol></details><div class="appendix"><details class="appendix-toggle"><summary>展开完整统计与构建代码</summary><details><summary>01 历史召回名单、回归识别与间隔统计</summary><details class="code-file"><summary>rosters.sql</summary><pre><code>SELECT &#x27;t7recalllist_0818&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-08-18&#x27; recall_time FROM wangchuanliang.t7recalllist_0818
+UNION ALL
+SELECT &#x27;t7recalllist_0818_0819&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,recall_date::timestamp recall_time FROM wangchuanliang.t7recalllist_0818_0819
+UNION ALL
+SELECT &#x27;t7recalllist_0902&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,recall_date::timestamp recall_time FROM wangchuanliang.t7recalllist_0902
+UNION ALL
+SELECT &#x27;t7recalllist_0910&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-10&#x27; recall_time FROM wangchuanliang.t7recalllist_0910
+UNION ALL
+SELECT &#x27;t7recalllist_0917&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-17&#x27; recall_time FROM wangchuanliang.t7recalllist_0917
+UNION ALL
+SELECT &#x27;t7recalllist_0930&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-30&#x27; recall_time FROM wangchuanliang.t7recalllist_0930
+UNION ALL
+SELECT &#x27;t7recalllist_1010&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-10&#x27; recall_time FROM wangchuanliang.t7recalllist_1010
+UNION ALL
+SELECT &#x27;t7recalllist_1016&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-16&#x27; recall_time FROM wangchuanliang.t7recalllist_1016
+UNION ALL
+SELECT &#x27;t7recalllist_1023&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-23&#x27; recall_time FROM wangchuanliang.t7recalllist_1023
+UNION ALL
+SELECT &#x27;t7recalllist_1030&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-30&#x27; recall_time FROM wangchuanliang.t7recalllist_1030
+UNION ALL
+SELECT &#x27;t7recalllist_1106&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-06&#x27; recall_time FROM wangchuanliang.t7recalllist_1106
+UNION ALL
+SELECT &#x27;t7recalllist_1116&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-16&#x27; recall_time FROM wangchuanliang.t7recalllist_1116
+UNION ALL
+SELECT &#x27;t7recalllist_1123&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-23&#x27; recall_time FROM wangchuanliang.t7recalllist_1123
+UNION ALL
+SELECT &#x27;t7recalllist_active0827&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-08-27&#x27; recall_time FROM wangchuanliang.t7recalllist_active0827
+UNION ALL
+SELECT &#x27;t7recalllist_active0903&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-03&#x27; recall_time FROM wangchuanliang.t7recalllist_active0903
+UNION ALL
+SELECT &#x27;t7recalllist_active0910&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-10&#x27; recall_time FROM wangchuanliang.t7recalllist_active0910
+UNION ALL
+SELECT &#x27;t7recalllist_active0918&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-18&#x27; recall_time FROM wangchuanliang.t7recalllist_active0918
+UNION ALL
+SELECT &#x27;t7recalllist_active1010&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-10&#x27; recall_time FROM wangchuanliang.t7recalllist_active1010
+UNION ALL
+SELECT &#x27;t7recalllist_active1016&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-16&#x27; recall_time FROM wangchuanliang.t7recalllist_active1016
+UNION ALL
+SELECT &#x27;t7recalllist_active1023&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-23&#x27; recall_time FROM wangchuanliang.t7recalllist_active1023
+UNION ALL
+SELECT &#x27;t7recalllist_active1030&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-30&#x27; recall_time FROM wangchuanliang.t7recalllist_active1030
+UNION ALL
+SELECT &#x27;t7recalllist_active1106&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-06&#x27; recall_time FROM wangchuanliang.t7recalllist_active1106
+UNION ALL
+SELECT &#x27;t7recalllist_active1116&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-16&#x27; recall_time FROM wangchuanliang.t7recalllist_active1116
+UNION ALL
+SELECT &#x27;t7recalllist_active1123&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-23&#x27; recall_time FROM wangchuanliang.t7recalllist_active1123
+
+UNION ALL
+SELECT &#x27;t7recalllist_1130&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-30&#x27; recall_time FROM wangchuanliang.t7recalllist_1130
+UNION ALL
+SELECT &#x27;t7recalllist_1205&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-12-05&#x27; recall_time FROM wangchuanliang.t7recalllist_1205
+UNION ALL
+SELECT &#x27;t7recalllist_active1130&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-30&#x27; recall_time FROM wangchuanliang.t7recalllist_active1130
+UNION ALL
+SELECT &#x27;t7recalllist_active1205&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-12-05&#x27; recall_time FROM wangchuanliang.t7recalllist_active1205
+</code></pre></details><details class="code-file"><summary>late_cohort.sql</summary><pre><code>), membership AS MATERIALIZED (
+    SELECT DISTINCT kind,recall_time::date AS recall_date,raw_user_id::bigint AS user_id
+    FROM recall_raw
+    WHERE raw_user_id&gt;0 AND raw_user_id&lt;9223372036854775807 AND raw_user_id=FLOOR(raw_user_id)
+      AND raw_user_id &lt;&gt; %(excluded_user_id)s::bigint AND recall_time&gt;TIMESTAMP &#x27;2000-01-01&#x27; AND recall_time&lt;%(cutoff)s::timestamp
+), calendar AS MATERIALIZED (
+    SELECT DISTINCT recall_date FROM membership
+), first_recall AS MATERIALIZED (
+    SELECT user_id,MIN(recall_date) AS recall_date FROM membership GROUP BY user_id
+), returned_orders AS MATERIALIZED (
+    SELECT DISTINCT o.user_id,o.serial_id,o.apply_time
+    FROM wangchuanliang.order_loan_f_v2_copy o JOIN first_recall f ON f.user_id=o.user_id
+    WHERE o.apply_time&gt;=f.recall_date::timestamp AND o.apply_time&lt;%(cutoff)s::timestamp AND o.serial_id&gt;0
+), returned AS MATERIALIZED (
+    SELECT user_id,MIN(apply_time) AS first_apply
+    FROM returned_orders GROUP BY user_id
+), hit_7d AS MATERIALIZED (
+    SELECT DISTINCT o.user_id
+    FROM returned_orders o JOIN membership m ON m.user_id=o.user_id
+    WHERE o.apply_time&gt;=m.recall_date::timestamp AND o.apply_time&lt;(m.recall_date+7)::timestamp
+), late_users AS MATERIALIZED (
+    SELECT r.user_id,r.first_apply,r.first_apply::date AS apply_date
+    FROM returned r LEFT JOIN hit_7d h ON h.user_id=r.user_id
+    WHERE h.user_id IS NULL
+), history AS MATERIALIZED (
+    SELECT l.user_id,l.apply_date,COUNT(*) AS recall_count,MIN(m.recall_date) AS first_recall_date,
+           MAX(m.recall_date) AS last_recall_date
+    FROM late_users l JOIN membership m ON m.user_id=l.user_id AND m.recall_date&lt;=l.apply_date
+    GROUP BY l.user_id,l.apply_date
+</code></pre></details><details class="code-file"><summary>coverage_and_gaps.sql</summary><pre><code>), active_calendar AS MATERIALIZED (
+    SELECT DISTINCT recall_date FROM membership WHERE kind=&#x27;active&#x27;
+), prior_flags AS MATERIALIZED (
+    SELECT h.user_id,h.apply_date,h.recall_count,h.last_recall_date,
+           MAX(CASE WHEN m.kind=&#x27;active&#x27; THEN 1 ELSE 0 END) AS prior_active,
+           MAX(CASE WHEN m.kind=&#x27;new&#x27; THEN 1 ELSE 0 END) AS prior_new,
+           COUNT(CASE WHEN m.kind=&#x27;active&#x27; AND m.recall_date BETWEEN h.apply_date-6 AND h.apply_date THEN 1 END) AS matches
+    FROM history h JOIN membership m ON h.user_id=m.user_id AND m.recall_date&lt;=h.apply_date
+    GROUP BY h.user_id,h.apply_date,h.recall_count,h.last_recall_date
+), late_windows AS MATERIALIZED (
+    SELECT p.*,
+           CASE WHEN EXISTS (SELECT 1 FROM active_calendar a WHERE a.recall_date BETWEEN p.apply_date-6 AND p.apply_date)
+                THEN &#x27;active_batch_exists&#x27;
+                WHEN EXISTS (SELECT 1 FROM calendar c WHERE c.recall_date BETWEEN p.apply_date-6 AND p.apply_date)
+                THEN &#x27;new_batch_only&#x27; ELSE &#x27;no_batch&#x27; END AS nearby_batch
+    FROM prior_flags p
+), latest_assignment AS MATERIALIZED (
+    SELECT m.user_id,MAX(m.recall_date) AS latest_date
+    FROM membership m LEFT JOIN returned r ON r.user_id=m.user_id
+    WHERE r.user_id IS NULL OR m.recall_date&lt;=r.first_apply::date
+    GROUP BY m.user_id
+), assignment_kind AS MATERIALIZED (
+    SELECT a.user_id,MIN(m.kind) AS kind,COUNT(DISTINCT m.kind) AS kinds
+    FROM latest_assignment a JOIN membership m ON m.user_id=a.user_id AND m.recall_date=a.latest_date
+    GROUP BY a.user_id
+), cross_counts AS (
+    SELECT CASE WHEN recall_count=1 THEN &#x27;one_batch&#x27; ELSE &#x27;multiple_batches&#x27; END AS bucket,
+           CASE WHEN nearby_batch=&#x27;no_batch&#x27; THEN &#x27;no_recent_batch&#x27; ELSE &#x27;recent_batch_exists&#x27; END AS subgroup,
+           COUNT(*) AS n
+    FROM late_windows GROUP BY 1,2
+), active_windows AS (
+    SELECT prior_active,prior_new,nearby_batch,COUNT(*) AS users,SUM(matches) AS matches,
+           (SELECT COUNT(*) FROM active_calendar) AS active_dates
+    FROM late_windows GROUP BY prior_active,prior_new,nearby_batch
+), gaps AS (
+    SELECT apply_date-last_recall_date AS day_gap,COUNT(*) AS users FROM history GROUP BY 1
+), tail_batches AS (
+    SELECT m.kind,h.last_recall_date,COUNT(*) AS users,
+           MIN(h.apply_date) AS earliest_first_apply,MAX(h.apply_date) AS latest_first_apply,
+           MIN(h.apply_date-h.last_recall_date) AS shortest_gap,MAX(h.apply_date-h.last_recall_date) AS longest_gap,
+           (SELECT COUNT(*) FROM history WHERE apply_date-last_recall_date BETWEEN 91 AND 114) AS full_cohort
+    FROM history h JOIN membership m ON m.user_id=h.user_id AND m.recall_date=h.last_recall_date
+    WHERE h.apply_date-h.last_recall_date BETWEEN 91 AND 114
+    GROUP BY m.kind,h.last_recall_date
+), group_weights AS (
+    SELECT a.kind,COUNT(*) AS recalled,COUNT(r.user_id) AS returned,COUNT(h.user_id) AS seven_day,
+           COUNT(l.user_id) AS late,COUNT(CASE WHEN a.kinds&lt;&gt;1 THEN 1 END) AS ambiguous_recalls
+    FROM assignment_kind a LEFT JOIN returned r ON r.user_id=a.user_id
+    LEFT JOIN hit_7d h ON h.user_id=a.user_id LEFT JOIN late_users l ON l.user_id=a.user_id GROUP BY a.kind
+), controls AS (
+    SELECT (SELECT COUNT(*) FROM returned) AS returned,
+           (SELECT COUNT(*) FROM hit_7d) AS hit_seven_day,
+           (SELECT COUNT(*) FROM late_users) AS late,
+           (SELECT COUNT(*) FROM late_windows WHERE apply_date-last_recall_date&gt;=7) AS past_original_window,
+           (SELECT COUNT(*) FROM (SELECT DISTINCT kind,recall_date FROM membership) b) AS batches,
+           (SELECT COUNT(*) FROM history h JOIN membership m ON m.user_id=h.user_id
+             AND m.recall_date BETWEEN h.apply_date-6 AND h.apply_date) AS matched_within_window
+)
+SELECT &#x27;cross_counts&#x27;::text,row_to_json(x)::text FROM cross_counts x
+UNION ALL SELECT &#x27;active_windows&#x27;,row_to_json(x)::text FROM active_windows x
+UNION ALL SELECT &#x27;gaps&#x27;,row_to_json(x)::text FROM gaps x
+UNION ALL SELECT &#x27;tail_batches&#x27;,row_to_json(x)::text FROM tail_batches x
+UNION ALL SELECT &#x27;group_weights&#x27;,row_to_json(x)::text FROM group_weights x
+UNION ALL SELECT &#x27;controls&#x27;,row_to_json(x)::text FROM controls x;
+</code></pre></details></details><details><summary>02 批次时点借款次数与流失天数</summary><details class="code-file"><summary>loan_and_churn.sql</summary><pre><code>), latest_memberships AS MATERIALIZED (
+    SELECT h.user_id,h.last_recall_date,m.kind
+    FROM history h JOIN membership m ON m.user_id=h.user_id AND m.recall_date=h.last_recall_date
+), fields_raw AS MATERIALIZED (
+SELECT &#x27;t7recalllist_0818&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-08-18&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_0818
+UNION ALL
+SELECT &#x27;t7recalllist_0818_0819&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,recall_date::timestamp recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_0818_0819
+UNION ALL
+SELECT &#x27;t7recalllist_0902&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,recall_date::timestamp recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_0902
+UNION ALL
+SELECT &#x27;t7recalllist_0910&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-10&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_0910
+UNION ALL
+SELECT &#x27;t7recalllist_0917&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-17&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_0917
+UNION ALL
+SELECT &#x27;t7recalllist_0930&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-30&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_0930
+UNION ALL
+SELECT &#x27;t7recalllist_1010&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-10&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1010
+UNION ALL
+SELECT &#x27;t7recalllist_1016&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-16&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1016
+UNION ALL
+SELECT &#x27;t7recalllist_1023&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-23&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1023
+UNION ALL
+SELECT &#x27;t7recalllist_1030&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-30&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1030
+UNION ALL
+SELECT &#x27;t7recalllist_1106&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-06&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1106
+UNION ALL
+SELECT &#x27;t7recalllist_1116&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-16&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1116
+UNION ALL
+SELECT &#x27;t7recalllist_1123&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-23&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1123
+UNION ALL
+SELECT &#x27;t7recalllist_active0827&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-08-27&#x27; recall_time, NULL::text AS raw_loan_count, NULL::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active0827
+UNION ALL
+SELECT &#x27;t7recalllist_active0903&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-03&#x27; recall_time, NULL::text AS raw_loan_count, NULL::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active0903
+UNION ALL
+SELECT &#x27;t7recalllist_active0910&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-10&#x27; recall_time, remit_cnt::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active0910
+UNION ALL
+SELECT &#x27;t7recalllist_active0918&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-18&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active0918
+UNION ALL
+SELECT &#x27;t7recalllist_active1010&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-10&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1010
+UNION ALL
+SELECT &#x27;t7recalllist_active1016&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-16&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1016
+UNION ALL
+SELECT &#x27;t7recalllist_active1023&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-23&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1023
+UNION ALL
+SELECT &#x27;t7recalllist_active1030&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-30&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1030
+UNION ALL
+SELECT &#x27;t7recalllist_active1106&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-06&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1106
+UNION ALL
+SELECT &#x27;t7recalllist_active1116&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-16&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1116
+UNION ALL
+SELECT &#x27;t7recalllist_active1123&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-23&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1123
+UNION ALL
+SELECT &#x27;t7recalllist_1130&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-30&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1130
+UNION ALL
+SELECT &#x27;t7recalllist_1205&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-12-05&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_1205
+UNION ALL
+SELECT &#x27;t7recalllist_active1130&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-30&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1130
+UNION ALL
+SELECT &#x27;t7recalllist_active1205&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-12-05&#x27; recall_time, total_remit_rnb::text AS raw_loan_count, churn_days::text AS raw_churn_days FROM wangchuanliang.t7recalllist_active1205
+), matched_fields AS MATERIALIZED (
+    SELECT m.user_id,m.kind,m.last_recall_date,
+           CASE WHEN BTRIM(f.raw_loan_count) ~ &#x27;^[0-9]+([.]0+)?$&#x27; THEN BTRIM(f.raw_loan_count)::numeric END AS loan_count,
+           CASE WHEN BTRIM(f.raw_churn_days) ~ &#x27;^[0-9]+([.]0+)?$&#x27; THEN BTRIM(f.raw_churn_days)::numeric END AS churn_days,
+           CASE WHEN f.raw_loan_count IS NOT NULL AND BTRIM(f.raw_loan_count) !~ &#x27;^[0-9]+([.]0+)?$&#x27; THEN 1 ELSE 0 END AS invalid_loan,
+           CASE WHEN f.raw_churn_days IS NOT NULL AND BTRIM(f.raw_churn_days) !~ &#x27;^[0-9]+([.]0+)?$&#x27; THEN 1 ELSE 0 END AS invalid_churn
+    FROM latest_memberships m LEFT JOIN fields_raw f ON f.raw_user_id=m.user_id
+      AND f.kind=m.kind AND f.recall_time::date=m.last_recall_date
+), stored AS MATERIALIZED (
+    SELECT user_id,kind,last_recall_date,
+           COUNT(DISTINCT loan_count) AS loan_versions,COUNT(DISTINCT churn_days) AS churn_versions,
+           CASE WHEN COUNT(DISTINCT loan_count)=1 THEN MIN(loan_count) END AS stored_loan,
+           CASE WHEN COUNT(DISTINCT churn_days)=1 THEN MIN(churn_days) END AS stored_churn,
+           SUM(invalid_loan) AS invalid_loan_rows,SUM(invalid_churn) AS invalid_churn_rows
+    FROM matched_fields GROUP BY user_id,kind,last_recall_date
+), order_state AS MATERIALIZED (
+    SELECT m.user_id,m.last_recall_date,
+           COUNT(DISTINCT CASE WHEN o.serial_id&gt;0 AND o.remit_time&gt;=o.apply_time
+            AND o.remit_time&lt;m.last_recall_date::timestamp THEN o.serial_id END) AS derived_loan,
+           MAX(CASE WHEN (o.is_repaid=1 OR o.loan_status_code=7)
+            AND o.repaid_time&gt;=o.remit_time AND o.repaid_time&gt;TIMESTAMP &#x27;2000-01-01&#x27;
+            AND o.repaid_time&lt;m.last_recall_date::timestamp THEN o.repaid_time END) AS last_settled
+    FROM latest_memberships m LEFT JOIN wangchuanliang.order_loan_f_v2_copy o
+    ON o.user_id=m.user_id AND o.apply_time&lt;m.last_recall_date::timestamp AND o.is_remit=1
+    GROUP BY m.user_id,m.last_recall_date
+), audited AS MATERIALIZED (
+    SELECT s.*,o.derived_loan,s.last_recall_date-o.last_settled::date AS derived_churn,
+           COALESCE(s.stored_loan,o.derived_loan) AS loan_count,
+           COALESCE(s.stored_churn,s.last_recall_date-o.last_settled::date) AS churn_days
+    FROM stored s JOIN order_state o ON o.user_id=s.user_id AND o.last_recall_date=s.last_recall_date
+), coverage AS MATERIALIZED (
+    SELECT kind,last_recall_date,COUNT(*) AS users,
+           COUNT(stored_loan) AS stored_loan_users,COUNT(stored_churn) AS stored_churn_users,
+           COUNT(derived_loan) AS derived_loan_users,COUNT(derived_churn) AS derived_churn_users,
+           SUM(CASE WHEN stored_loan=derived_loan THEN 1 ELSE 0 END) AS exact_loan_checks,
+           SUM(CASE WHEN stored_churn=derived_churn THEN 1 ELSE 0 END) AS exact_churn_checks,
+           SUM(CASE WHEN ABS(stored_churn-derived_churn)&lt;=1 THEN 1 ELSE 0 END) AS within_one_day,
+           SUM(CASE WHEN loan_versions&gt;1 THEN 1 ELSE 0 END) AS loan_conflicts,
+           SUM(CASE WHEN churn_versions&gt;1 THEN 1 ELSE 0 END) AS churn_conflicts,
+           SUM(invalid_loan_rows) AS invalid_loan_rows,SUM(invalid_churn_rows) AS invalid_churn_rows,
+           SUM(CASE WHEN stored_loan IS NULL AND derived_loan=0 THEN 1 ELSE 0 END) AS fallback_loan_zero
+    FROM audited GROUP BY kind,last_recall_date
+), dist AS MATERIALIZED (
+    SELECT kind,&#x27;loan&#x27;::text AS metric,loan_count AS value,COUNT(*) AS users FROM audited GROUP BY kind,loan_count
+    UNION ALL SELECT kind,&#x27;churn&#x27;,churn_days,COUNT(*) FROM audited GROUP BY kind,churn_days
+), fallback_distribution AS MATERIALIZED (
+    SELECT kind,&#x27;loan&#x27;::text AS metric,loan_count AS value,COUNT(*) AS users FROM audited
+    WHERE stored_loan IS NULL GROUP BY kind,loan_count
+    UNION ALL SELECT kind,&#x27;churn&#x27;,churn_days,COUNT(*) FROM audited
+    WHERE stored_churn IS NULL GROUP BY kind,churn_days
+), standardized AS MATERIALIZED (
+    SELECT kind,&#x27;loan&#x27;::text AS metric,derived_loan AS value,COUNT(*) AS users FROM audited GROUP BY kind,derived_loan
+    UNION ALL SELECT kind,&#x27;churn&#x27;,derived_churn,COUNT(*) FROM audited GROUP BY kind,derived_churn
+), field_differences AS MATERIALIZED (
+    SELECT kind,last_recall_date,&#x27;loan&#x27;::text AS metric,stored_loan-derived_loan AS difference,COUNT(*) AS users
+    FROM audited WHERE stored_loan IS NOT NULL AND stored_loan&lt;&gt;derived_loan GROUP BY kind,last_recall_date,stored_loan-derived_loan
+    UNION ALL SELECT kind,last_recall_date,&#x27;churn&#x27;,stored_churn-derived_churn,COUNT(*)
+    FROM audited WHERE stored_churn IS NOT NULL AND stored_churn&lt;&gt;derived_churn GROUP BY kind,last_recall_date,stored_churn-derived_churn
+)
+SELECT &#x27;coverage&#x27;::text,row_to_json(c)::text FROM coverage c
+UNION ALL SELECT &#x27;distribution&#x27;,row_to_json(d)::text FROM dist d
+UNION ALL SELECT &#x27;fallback&#x27;,row_to_json(f)::text FROM fallback_distribution f
+UNION ALL SELECT &#x27;standardized&#x27;,row_to_json(s)::text FROM standardized s
+UNION ALL SELECT &#x27;field_differences&#x27;,row_to_json(d)::text FROM field_differences d
+</code></pre></details></details><details><summary>03 历史意愿分区间与批内排名</summary><details class="code-file"><summary>score_bands_and_ranks.sql</summary><pre><code>), last_roster AS MATERIALIZED (
+    SELECT h.user_id,h.last_recall_date,m.kind
+    FROM history h JOIN membership m ON m.user_id=h.user_id AND m.recall_date=h.last_recall_date
+), raw_scores AS MATERIALIZED (
+SELECT &#x27;t7recalllist_0818&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-08-18&#x27; recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_0818
+UNION ALL
+SELECT &#x27;t7recalllist_0818_0819&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,recall_date::timestamp recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_0818_0819
+UNION ALL
+SELECT &#x27;t7recalllist_0902&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,recall_date::timestamp recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_0902
+UNION ALL
+SELECT &#x27;t7recalllist_0910&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-10&#x27; recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_0910
+UNION ALL
+SELECT &#x27;t7recalllist_0917&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-17&#x27; recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_0917
+UNION ALL
+SELECT &#x27;t7recalllist_0930&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-30&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_0930
+UNION ALL
+SELECT &#x27;t7recalllist_1010&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-10&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1010
+UNION ALL
+SELECT &#x27;t7recalllist_1016&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-16&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1016
+UNION ALL
+SELECT &#x27;t7recalllist_1023&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-23&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1023
+UNION ALL
+SELECT &#x27;t7recalllist_1030&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-30&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1030
+UNION ALL
+SELECT &#x27;t7recalllist_1106&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-06&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1106
+UNION ALL
+SELECT &#x27;t7recalllist_1116&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-16&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1116
+UNION ALL
+SELECT &#x27;t7recalllist_1123&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-23&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1123
+UNION ALL
+SELECT &#x27;t7recalllist_active0827&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-08-27&#x27; recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_active0827
+UNION ALL
+SELECT &#x27;t7recalllist_active0903&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-03&#x27; recall_time, NULL::text AS source_score FROM wangchuanliang.t7recalllist_active0903
+UNION ALL
+SELECT &#x27;t7recalllist_active0910&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-10&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active0910
+UNION ALL
+SELECT &#x27;t7recalllist_active0918&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-09-18&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active0918
+UNION ALL
+SELECT &#x27;t7recalllist_active1010&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-10&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1010
+UNION ALL
+SELECT &#x27;t7recalllist_active1016&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-16&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1016
+UNION ALL
+SELECT &#x27;t7recalllist_active1023&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-23&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1023
+UNION ALL
+SELECT &#x27;t7recalllist_active1030&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-10-30&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1030
+UNION ALL
+SELECT &#x27;t7recalllist_active1106&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-06&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1106
+UNION ALL
+SELECT &#x27;t7recalllist_active1116&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-16&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1116
+UNION ALL
+SELECT &#x27;t7recalllist_active1123&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-23&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1123
+UNION ALL
+SELECT &#x27;t7recalllist_1130&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-30&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1130
+UNION ALL
+SELECT &#x27;t7recalllist_1205&#x27;::text AS source,&#x27;new&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-12-05&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_1205
+UNION ALL
+SELECT &#x27;t7recalllist_active1130&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-11-30&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1130
+UNION ALL
+SELECT &#x27;t7recalllist_active1205&#x27;::text AS source,&#x27;active&#x27;::text kind,churn_user_id::numeric raw_user_id,TIMESTAMP &#x27;2026-12-05&#x27; recall_time, score::text AS source_score FROM wangchuanliang.t7recalllist_active1205
+), matching_scores AS MATERIALIZED (
+    SELECT a.user_id,a.kind,a.last_recall_date,s.source,s.source_score,
+           CASE WHEN BTRIM(s.source_score) ~ &#x27;^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$&#x27;
+                THEN BTRIM(s.source_score)::numeric END AS score_value
+    FROM last_roster a LEFT JOIN raw_scores s ON s.raw_user_id=a.user_id
+      AND s.kind=a.kind AND s.recall_time::date=a.last_recall_date
+), resolved AS MATERIALIZED (
+    SELECT user_id,kind,last_recall_date,
+           COUNT(source) AS matched_rows,COUNT(DISTINCT source) AS sources,
+           COUNT(DISTINCT score_value) AS value_versions,SUM(CASE WHEN source_score IS NOT NULL AND score_value IS NULL THEN 1 ELSE 0 END) AS invalid_source_rows,
+           CASE WHEN COUNT(DISTINCT score_value)=1 THEN MIN(score_value) END AS score
+    FROM matching_scores GROUP BY user_id,kind,last_recall_date
+
+), candidate_score_values AS MATERIALIZED (
+    SELECT m.kind,m.recall_date,m.user_id,
+           CASE WHEN BTRIM(s.source_score) ~ &#x27;^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$&#x27;
+                THEN BTRIM(s.source_score)::numeric END AS score
+    FROM membership m JOIN raw_scores s ON s.kind=m.kind AND s.raw_user_id=m.user_id AND s.recall_time::date=m.recall_date
+), full_score_rosters AS MATERIALIZED (
+    SELECT kind,recall_date,user_id,MIN(score) AS score
+    FROM candidate_score_values GROUP BY kind,recall_date,user_id HAVING COUNT(DISTINCT score)=1
+), batch_rank AS MATERIALIZED (
+    SELECT *,RANK() OVER(PARTITION BY kind,recall_date ORDER BY score DESC) AS score_rank,
+           COUNT(*) OVER(PARTITION BY kind,recall_date) AS batch_size
+    FROM full_score_rosters
+), raw_bands AS (
+    SELECT kind,CASE WHEN score&lt;0 THEN &#x27;00_negative&#x27; WHEN score&lt;=1 THEN &#x27;01_0_1&#x27;
+                WHEN score&lt;=10 THEN &#x27;02_1_10&#x27; WHEN score&lt;=30 THEN &#x27;03_10_30&#x27;
+                WHEN score&lt;=50 THEN &#x27;04_30_50&#x27; WHEN score&lt;=70 THEN &#x27;05_50_70&#x27;
+                WHEN score&lt;=90 THEN &#x27;06_70_90&#x27; WHEN score&lt;=100 THEN &#x27;07_90_100&#x27;
+                ELSE &#x27;08_100_plus&#x27; END AS band,COUNT(*) AS users
+    FROM resolved WHERE score IS NOT NULL GROUP BY kind,band
+), ranks AS (
+    SELECT r.kind,CASE WHEN b.score_rank*10&lt;=b.batch_size THEN &#x27;01_top10&#x27;
+                       WHEN b.score_rank*3&lt;=b.batch_size THEN &#x27;02_next_to_third&#x27;
+                       WHEN b.score_rank*2&lt;=b.batch_size THEN &#x27;03_next_to_half&#x27;
+                       ELSE &#x27;04_bottom_half&#x27; END AS band,COUNT(*) AS users,
+           SUM(CASE WHEN b.score=r.score THEN 0 ELSE 1 END) AS inconsistent_score
+    FROM resolved r JOIN batch_rank b ON b.kind=r.kind AND b.recall_date=r.last_recall_date AND b.user_id=r.user_id
+    WHERE r.score IS NOT NULL GROUP BY r.kind,band
+), threshold_by_batch AS (
+    SELECT r.kind,r.last_recall_date,COUNT(*) AS score_users,MIN(b.batch_size) AS batch_size,
+           SUM(CASE WHEN b.score_rank*10&lt;=b.batch_size THEN 1 ELSE 0 END) AS top10_users,
+           SUM(CASE WHEN b.score_rank*3&lt;=b.batch_size THEN 1 ELSE 0 END) AS top_third_users
+    FROM resolved r JOIN batch_rank b ON b.kind=r.kind AND b.recall_date=r.last_recall_date AND b.user_id=r.user_id
+    WHERE r.score IS NOT NULL GROUP BY r.kind,r.last_recall_date
+), missing AS (
+    SELECT kind,last_recall_date,COUNT(*) AS users FROM resolved
+    WHERE score IS NULL GROUP BY kind,last_recall_date
+)
+SELECT &#x27;raw_bands&#x27;::text,row_to_json(r)::text FROM raw_bands r
+UNION ALL SELECT &#x27;ranks&#x27;,row_to_json(r)::text FROM ranks r
+UNION ALL SELECT &#x27;threshold_by_batch&#x27;,row_to_json(t)::text FROM threshold_by_batch t
+UNION ALL SELECT &#x27;missing&#x27;,row_to_json(m)::text FROM missing m
+</code></pre></details></details><details><summary>04 首提、累计放款与到期盈利</summary><details class="code-file"><summary>finance.sql</summary><pre><code>), memberships AS MATERIALIZED (
+    SELECT DISTINCT kind,recall_time::date AS recall_date,raw_user_id::bigint AS user_id
+    FROM recall_raw
+    WHERE raw_user_id&gt;0 AND raw_user_id&lt;9223372036854775807 AND raw_user_id=FLOOR(raw_user_id)
+      AND raw_user_id &lt;&gt; %(excluded_user_id)s::bigint AND recall_time&gt;TIMESTAMP &#x27;2000-01-01&#x27; AND recall_time&lt;%(cutoff)s::timestamp
+), first_recall AS MATERIALIZED (
+    SELECT user_id,MIN(recall_date) AS recall_date FROM memberships GROUP BY user_id
+), orders AS MATERIALIZED (
+    SELECT DISTINCT o.user_id,o.serial_id,o.apply_time,o.is_remit,o.remit_time,o.due_date,o.remit_amt,o.repaid_amt
+    FROM wangchuanliang.order_loan_f_v2_copy o JOIN first_recall r ON o.user_id=r.user_id
+    WHERE o.apply_time&gt;=r.recall_date::timestamp AND o.apply_time&lt;%(finance_cutoff)s::timestamp AND o.serial_id&gt;0
+), all_returns AS MATERIALIZED (
+    SELECT user_id,MIN(apply_time) AS first_apply
+    FROM orders WHERE apply_time&lt;%(cutoff)s::timestamp GROUP BY user_id
+), seven_day_users AS MATERIALIZED (
+    SELECT DISTINCT o.user_id
+    FROM orders o JOIN memberships m ON m.user_id=o.user_id
+    WHERE o.apply_time&gt;=m.recall_date::timestamp AND o.apply_time&lt;(m.recall_date+7)::timestamp
+      AND o.apply_time&lt;%(cutoff)s::timestamp
+), target AS MATERIALIZED (
+    SELECT a.user_id,a.first_apply,MIN(o.serial_id) AS first_serial
+    FROM all_returns a JOIN orders o ON o.user_id=a.user_id AND o.apply_time=a.first_apply
+    LEFT JOIN seven_day_users s ON s.user_id=a.user_id WHERE s.user_id IS NULL
+    GROUP BY a.user_id,a.first_apply
+), classified AS MATERIALIZED (
+    SELECT o.*,(o.serial_id=t.first_serial) AS is_first,
+           o.is_remit=1 AND o.remit_time&gt;=o.apply_time AND o.remit_time&lt;%(finance_cutoff)s::timestamp AS funded
+    FROM target t JOIN orders o ON o.user_id=t.user_id AND o.apply_time&gt;=t.first_apply
+), scoped AS (
+    SELECT &#x27;all_from_first&#x27;::text AS scope, * FROM classified
+    UNION ALL
+    SELECT &#x27;first&#x27;::text AS scope, * FROM classified WHERE is_first
+), financial AS (
+    SELECT *,funded AND due_date&lt;%(finance_cutoff)s::timestamp::date AS matured FROM scoped
+)
+SELECT scope,COUNT(*) AS applications,COUNT(DISTINCT serial_id) AS unique_order_numbers,
+       COUNT(DISTINCT user_id) AS users,SUM(CASE WHEN funded THEN 1 ELSE 0 END) AS funded_orders,
+       SUM(CASE WHEN matured THEN 1 ELSE 0 END) AS matured_orders,
+       SUM(CASE WHEN matured THEN remit_amt ELSE 0 END) AS matured_principal,
+       SUM(CASE WHEN matured THEN repaid_amt ELSE 0 END) AS matured_repaid,
+       SUM(CASE WHEN matured AND (remit_amt IS NULL OR remit_amt&lt;=0 OR repaid_amt IS NULL OR repaid_amt&lt;0)
+                THEN 1 ELSE 0 END) AS invalid_financial_orders,
+       SUM(CASE WHEN funded AND due_date IS NULL THEN 1 ELSE 0 END) AS missing_due_orders,
+       SUM(CASE WHEN apply_time&gt;=%(cutoff)s::timestamp THEN 1 ELSE 0 END) AS applies_after_original_snapshot,
+       MAX(apply_time) AS latest_apply_in_scope,
+       (SELECT COUNT(*) FROM all_returns) AS all_return_users,
+       (SELECT COUNT(*) FROM seven_day_users) AS seven_day_return_users,
+       (SELECT COUNT(*) FROM target) AS target_users
+FROM financial GROUP BY scope ORDER BY scope
+</code></pre></details><details class="code-file"><summary>hit_finance.sql</summary><pre><code>), roster AS MATERIALIZED (
+    SELECT kind, recall_time::date AS recall_date, raw_user_id::bigint AS user_id
+    FROM recall_raw
+    WHERE raw_user_id &gt; 0 AND raw_user_id &lt; 9223372036854775807
+      AND raw_user_id = floor(raw_user_id) AND raw_user_id &lt;&gt; %(excluded_user_id)s::bigint
+      AND recall_time &gt; TIMESTAMP &#x27;2000-01-01&#x27; AND recall_time &lt; %(cutoff)s::timestamp
+), members AS MATERIALIZED (
+    SELECT DISTINCT kind, recall_date, user_id FROM roster
+), first_recalls AS MATERIALIZED (
+    SELECT user_id, min(recall_date) AS earliest_recall FROM members GROUP BY user_id
+), orders AS MATERIALIZED (
+    SELECT DISTINCT o.user_id, o.serial_id, o.apply_time, o.is_remit, o.remit_time,
+                    o.due_date, o.remit_amt, o.repaid_amt, o.loan_status_code
+    FROM wangchuanliang.order_loan_f_v2_copy o JOIN first_recalls r ON r.user_id=o.user_id
+    WHERE o.apply_time &gt;= r.earliest_recall::timestamp AND o.apply_time &lt; %(cutoff)s::timestamp
+      AND o.serial_id &gt; 0
+), first_timestamps AS MATERIALIZED (
+    SELECT m.kind, m.recall_date, m.user_id, min(o.apply_time) AS first_time
+    FROM members m JOIN orders o ON m.user_id=o.user_id AND o.apply_time &gt;= m.recall_date::timestamp
+    GROUP BY m.kind, m.recall_date, m.user_id
+), member_first_orders AS MATERIALIZED (
+    SELECT t.kind, t.recall_date, t.user_id, t.first_time, min(o.serial_id) AS serial_id
+    FROM first_timestamps t JOIN orders o ON o.user_id=t.user_id AND o.apply_time=t.first_time
+    GROUP BY t.kind, t.recall_date, t.user_id, t.first_time
+), all_first_serials AS MATERIALIZED (
+    SELECT DISTINCT serial_id FROM member_first_orders
+), seven_first_serials AS MATERIALIZED (
+    SELECT DISTINCT serial_id FROM member_first_orders WHERE first_time &lt; (recall_date + 7)::timestamp
+), user_starts AS MATERIALIZED (
+    SELECT user_id, min(first_time) AS first_application FROM member_first_orders GROUP BY user_id
+), seven_users AS MATERIALIZED (
+    SELECT o.user_id, min(o.apply_time) AS earliest_seven_apply
+    FROM seven_first_serials s JOIN orders o ON o.serial_id=s.serial_id GROUP BY o.user_id
+), funded_after_anchor AS MATERIALIZED (
+    SELECT o.* FROM user_starts a JOIN orders o ON a.user_id=o.user_id
+    WHERE o.apply_time &gt;= a.first_application AND o.is_remit=1 AND o.remit_time&gt;=o.apply_time
+      AND o.remit_time &lt; %(cutoff)s::timestamp
+), scoped AS MATERIALIZED (
+    SELECT &#x27;first_all_return&#x27;::text AS scope, o.* FROM all_first_serials f JOIN orders o ON o.serial_id=f.serial_id
+    UNION ALL
+    SELECT &#x27;first_seven_day&#x27;, o.* FROM seven_first_serials f JOIN orders o ON o.serial_id=f.serial_id
+    UNION ALL
+    SELECT &#x27;cumulative_all_return&#x27;, o.* FROM funded_after_anchor o
+    UNION ALL
+    SELECT &#x27;cumulative_seven_day&#x27;, o.* FROM funded_after_anchor o JOIN seven_users s ON s.user_id=o.user_id
+), states AS MATERIALIZED (
+    SELECT *,
+           is_remit=1 AND remit_time&gt;=apply_time AND remit_time&lt;%(cutoff)s::timestamp AS funded,
+           is_remit=1 AND remit_time&gt;=apply_time AND remit_time&lt;%(cutoff)s::timestamp
+               AND due_date&lt;%(cutoff)s::timestamp::date AS matured
+    FROM scoped
+), rollup AS (
+    SELECT scope, count(*) AS orders, count(DISTINCT serial_id) AS distinct_orders,
+           count(DISTINCT user_id) AS distinct_users,
+           count(CASE WHEN funded THEN 1 END) AS funded,
+           count(CASE WHEN matured THEN 1 END) AS matured,
+           coalesce(sum(CASE WHEN matured THEN remit_amt END),0) AS remit_amt,
+           coalesce(sum(CASE WHEN matured THEN repaid_amt END),0) AS repaid_amt,
+           count(CASE WHEN matured AND loan_status_code=8 THEN 1 END) AS overdue
+    FROM states GROUP BY scope
+), roster_controls AS (
+    SELECT count(*) AS user_batches, count(DISTINCT user_id) AS unique_users,
+           min(recall_date) AS earliest_batch, max(recall_date) AS latest_batch,
+           count(CASE WHEN recall_date=DATE &#x27;2026-12-05&#x27; AND kind=&#x27;new&#x27; THEN 1 END) AS newest_new_users,
+           count(CASE WHEN recall_date=DATE &#x27;2026-12-05&#x27; AND kind=&#x27;active&#x27; THEN 1 END) AS newest_active_users,
+           (SELECT count(*) FROM roster) AS valid_rows,
+           (SELECT count(*) FROM (SELECT kind,recall_date FROM members GROUP BY kind,recall_date) b) AS batches,
+           (SELECT count(*) FROM (SELECT user_id FROM members GROUP BY user_id HAVING count(*)&gt;1) r) AS repeat_users,
+           (SELECT count(*) FROM (SELECT user_id,recall_date FROM members GROUP BY user_id,recall_date HAVING count(*)&gt;1) a) AS same_day_cross_kind_memberships,
+           (SELECT count(*) FROM orders) AS raw_orders,
+           (SELECT count(DISTINCT serial_id) FROM orders) AS distinct_serial_ids,
+           (SELECT count(*) FROM member_first_orders) AS full_order_memberships,
+           (SELECT count(*) FROM member_first_orders WHERE first_time &lt; (recall_date+7)::timestamp) AS seven_day_order_memberships,
+           (SELECT count(*) FROM member_first_orders WHERE recall_date=DATE &#x27;2026-12-05&#x27;
+               AND kind=&#x27;new&#x27; AND first_time &lt; (recall_date+7)::timestamp) AS newest_new_raw_seven_day,
+           (SELECT count(*) FROM member_first_orders WHERE recall_date=DATE &#x27;2026-12-05&#x27;
+               AND kind=&#x27;active&#x27; AND first_time &lt; (recall_date+7)::timestamp) AS newest_active_raw_seven_day,
+           (SELECT count(*) FROM user_starts) AS return_users,
+           (SELECT count(*) FROM seven_users) AS seven_day_users,
+           (SELECT count(*) FROM funded_after_anchor a JOIN seven_users s ON s.user_id=a.user_id
+               WHERE a.apply_time &lt; s.earliest_seven_apply) AS funded_before_earliest_selected_seven_day_apply,
+           (SELECT count(*) FROM members WHERE (recall_date+7)::timestamp&gt;%(cutoff)s::timestamp) AS incomplete_window_memberships
+    FROM members
+)
+SELECT &#x27;control&#x27;::text AS section,row_to_json(r)::text AS payload FROM roster_controls r
+UNION ALL
+SELECT &#x27;metrics&#x27;,row_to_json(r)::text FROM rollup r;
+</code></pre></details></details><details><summary>05 全量 7 日提单验证与分层对照</summary><details class="code-file"><summary>validation_body.sql</summary><pre><code>), valid_recall_rows AS MATERIALIZED (
+ SELECT source,kind,raw_user_id::bigint AS user_id,recall_time::date AS recall_date
+ FROM recall_raw
+ WHERE raw_user_id &gt; 0 AND raw_user_id &lt; 9223372036854775807 AND raw_user_id = FLOOR(raw_user_id)
+   AND raw_user_id &lt;&gt; %(excluded_user_id)s::bigint AND recall_time &gt; TIMESTAMP &#x27;2000-01-01&#x27;
+   AND recall_time &lt; %(cutoff)s::timestamp
+), memberships AS MATERIALIZED (
+ SELECT DISTINCT kind,recall_date,user_id FROM valid_recall_rows
+), recall_users AS MATERIALIZED (
+ SELECT DISTINCT user_id FROM memberships
+), loan_ledger AS MATERIALIZED (
+ SELECT DISTINCT o.user_id,o.serial_id,o.apply_time,o.is_remit,o.remit_time,o.is_repaid,o.repaid_time,o.loan_status_code
+ FROM wangchuanliang.order_loan_f_v2_copy o JOIN recall_users u ON o.user_id=u.user_id
+ WHERE o.apply_time &lt; %(cutoff)s::timestamp AND o.serial_id&gt;0
+), ordered AS MATERIALIZED (
+ SELECT *,
+  CASE WHEN is_remit=1 AND remit_time&gt;=apply_time THEN remit_time END AS valid_funding_time,
+  CASE WHEN is_remit=1 AND remit_time&gt;=apply_time AND repaid_time&gt;=remit_time
+       AND repaid_time&gt;TIMESTAMP &#x27;2000-01-01&#x27; AND (is_repaid=1 OR loan_status_code=7) THEN repaid_time END AS valid_settlement_time
+ FROM loan_ledger
+), per_membership AS MATERIALIZED (
+ SELECT m.kind,m.recall_date,m.user_id,
+  COUNT(DISTINCT CASE WHEN o.valid_funding_time&lt;m.recall_date::timestamp THEN o.serial_id END) AS prior_funded_loans,
+  MAX(CASE WHEN o.valid_settlement_time&lt;m.recall_date::timestamp THEN o.valid_settlement_time END) AS last_paid_as_of,
+  COUNT(DISTINCT CASE WHEN o.valid_funding_time&lt;m.recall_date::timestamp
+       AND (o.valid_settlement_time IS NULL OR o.valid_settlement_time&gt;=m.recall_date::timestamp) THEN o.serial_id END) AS open_funded_loans,
+  MAX(CASE WHEN o.apply_time&gt;=m.recall_date::timestamp AND o.apply_time&lt;(m.recall_date+7)::timestamp THEN 1 ELSE 0 END) AS applied_in_seven_days
+ FROM memberships m LEFT JOIN ordered o ON o.user_id=m.user_id AND o.apply_time&lt;(m.recall_date+7)::timestamp
+ GROUP BY m.kind,m.recall_date,m.user_id
+), labelled AS MATERIALIZED (
+ SELECT kind,recall_date,user_id,open_funded_loans,prior_funded_loans,last_paid_as_of,applied_in_seven_days,
+       recall_date-last_paid_as_of::date AS churn_days,
+       CASE WHEN prior_funded_loans=0 THEN &#x27;0&#x27;
+            WHEN prior_funded_loans=1 THEN &#x27;1&#x27; WHEN prior_funded_loans=2 THEN &#x27;2&#x27; ELSE &#x27;3+&#x27; END AS loan_group,
+       CASE WHEN last_paid_as_of IS NULL THEN &#x27;unknown&#x27;
+            WHEN recall_date-last_paid_as_of::date&lt;=7 THEN &#x27;0–7&#x27;
+            WHEN recall_date-last_paid_as_of::date&lt;=14 THEN &#x27;8–14&#x27;
+            WHEN recall_date-last_paid_as_of::date&lt;=30 THEN &#x27;15–30&#x27;
+            WHEN recall_date-last_paid_as_of::date&lt;=60 THEN &#x27;31–60&#x27;
+            WHEN recall_date-last_paid_as_of::date&lt;=90 THEN &#x27;61–90&#x27;
+            WHEN recall_date-last_paid_as_of::date&lt;=180 THEN &#x27;91–180&#x27;
+            ELSE &#x27;181+&#x27; END AS churn_group
+ FROM per_membership
+), group_data AS MATERIALIZED (
+ SELECT kind,recall_date,loan_group,churn_group,
+        COUNT(*) AS members, SUM(applied_in_seven_days) AS applied,
+        COUNT(CASE WHEN open_funded_loans&gt;0 THEN 1 END) AS members_with_open_funding,
+        SUM(CASE WHEN open_funded_loans&gt;0 THEN applied_in_seven_days ELSE 0 END) AS applications_with_open_funding
+ FROM labelled GROUP BY kind,recall_date,loan_group,churn_group
+), control AS (
+ SELECT COUNT(*) AS membership_count,COUNT(DISTINCT user_id) AS unique_users,
+        SUM(applied_in_seven_days) AS applied_memberships,
+        COUNT(DISTINCT CASE WHEN applied_in_seven_days=1 THEN user_id END) AS applied_unique_users,
+        MIN(recall_date) AS earliest_recall,MAX(recall_date) AS latest_recall,
+        (SELECT COUNT(*) FROM (SELECT DISTINCT kind,recall_date FROM memberships) q) AS distinct_batches,
+        (SELECT COUNT(DISTINCT source) FROM valid_recall_rows) AS source_tables,
+        (SELECT COUNT(*) FROM valid_recall_rows) AS valid_raw_membership_rows,
+        (SELECT COUNT(*)-COUNT(DISTINCT serial_id) FROM ordered) AS duplicated_ledger_orders,
+        COUNT(CASE WHEN (recall_date+7)::timestamp&gt;%(cutoff)s::timestamp THEN 1 END) AS incomplete_windows,
+        COUNT(CASE WHEN last_paid_as_of IS NULL THEN 1 END) AS members_without_prior_settlement,
+        COUNT(CASE WHEN prior_funded_loans=0 THEN 1 END) AS members_without_prior_funding,
+        COUNT(CASE WHEN open_funded_loans&gt;0 THEN 1 END) AS members_with_open_funding,
+        (SELECT MAX(apply_time) FROM ordered) AS latest_application_in_joined_ledger
+ FROM labelled
+)
+SELECT &#x27;batch_churn_loan_counts&#x27;::text AS section,row_to_json(g)::text AS payload FROM group_data g
+UNION ALL SELECT &#x27;control&#x27;,row_to_json(c)::text FROM control c;
+</code></pre></details><details class="code-file"><summary>run_validation.py</summary><pre><code>&quot;&quot;&quot;Read-only recall profile validation. Only aggregate counts are exported.
+
+Set DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD for an authorized account.
+Set RECALL_EXCLUDED_USER_ID to the legacy roster exclusion used by the source brief.
+Requires psycopg2 and the two SQL files in the same directory.
+&quot;&quot;&quot;
+
+from datetime import datetime
+from pathlib import Path
+import json
+import os
+import time
+
+import psycopg2
+
+
+HERE = Path(__file__).resolve().parent
+EVENT_CUTOFF = datetime.fromisoformat(&#x27;2026-12-13 06:50:46.081213&#x27;)
+
+
+def connect():
+    conn = psycopg2.connect(host=os.environ[&#x27;DB_HOST&#x27;], port=int(os.environ.get(&#x27;DB_PORT&#x27;, &#x27;8000&#x27;)),
+                            dbname=os.environ[&#x27;DB_NAME&#x27;], user=os.environ[&#x27;DB_USER&#x27;], password=os.environ[&#x27;DB_PASSWORD&#x27;],
+                            application_name=&#x27;recall_history_validation_readonly&#x27;, connect_timeout=20)
+    conn.set_session(readonly=True, isolation_level=&#x27;REPEATABLE READ&#x27;)
+    return conn
+
+
+def run():
+    sql = &#x27;WITH recall_raw AS MATERIALIZED (\n&#x27; + (HERE/&#x27;rosters.sql&#x27;).read_text() + (HERE/&#x27;validation_body.sql&#x27;).read_text()
+    params = {&#x27;cutoff&#x27;: EVENT_CUTOFF, &#x27;excluded_user_id&#x27;: int(os.environ[&#x27;RECALL_EXCLUDED_USER_ID&#x27;])}
+    conn = connect()
+    try:
+        with conn.cursor() as q:
+            settings = (&quot;SET TIME ZONE &#x27;America/Belize&#x27;&quot;,&#x27;SET LOCAL query_dop=1&#x27;,&quot;SET LOCAL work_mem=&#x27;32MB&#x27;&quot;,
+                        &quot;SET LOCAL statement_timeout=&#x27;300s&#x27;&quot;,&#x27;SET LOCAL enable_vector_engine=off&#x27;)
+            for setting in settings:
+                q.execute(setting)
+            q.execute(&quot;SELECT CURRENT_TIMESTAMP AT TIME ZONE &#x27;America/Belize&#x27;,CURRENT_TIMESTAMP AT TIME ZONE &#x27;Asia/Shanghai&#x27;, &quot;
+                      &quot;current_setting(&#x27;transaction_read_only&#x27;),current_setting(&#x27;transaction_isolation&#x27;)&quot;)
+            read_belize,read_beijing,readonly,isolation = q.fetchone()
+            assert (readonly,isolation) == (&#x27;on&#x27;,&#x27;repeatable read&#x27;) and read_belize &gt;= EVENT_CUTOFF
+            # The psql bundle exposes the exact event cutoff and expects the private exclusion as a variable.
+            public_sql = sql.replace(&#x27;%(excluded_user_id)s&#x27;, &quot;:&#x27;legacy_excluded_user_id&#x27;&quot;)
+            rendered = (&#x27;-- psql -v legacy_excluded_user_id=&quot;$RECALL_EXCLUDED_USER_ID&quot; -f executed_validation.sql\n&#x27;
+                        + &#x27;BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;\n&#x27;
+                        + &#x27;;\n&#x27;.join(settings) + &#x27;;\n&#x27; + q.mogrify(public_sql, {&#x27;cutoff&#x27;: EVENT_CUTOFF}).decode() + &#x27;\nROLLBACK;\n&#x27;)
+            (HERE/&#x27;executed_validation.sql&#x27;).write_text(rendered)
+            start = time.monotonic()
+            print(&#x27;Read-only grouped membership validation started.&#x27;,flush=True)
+            q.execute(sql,params)
+            records = q.fetchall()
+            seconds = round(time.monotonic()-start,3)
+        parts = {}
+        for section,value in records:
+            parts.setdefault(section,[]).append(json.loads(value))
+        control, = parts[&#x27;control&#x27;]
+        groups = sorted(parts[&#x27;batch_churn_loan_counts&#x27;],key=lambda r:(r[&#x27;recall_date&#x27;],r[&#x27;kind&#x27;],r[&#x27;loan_group&#x27;],r[&#x27;churn_group&#x27;]))
+        assert control[&#x27;membership_count&#x27;]==176733 and control[&#x27;unique_users&#x27;]==39692
+        assert control[&#x27;applied_memberships&#x27;]==11613 and control[&#x27;applied_unique_users&#x27;]==10536
+        assert control[&#x27;source_tables&#x27;]==control[&#x27;distinct_batches&#x27;]==28
+        assert control[&#x27;valid_raw_membership_rows&#x27;]==188321
+        assert control[&#x27;duplicated_ledger_orders&#x27;]==control[&#x27;incomplete_windows&#x27;]==0
+        assert (control[&#x27;earliest_recall&#x27;],control[&#x27;latest_recall&#x27;])==(&#x27;2026-08-18&#x27;,&#x27;2026-12-05&#x27;)
+        assert datetime.fromisoformat(control[&#x27;latest_application_in_joined_ledger&#x27;])&gt;=datetime.fromisoformat(&#x27;2026-12-12&#x27;)
+        assert sum(r[&#x27;members&#x27;] for r in groups)==control[&#x27;membership_count&#x27;]
+        assert sum(r[&#x27;applied&#x27;] for r in groups)==control[&#x27;applied_memberships&#x27;]
+        assert sum(r[&#x27;members_with_open_funding&#x27;] for r in groups)==control[&#x27;members_with_open_funding&#x27;]
+        assert all(0&lt;=r[&#x27;applied&#x27;]&lt;=r[&#x27;members&#x27;] and 0&lt;=r[&#x27;members_with_open_funding&#x27;]&lt;=r[&#x27;members&#x27;]
+                   and 0&lt;=r[&#x27;applications_with_open_funding&#x27;]&lt;=r[&#x27;applied&#x27;] for r in groups)
+        result={&#x27;query_seconds&#x27;:seconds,&#x27;event_cutoff_belize&#x27;:str(EVENT_CUTOFF),
+                &#x27;read_snapshot_belize&#x27;:str(read_belize),&#x27;read_snapshot_beijing&#x27;:str(read_beijing),
+                &#x27;complete&#x27;:True,&#x27;control&#x27;:control,&#x27;batch_churn_loan_counts&#x27;:groups}
+        (HERE/&#x27;validation_result.json&#x27;).write_text(json.dumps(result,ensure_ascii=False,indent=2))
+        print(json.dumps({&#x27;control&#x27;:control,&#x27;query_seconds&#x27;:seconds,&#x27;groups&#x27;:len(groups)},ensure_ascii=False),flush=True)
+    finally:
+        conn.rollback()
+        conn.close()
+
+
+if __name__==&#x27;__main__&#x27;:
+    run()
+</code></pre></details><details class="code-file"><summary>summarize_validation.py</summary><pre><code>&quot;&quot;&quot;Aggregate the recall history and calculate within-batch descriptive contrasts.&quot;&quot;&quot;
+
+from collections import defaultdict
+from pathlib import Path
+import json
+
+
+HERE = Path(__file__).resolve().parent
+CHURN_GROUPS = (&#x27;0–7&#x27;,&#x27;8–14&#x27;,&#x27;15–30&#x27;,&#x27;31–60&#x27;,&#x27;61–90&#x27;,&#x27;91–180&#x27;,&#x27;181+&#x27;,&#x27;unknown&#x27;)
+LOAN_GROUPS = (&#x27;0&#x27;,&#x27;1&#x27;,&#x27;2&#x27;,&#x27;3+&#x27;)
+
+
+def filtered(rows,kind,from_date):
+    return [r for r in rows if r[&#x27;recall_date&#x27;]&gt;=from_date and (kind==&#x27;all&#x27; or r[&#x27;kind&#x27;]==kind)]
+
+
+def aggregate(rows,column,groups,exclude_open=False):
+    totals = {g:[0,0] for g in groups}
+    for row in rows:
+        group = totals[row[column]]
+        group[0] += row[&#x27;members&#x27;] - (row[&#x27;members_with_open_funding&#x27;] if exclude_open else 0)
+        group[1] += row[&#x27;applied&#x27;] - (row[&#x27;applications_with_open_funding&#x27;] if exclude_open else 0)
+    return {g:{&#x27;members&#x27;:n,&#x27;applied&#x27;:a,&#x27;rate&#x27;:a/n if n else None} for g,(n,a) in totals.items()}
+
+
+def contrast(rows, feature, fixed, benchmark, target):
+    strata = defaultdict(dict)
+    for row in rows:
+        strata[(row[&#x27;kind&#x27;],row[&#x27;recall_date&#x27;],row[fixed])][row[feature]]=(row[&#x27;applied&#x27;],row[&#x27;members&#x27;])
+    numerator,denominator,weights,weighted_target,weighted_benchmark=0,0,0,0,0
+    target_n,benchmark_n,matches=0,0,0
+    for cell in strata.values():
+        if benchmark not in cell or target not in cell:
+            continue
+        a,n = cell[target]
+        c,k = cell[benchmark]
+        if not n or not k:
+            continue
+        matches += 1
+        target_n += n
+        benchmark_n += k
+        numerator += a*(k-c)/(n+k)
+        denominator += (n-a)*c/(n+k)
+        weight=n*k/(n+k)
+        weights += weight
+        weighted_target += weight*a/n
+        weighted_benchmark += weight*c/k
+    return {
+        &#x27;strata&#x27;:matches,&#x27;target_members&#x27;:target_n,&#x27;benchmark_members&#x27;:benchmark_n,
+        &#x27;mh_odds_ratio&#x27;:numerator/denominator if denominator else None,
+        &#x27;weighted_target_rate&#x27;:weighted_target/weights if weights else None,
+        &#x27;weighted_benchmark_rate&#x27;:weighted_benchmark/weights if weights else None,
+        &#x27;weighted_rate_difference&#x27;:(weighted_target-weighted_benchmark)/weights if weights else None,
+    }
+
+
+def main():
+    original=json.loads((HERE/&#x27;validation_result.json&#x27;).read_text())
+    rows=original[&#x27;batch_churn_loan_counts&#x27;]
+    result={}
+    for name,start in [(&#x27;full_history&#x27;,&#x27;2026-08-18&#x27;),(&#x27;november_december&#x27;,&#x27;2026-11-01&#x27;)]:
+        period={}
+        for kind in (&#x27;all&#x27;,&#x27;new&#x27;,&#x27;active&#x27;):
+            cohort=filtered(rows,kind,start)
+            period[kind]={
+                &#x27;churn&#x27;:aggregate(cohort,&#x27;churn_group&#x27;,CHURN_GROUPS),
+                &#x27;loan&#x27;:aggregate(cohort,&#x27;loan_group&#x27;,LOAN_GROUPS),
+                &#x27;churn_excluding_open&#x27;:aggregate(cohort,&#x27;churn_group&#x27;,CHURN_GROUPS,exclude_open=True),
+                &#x27;loan_excluding_open&#x27;:aggregate(cohort,&#x27;loan_group&#x27;,LOAN_GROUPS,exclude_open=True),
+                &#x27;churn_vs_8_to_14_held_batch_and_loan&#x27;:{
+                    band:contrast(cohort,&#x27;churn_group&#x27;,&#x27;loan_group&#x27;,&#x27;8–14&#x27;,band) for band in CHURN_GROUPS
+                    if band not in (&#x27;8–14&#x27;,&#x27;unknown&#x27;)},
+                &#x27;loan_vs_1_held_batch_and_churn&#x27;:{
+                    group:contrast(cohort,&#x27;loan_group&#x27;,&#x27;churn_group&#x27;,&#x27;1&#x27;,group) for group in (&#x27;2&#x27;,&#x27;3+&#x27;)},
+            }
+        result[name]=period
+    (HERE/&#x27;validation_summary.json&#x27;).write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print(f&#x27;Aggregated and standardized {len(rows)} historical cohort rows.&#x27;)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details></details><details><summary>06 只读取数入口与离线生成步骤</summary><details class="code-file"><summary>run_sql.py</summary><pre><code>&quot;&quot;&quot;Run the report&#x27;s SQL against an authorized read-only warehouse connection.&quot;&quot;&quot;
+
+from argparse import ArgumentParser
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+import json
+import os
+import re
+
+from run_validation import EVENT_CUTOFF, connect
+
+
+HERE = Path(__file__).resolve().parent
+FINANCE_CUTOFF = datetime.fromisoformat(&#x27;2026-12-13 07:20:43.006688&#x27;)
+QUERIES = {
+    &#x27;coverage_and_gaps&#x27;: (&#x27;late_cohort.sql&#x27;,&#x27;coverage_and_gaps.sql&#x27;),
+    &#x27;loan_and_churn&#x27;: (&#x27;late_cohort.sql&#x27;,&#x27;loan_and_churn.sql&#x27;),
+    &#x27;score_bands_and_ranks&#x27;: (&#x27;late_cohort.sql&#x27;,&#x27;score_bands_and_ranks.sql&#x27;),
+    &#x27;late_finance&#x27;: (&#x27;finance.sql&#x27;,),
+    &#x27;hit_finance&#x27;: (&#x27;hit_finance.sql&#x27;,),
+}
+
+
+def parse_json(text):
+    # A few DWS versions serialize decimal fractions without the leading zero.
+    pattern = r&#x27;(&quot;(?:[^&quot;\\]|\\.)*&quot;)|(?P&lt;lead&gt;[:\[,]\s*)(?P&lt;sign&gt;-?)\.(?P&lt;digit&gt;\d)&#x27;
+    fixed = re.sub(pattern, lambda m: m.group(0) if m.group(1) else
+                   m.group(&#x27;lead&#x27;)+m.group(&#x27;sign&#x27;)+&#x27;0.&#x27;+m.group(&#x27;digit&#x27;), text)
+    return json.loads(fixed, parse_float=Decimal)
+
+
+def execute(queries, folder):
+    params = {&#x27;cutoff&#x27;:EVENT_CUTOFF,&#x27;finance_cutoff&#x27;:FINANCE_CUTOFF,
+              &#x27;excluded_user_id&#x27;:int(os.environ[&#x27;RECALL_EXCLUDED_USER_ID&#x27;])}
+    rosters = &#x27;WITH recall_raw AS MATERIALIZED (\n&#x27; + (HERE/&#x27;rosters.sql&#x27;).read_text()
+    folder.mkdir(exist_ok=True,parents=True)
+    connection=connect()
+    try:
+        with connection.cursor() as cursor:
+            for statement in (&quot;SET TIME ZONE &#x27;America/Belize&#x27;&quot;,&#x27;SET LOCAL query_dop=1&#x27;,&quot;SET LOCAL work_mem=&#x27;32MB&#x27;&quot;,
+                              &quot;SET LOCAL statement_timeout=&#x27;180s&#x27;&quot;,&#x27;SET LOCAL enable_vector_engine=off&#x27;):
+                cursor.execute(statement)
+            cursor.execute(&quot;SELECT current_setting(&#x27;transaction_read_only&#x27;),current_setting(&#x27;transaction_isolation&#x27;)&quot;)
+            assert cursor.fetchone()==(&#x27;on&#x27;,&#x27;repeatable read&#x27;)
+            for name in queries:
+                sql=rosters + &#x27;&#x27;.join((HERE/path).read_text() for path in QUERIES[name])
+                cursor.execute(sql,params)
+                source=cursor.fetchall()
+                if name==&#x27;late_finance&#x27;:
+                    keys=[description[0] for description in cursor.description]
+                    result={row[0]:dict(zip(keys,row)) for row in source}
+                    for row in result.values():
+                        row[&#x27;matured_profit&#x27;]=row[&#x27;matured_repaid&#x27;]-row[&#x27;matured_principal&#x27;]
+                        row[&#x27;matured_profit_rate&#x27;]=row[&#x27;matured_profit&#x27;]/row[&#x27;matured_principal&#x27;]
+                else:
+                    result={}
+                    for section,payload in source:
+                        result.setdefault(section,[]).append(parse_json(payload))
+                (folder/(name+&#x27;.json&#x27;)).write_text(json.dumps(result,ensure_ascii=False,indent=2,default=str)+&#x27;\n&#x27;)
+                print(f&#x27;Saved {name}: {len(source)} aggregate rows.&#x27;,flush=True)
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def main():
+    parser=ArgumentParser(description=__doc__)
+    parser.add_argument(&#x27;--analysis&#x27;,choices=[*QUERIES,&#x27;all&#x27;],default=&#x27;all&#x27;)
+    parser.add_argument(&#x27;--output-dir&#x27;,type=Path,default=HERE/&#x27;recalculated&#x27;)
+    args=parser.parse_args()
+    execute(QUERIES if args.analysis==&#x27;all&#x27; else [args.analysis],args.output_dir)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details><details class="code-file"><summary>README.md</summary><pre><code># V4 迭代分析复算说明
+
+## 用已核验数据生成报告
+
+在源码包根目录执行以下命令。生成网页使用 Python 3 标准库。
+
+```sh
+python3 prepare_data.py --evidence-dir evidence --output data.json
+python3 build_report.py --data data.json --appendix appendix_sources --output index.html
+```
+
+`evidence/` 保存报告所用的汇总数据和原 V4 模型特征重要性依据。`template.html` 和 `report.css` 用于生成网页。
+
+## 用数仓复算汇总
+
+安装 `psycopg2`，为已授权的只读账号设置 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASSWORD`。通过 `RECALL_EXCLUDED_USER_ID` 提供原 7 日首提报告沿用的名单剔除项。
+
+```sh
+python3 appendix_sources/run_sql.py --analysis all --output-dir recalculated
+python3 appendix_sources/run_validation.py
+python3 appendix_sources/summarize_validation.py
+```
+
+`run_sql.py` 组合公共名单 SQL、对应批次或财务 SQL，并导出分组结果。统计范围截至 1205 批次，观察截点为 Belize 时间 2026-12-13 06:50:46.081213，窗口外回归的财务截点为同日 07:20:43.006688。订单到期日期取前一业务日及以前。复算使用数仓现存数据，原统计快照以 `evidence/` 的汇总为准。
+
+`run_validation.py` 统计各历史用户批次 D0–D6 内是否提单。`summarize_validation.py` 按借款次数和流失天数聚合，另在共同批次与同一借款次数的样本中做描述性对照。`executed_validation.sql` 固定观察截点，支持通过 `psql` 提供名单剔除参数后执行。
+</code></pre></details></details><details><summary>汇总证据和生成报告数据 · prepare_data.py</summary><pre><code>&quot;&quot;&quot;Build report data from verified aggregate sources. No user-level values are exported.&quot;&quot;&quot;
+from argparse import ArgumentParser
+from collections import defaultdict
+from decimal import Decimal
+from pathlib import Path
+from statistics import median
+import json
+
+
+KINDS = {&#x27;new&#x27;: &#x27;新增&#x27;, &#x27;active&#x27;: &#x27;活跃&#x27;, &#x27;all&#x27;: &#x27;总体&#x27;}
+CHURN_BANDS = [((0,7),&#x27;0–7 天&#x27;),((8,14),&#x27;8–14 天&#x27;),((15,30),&#x27;15–30 天&#x27;),((31,60),&#x27;31–60 天&#x27;),
+               ((61,90),&#x27;61–90 天&#x27;),((91,180),&#x27;91–180 天&#x27;),((181,None),&#x27;181 天及以上&#x27;)]
+LOAN_BANDS = [((1,1),&#x27;1 次&#x27;),((2,2),&#x27;2 次&#x27;),((3,3),&#x27;3 次&#x27;),((4,5),&#x27;4–5 次&#x27;),
+              ((6,10),&#x27;6–10 次&#x27;),((11,None),&#x27;11 次及以上&#x27;)]
+
+
+def source(folder, file):
+    return json.loads((folder/file).read_text(encoding=&#x27;utf-8&#x27;))
+
+
+def rate(number, denominator):
+    return number/denominator if denominator else None
+
+
+def bucket_count(counts, lo, hi):
+    return sum(number for value,number in counts.items() if value&gt;=lo and (hi is None or value&lt;=hi))
+
+
+def profiled(raw, sizes):
+    results = {}
+    for metric,bands in [(&#x27;loan&#x27;,LOAN_BANDS),(&#x27;churn&#x27;,CHURN_BANDS)]:
+        counts = {kind:defaultdict(int) for kind in KINDS}
+        for r in raw[&#x27;standardized&#x27;]:
+            if r[&#x27;metric&#x27;]==metric:
+                assert r[&#x27;value&#x27;] is not None
+                value = int(r[&#x27;value&#x27;])
+                counts[r[&#x27;kind&#x27;]][value] += r[&#x27;users&#x27;]
+                counts[&#x27;all&#x27;][value] += r[&#x27;users&#x27;]
+        table = [{&#x27;label&#x27;:label,&#x27;counts&#x27;:{k:bucket_count(counts[k],lo,hi) for k in KINDS}}
+                 for (lo,hi),label in bands]
+        summaries = {}
+        for kind in KINDS:
+            assert sizes[kind]==sum(counts[kind].values())==sum(r[&#x27;counts&#x27;][kind] for r in table)
+            values = [value for value,users in counts[kind].items() for _ in range(users)]
+            summaries[kind] = {&#x27;median&#x27;:median(values),&#x27;mean&#x27;:sum(values)/len(values),&#x27;min&#x27;:min(values),&#x27;max&#x27;:max(values)}
+            if metric==&#x27;loan&#x27;:
+                summaries[kind][&#x27;one_or_two&#x27;]=counts[kind][1]+counts[kind][2]
+        results[metric] = {&#x27;bands&#x27;:table,&#x27;summary&#x27;:summaries}
+    results[&#x27;missing_source_users&#x27;] = sum(r[&#x27;users&#x27;]-r[&#x27;stored_churn_users&#x27;] for r in raw[&#x27;coverage&#x27;])
+    results[&#x27;offsets&#x27;]=raw[&#x27;field_differences&#x27;]
+    return results
+
+
+def financial_row(label, r, application_orders):
+    principal = Decimal(r.get(&#x27;matured_principal&#x27;,r.get(&#x27;principal&#x27;)))
+    repaid = Decimal(r.get(&#x27;matured_repaid&#x27;,r.get(&#x27;repaid&#x27;)))
+    return {&#x27;label&#x27;:label,&#x27;applications&#x27;:application_orders,&#x27;funded&#x27;:r[&#x27;funded_orders&#x27;],&#x27;matured&#x27;:r[&#x27;matured_orders&#x27;],
+            &#x27;principal&#x27;:float(principal),&#x27;repaid&#x27;:float(repaid),&#x27;profit&#x27;:float(repaid-principal),&#x27;profit_rate&#x27;:float((repaid-principal)/principal)}
+
+
+def save_validation(folder, result_path, summary_path):
+    raw = json.loads(result_path.read_text(encoding=&#x27;utf-8&#x27;))
+    summary = json.loads(summary_path.read_text(encoding=&#x27;utf-8&#x27;))
+    control = raw[&#x27;control&#x27;]
+    assert raw[&#x27;complete&#x27;] and not control[&#x27;incomplete_windows&#x27;]
+    controls = {
+        &#x27;memberships&#x27;:control[&#x27;membership_count&#x27;], &#x27;applications_in_window&#x27;:control[&#x27;applied_memberships&#x27;],
+        &#x27;unique_recalled&#x27;:control[&#x27;unique_users&#x27;], &#x27;unique_applied&#x27;:control[&#x27;applied_unique_users&#x27;],
+        &#x27;batches&#x27;:control[&#x27;distinct_batches&#x27;], &#x27;incomplete&#x27;:control[&#x27;incomplete_windows&#x27;],
+        &#x27;unknown_settlement&#x27;:control[&#x27;members_without_prior_settlement&#x27;], &#x27;open_funding&#x27;:control[&#x27;members_with_open_funding&#x27;],
+        &#x27;read_snapshot_beijing&#x27;:raw[&#x27;read_snapshot_beijing&#x27;], &#x27;analysis_cutoff_belize&#x27;:raw[&#x27;event_cutoff_belize&#x27;],
+    }
+    (folder/&#x27;full_sample_summary.json&#x27;).write_text(json.dumps({&#x27;controls&#x27;:controls,**summary},ensure_ascii=False,indent=2)+&#x27;\n&#x27;,encoding=&#x27;utf-8&#x27;)
+
+
+def build(folder):
+    old = source(folder,&#x27;seven_day_report.json&#x27;)
+    overview = {r[&#x27;scope&#x27;]:r for r in old[&#x27;overview&#x27;]}
+    split = source(folder,&#x27;last_recall_population.json&#x27;)
+    cohort_size = split[&#x27;total&#x27;]
+    sizes = {k:v[&#x27;users&#x27;] for k,v in split[&#x27;groups&#x27;].items()}
+    sizes[&#x27;all&#x27;]=cohort_size
+    full_return = overview[&#x27;first_all_return&#x27;]
+    hit = overview[&#x27;first_seven_day&#x27;]
+    assert full_return[&#x27;application_users&#x27;]-hit[&#x27;application_users&#x27;]==cohort_size==3113
+    audit = source(folder,&#x27;coverage_pattern.json&#x27;)
+    assert audit[&#x27;unmatched_unique_users&#x27;]==cohort_size
+    assert audit[&#x27;report_snapshot&#x27;]==old[&#x27;snapshot&#x27;]
+    coverage = {r[&#x27;bucket&#x27;]:{} for r in audit[&#x27;rows&#x27;] if r[&#x27;section&#x27;]==&#x27;cross_counts&#x27;}
+    for item in audit[&#x27;rows&#x27;]:
+        if item[&#x27;section&#x27;]==&#x27;cross_counts&#x27;:
+            coverage[item[&#x27;bucket&#x27;]][item[&#x27;subgroup&#x27;]]=item[&#x27;n&#x27;]
+    assert sum(sum(values.values()) for values in coverage.values())==cohort_size
+
+    change_to_active = source(folder,&#x27;active_window.json&#x27;)
+    active_window = change_to_active[&#x27;windows&#x27;]
+    active_new = next(r[&#x27;users&#x27;] for r in change_to_active[&#x27;groups&#x27;] if not r[&#x27;prior_active&#x27;] and
+                      r[&#x27;prior_new&#x27;] and r[&#x27;nearby_batch&#x27;]==&#x27;active_batch_exists&#x27;)
+    assert sum(active_window.values())==cohort_size
+    assert active_window[&#x27;active_batch_exists&#x27;]+active_window[&#x27;new_batch_only&#x27;]==sum(r[&#x27;recent_batch_exists&#x27;] for r in coverage.values())
+    assert sum(r[&#x27;users&#x27;] for r in change_to_active[&#x27;groups&#x27;] if not r[&#x27;prior_active&#x27;])==sizes[&#x27;new&#x27;]
+
+    weight = source(folder,&#x27;group_weight.json&#x27;)
+    for kind in sizes:
+        if kind!=&#x27;all&#x27;:
+            assert weight[kind][&#x27;late&#x27;]==sizes[kind]
+    gap = source(folder,&#x27;recall_gap.json&#x27;)
+    long_gap = source(folder,&#x27;long_gap_batches.json&#x27;)
+    assert gap[&#x27;total_users&#x27;]==sum(g[&#x27;users&#x27;] for g in gap[&#x27;groups&#x27;])==cohort_size
+    assert sum(r[&#x27;users&#x27;] for r in long_gap[&#x27;rows&#x27;])==long_gap[&#x27;verified_total&#x27;]==gap[&#x27;groups&#x27;][-1][&#x27;users&#x27;]
+
+    baseline_finance = source(folder,&#x27;late_order_finance.json&#x27;)
+    first = baseline_finance[&#x27;metrics&#x27;][&#x27;first&#x27;]
+    lifetime = baseline_finance[&#x27;metrics&#x27;][&#x27;all_from_first&#x27;]
+    assert first[&#x27;applications&#x27;]==first[&#x27;users&#x27;]==lifetime[&#x27;users&#x27;]==cohort_size
+    assert first[&#x27;matured_orders&#x27;]&lt;=lifetime[&#x27;matured_orders&#x27;]
+    score = source(folder,&#x27;recall_score.json&#x27;)
+    for kind in (&#x27;active&#x27;,&#x27;new&#x27;):
+        assert score[&#x27;summary&#x27;][kind][&#x27;total&#x27;]==sizes[kind]
+    feature = source(folder,&#x27;v4_feature_evidence.json&#x27;)
+
+    result = {
+        &#x27;data_scope&#x27;:{&#x27;cohort_cutoff_beijing&#x27;:old[&#x27;snapshot&#x27;][&#x27;cutoff_beijing&#x27;],&#x27;cohort_cutoff_belize&#x27;:old[&#x27;snapshot&#x27;][&#x27;cutoff_belize&#x27;],
+                      &#x27;finance_cutoff_beijing&#x27;:baseline_finance[&#x27;as_of_beijing&#x27;], &#x27;maturity_through&#x27;:baseline_finance[&#x27;maturity_through_belize&#x27;],
+                      &#x27;last_recall_date&#x27;:old[&#x27;cohort&#x27;][&#x27;latest_recall&#x27;][:10],&#x27;batch_sources&#x27;:len(old[&#x27;cohort&#x27;][&#x27;recall_sources&#x27;])},
+        &#x27;cohort&#x27;:{&#x27;recalled_users&#x27;:old[&#x27;cohort&#x27;][&#x27;distinct_users&#x27;],&#x27;memberships&#x27;:old[&#x27;cohort&#x27;][&#x27;membership_count&#x27;],
+                  &#x27;return_users&#x27;:full_return[&#x27;application_users&#x27;],&#x27;return_records&#x27;:full_return[&#x27;application_orders&#x27;],
+                  &#x27;hit_users&#x27;:hit[&#x27;application_users&#x27;],&#x27;hit_records&#x27;:hit[&#x27;application_orders&#x27;],
+                  &#x27;late_users&#x27;:cohort_size,&#x27;late_records&#x27;:full_return[&#x27;application_orders&#x27;]-hit[&#x27;application_orders&#x27;],
+                  &#x27;sizes&#x27;:sizes},
+        &#x27;paths&#x27;:{&#x27;any_batch&#x27;:coverage,&#x27;active_window&#x27;:active_window,&#x27;eligible_window_new_users&#x27;:active_new,
+                 &#x27;prior_active_count&#x27;:change_to_active[&#x27;prior_active&#x27;],&#x27;assignment_weights&#x27;:weight},
+        &#x27;gaps&#x27;:gap,&#x27;longest_recall_batches&#x27;:long_gap[&#x27;rows&#x27;],
+        &#x27;finance&#x27;:{&#x27;late&#x27;:[financial_row(&#x27;每人首提&#x27;,first,first[&#x27;applications&#x27;]), financial_row(&#x27;从首提起累计&#x27;,lifetime,lifetime[&#x27;applications&#x27;])],
+                   &#x27;hit&#x27;:[financial_row(&#x27;7 日首提&#x27;,hit,hit[&#x27;application_orders&#x27;]),
+                          financial_row(&#x27;7 日命中用户累计&#x27;,overview[&#x27;cumulative_seven_day&#x27;],None)]},
+        &#x27;profile&#x27;:profiled(source(folder,&#x27;loans_and_churn.json&#x27;),sizes),
+        &#x27;score&#x27;:score,&#x27;model&#x27;:feature,
+        &#x27;full_sample&#x27;:source(folder,&#x27;full_sample_summary.json&#x27;),
+    }
+    assert result[&#x27;cohort&#x27;][&#x27;memberships&#x27;]==result[&#x27;full_sample&#x27;][&#x27;controls&#x27;][&#x27;memberships&#x27;]
+    assert result[&#x27;full_sample&#x27;][&#x27;controls&#x27;][&#x27;applications_in_window&#x27;]==11613
+    return result
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument(&#x27;--evidence-dir&#x27;,type=Path,default=Path(__file__).resolve().parent/&#x27;evidence&#x27;)
+    parser.add_argument(&#x27;--output&#x27;,type=Path,default=Path(__file__).resolve().parent/&#x27;data.json&#x27;)
+    parser.add_argument(&#x27;--validation-result&#x27;,type=Path)
+    parser.add_argument(&#x27;--validation-summary&#x27;,type=Path)
+    options = parser.parse_args()
+    if bool(options.validation_result)!=bool(options.validation_summary):
+        parser.error(&#x27;--validation-result and --validation-summary are used together&#x27;)
+    if options.validation_result:
+        save_validation(options.evidence_dir,options.validation_result,options.validation_summary)
+    data = build(options.evidence_dir)
+    options.output.write_text(json.dumps(data,ensure_ascii=False,indent=2)+&#x27;\n&#x27;,encoding=&#x27;utf-8&#x27;)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details><details><summary>生成网页版报告 · build_report.py</summary><pre><code>&quot;&quot;&quot;Render the standalone dark report from aggregated evidence and public appendix files.&quot;&quot;&quot;
+from argparse import ArgumentParser
+from html import escape
+from pathlib import Path
+import json
+
+
+ROOT = Path(__file__).resolve().parent
+REFERENCE = &#x27;https://wangchl03.github.io/report/recall-decision-engine-brief-7d/&#x27;
+KINDS = {&#x27;new&#x27;:&#x27;新增&#x27;,&#x27;active&#x27;:&#x27;活跃&#x27;,&#x27;all&#x27;:&#x27;总体&#x27;}
+CHURN = (&#x27;8–14&#x27;,&#x27;15–30&#x27;,&#x27;31–60&#x27;,&#x27;61–90&#x27;,&#x27;91–180&#x27;,&#x27;181+&#x27;)
+
+
+def number(value):
+    return &#x27;—&#x27; if value is None else f&#x27;{value:,.0f}&#x27;
+
+
+def pct(value):
+    return &#x27;—&#x27; if value is None else f&#x27;{value:.2%}&#x27;
+
+
+def pp(value):
+    return &#x27;—&#x27; if value is None else f&#x27;{100*value:+.2f} 个百分点&#x27;
+
+
+def time_sec(value):
+    return value.replace(&#x27;T&#x27;,&#x27; &#x27;)[:19]
+
+
+def td(value):
+    return escape(str(value))
+
+
+def card(label, value, description, unit=&#x27;&#x27;):
+    small = f&#x27; &lt;small&gt;{td(unit)}&lt;/small&gt;&#x27; if unit else &#x27;&#x27;
+    return (f&#x27;&lt;article class=&quot;kpi&quot;&gt;&lt;span class=&quot;label&quot;&gt;{td(label)}&lt;/span&gt;&#x27;
+            f&#x27;&lt;strong class=&quot;value&quot;&gt;{td(value)}{small}&lt;/strong&gt;&lt;p class=&quot;note&quot;&gt;{td(description)}&lt;/p&gt;&lt;/article&gt;&#x27;)
+
+
+def cards(*items):
+    return &#x27;&lt;div class=&quot;kpi-grid&quot;&gt;&#x27;+&#x27;&#x27;.join(items)+&#x27;&lt;/div&gt;&#x27;
+
+
+def bars(rows, label, cap=None):
+    cap = cap or max((value for _,value,_,_ in rows),default=1) or 1
+    out = []
+    for name, value, shown, tone in rows:
+        width = min(100,max(0,value*100/cap))
+        out.append(f&#x27;&lt;div class=&quot;bar-row&quot;&gt;&lt;span class=&quot;bar-label&quot;&gt;{td(name)}&lt;/span&gt;&#x27;
+                   f&#x27;&lt;span class=&quot;bar-track&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;bar-fill {tone}&quot; style=&quot;--bar-width:{width:.3f}%&quot;&gt;&lt;/span&gt;&lt;/span&gt;&#x27;
+                   f&#x27;&lt;span class=&quot;value&quot;&gt;{td(shown)}&lt;/span&gt;&lt;/div&gt;&#x27;)
+    return f&#x27;&lt;div class=&quot;bar-chart&quot; role=&quot;group&quot; aria-label=&quot;{td(label)}&quot;&gt;&#x27;+&#x27;&#x27;.join(out)+&#x27;&lt;/div&gt;&#x27;
+
+
+def details_table(title, headers, values, note=&#x27;&#x27;):
+    heading = &#x27;&lt;thead&gt;&lt;tr&gt;&#x27;+&#x27;&#x27;.join(f&#x27;&lt;th scope=&quot;col&quot;&gt;{td(value)}&lt;/th&gt;&#x27; for value in headers)+&#x27;&lt;/tr&gt;&lt;/thead&gt;&#x27;
+    body = &#x27;&lt;tbody&gt;&#x27;+&#x27;&#x27;.join(&#x27;&lt;tr&gt;&#x27;+&#x27;&#x27;.join(
+        f&#x27;&lt;th scope=&quot;row&quot;&gt;{td(value)}&lt;/th&gt;&#x27; if i==0 else f&#x27;&lt;td&gt;{td(value)}&lt;/td&gt;&#x27;
+        for i,value in enumerate(row))+&#x27;&lt;/tr&gt;&#x27; for row in values)+&#x27;&lt;/tbody&gt;&#x27;
+    paragraph = f&#x27;&lt;p class=&quot;chart-note&quot;&gt;{td(note)}&lt;/p&gt;&#x27; if note else &#x27;&#x27;
+    return (f&#x27;&lt;details&gt;&lt;summary&gt;{td(title)}&lt;/summary&gt;&#x27;
+            f&#x27;&lt;div class=&quot;table-scroll&quot;&gt;&lt;table aria-label=&quot;{td(title)}&quot;&gt;{heading}{body}&lt;/table&gt;&lt;/div&gt;{paragraph}&lt;/details&gt;&#x27;)
+
+
+def section(anchor, title, sub, body):
+    return f&#x27;&lt;section id=&quot;{anchor}&quot;&gt;&lt;header class=&quot;section-head&quot;&gt;&lt;h2&gt;{td(title)}&lt;/h2&gt;&lt;p&gt;{td(sub)}&lt;/p&gt;&lt;/header&gt;{body}&lt;/section&gt;&#x27;
+
+
+def profiles(profile, sizes, metric):
+    grid = profile[metric]
+    return [(row[&#x27;label&#x27;],*(f&#x27;{number(row[&quot;counts&quot;][k])}（{pct(row[&quot;counts&quot;][k]/sizes[k])}）&#x27;
+                            for k in (&#x27;new&#x27;,&#x27;active&#x27;,&#x27;all&#x27;)))
+            for row in grid[&#x27;bands&#x27;] if row[&#x27;counts&#x27;][&#x27;all&#x27;]]
+
+
+def conclusions(d):
+    c,s,p = d[&#x27;cohort&#x27;],d[&#x27;full_sample&#x27;],d[&#x27;profile&#x27;]
+    history = s[&#x27;full_history&#x27;][&#x27;all&#x27;][&#x27;churn&#x27;]
+    return section(&#x27;summary&#x27;,&#x27;结论&#x27;,&#x27;用全量批次复核模型特征，用回归缺口确定下一轮召回试验人群。&#x27;,
+        cards(card(&#x27;纳入全量验证&#x27;,number(c[&#x27;memberships&#x27;]),f&#x27;{number(c[&quot;recalled_users&quot;])} 名用户 · 28 个批次&#x27;,&#x27;人次&#x27;),
+              card(&#x27;8–14 天流失用户 7 日提单率&#x27;,pct(history[&#x27;8–14&#x27;][&#x27;rate&#x27;]),f&#x27;31–60 天为 {pct(history[&quot;31–60&quot;][&quot;rate&quot;])}&#x27;),
+              card(&#x27;7 日窗口外回归&#x27;,number(c[&#x27;late_users&#x27;]),f&#x27;占最终提单用户 {pct(c[&quot;late_users&quot;]/c[&quot;return_users&quot;])}&#x27;,&#x27;人&#x27;),
+              card(&#x27;其中成功借款 1–2 次&#x27;,pct(p[&#x27;loan&#x27;][&#x27;summary&#x27;][&#x27;all&#x27;][&#x27;one_or_two&#x27;]/c[&#x27;late_users&#x27;]),
+                   f&#x27;合计 {number(p[&quot;loan&quot;][&quot;summary&quot;][&quot;all&quot;][&quot;one_or_two&quot;])} 人&#x27;))+
+        &#x27;&lt;div class=&quot;grid-2&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;V4 优先增强流失天数的贡献&lt;/h3&gt;&#x27;
+        &#x27;&lt;p&gt;统一实际结清时间与评分截点，验证分段表达和新增／活跃场景交互。用时间外样本选择能提升高分提单覆盖的版本。&lt;/p&gt;&lt;/article&gt;&#x27;
+        &#x27;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;借款 1–2 次优先扩大后续活跃召回&lt;/h3&gt;&#x27;
+        &#x27;&lt;p&gt;从新增召回满 7 日仍未提单且当前符合准入的人开始，按借款 1 次和 2 次分别测试更强的覆盖与触达。&lt;/p&gt;&lt;/article&gt;&lt;/div&gt;&#x27;)
+
+
+def model_check(d):
+    f,model = d[&#x27;full_sample&#x27;],d[&#x27;model&#x27;]
+    all_sample = f[&#x27;full_history&#x27;][&#x27;all&#x27;]
+    match = all_sample[&#x27;churn_vs_8_to_14_held_batch_and_loan&#x27;][&#x27;15–30&#x27;]
+    recent = f[&#x27;november_december&#x27;][&#x27;all&#x27;][&#x27;churn_vs_8_to_14_held_batch_and_loan&#x27;][&#x27;15–30&#x27;]
+    recent_churn = f[&#x27;november_december&#x27;][&#x27;all&#x27;][&#x27;churn&#x27;]
+    comparison = [(label,key) for label,key in ((&#x27;8–12 月&#x27;,&#x27;full_history&#x27;),(&#x27;11–12 月&#x27;,&#x27;november_december&#x27;))]
+    matched_rows = []
+    for label, period in comparison:
+        for kind in (&#x27;all&#x27;,&#x27;new&#x27;,&#x27;active&#x27;):
+            item=f[period][kind][&#x27;churn_vs_8_to_14_held_batch_and_loan&#x27;][&#x27;15–30&#x27;]
+            matched_rows.append((f&#x27;{label} · {KINDS[kind]}&#x27;,number(item[&#x27;strata&#x27;]),pct(item[&#x27;weighted_benchmark_rate&#x27;]),
+                                 pct(item[&#x27;weighted_target_rate&#x27;]),pp(item[&#x27;weighted_rate_difference&#x27;])))
+    chart = bars([(g+&#x27; 天&#x27; if g!=&#x27;181+&#x27; else &#x27;181 天及以上&#x27;,all_sample[&#x27;churn&#x27;][g][&#x27;rate&#x27;],pct(all_sample[&#x27;churn&#x27;][g][&#x27;rate&#x27;]),
+                   &#x27;positive&#x27; if g in (&#x27;8–14&#x27;,&#x27;15–30&#x27;) else &#x27;neutral&#x27;) for g in CHURN],&#x27;全量批次按流失天数的 7 日提单率&#x27;,0.20)
+    data_rows = [(g+&#x27; 天&#x27; if g!=&#x27;181+&#x27; else &#x27;181 天及以上&#x27;,*(
+        f&#x27;{number(f[&quot;full_history&quot;][k][&quot;churn&quot;][g][&quot;applied&quot;])}/{number(f[&quot;full_history&quot;][k][&quot;churn&quot;][g][&quot;members&quot;])} &#x27;
+        f&#x27;（{pct(f[&quot;full_history&quot;][k][&quot;churn&quot;][g][&quot;rate&quot;])}）&#x27; for k in (&#x27;new&#x27;,&#x27;active&#x27;,&#x27;all&#x27;))) for g in CHURN]
+    churn = next(row for row in model[&#x27;features&#x27;] if row[&#x27;feature&#x27;]==&#x27;rc_recomputed_churn_days&#x27;)
+    return section(&#x27;evidence&#x27;,&#x27;全量样本验证&#x27;,&#x27;基于每次入选时可见的数据，观察召回当天至第 6 天是否实际提单。&#x27;,
+        f&#x27;&lt;div class=&quot;grid-2&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;流失天数与 7 日提单率&lt;/h3&gt;{chart}&#x27;
+        f&#x27;&lt;p class=&quot;chart-note&quot;&gt;{number(f[&quot;controls&quot;][&quot;applications_in_window&quot;])} / {number(f[&quot;controls&quot;][&quot;memberships&quot;])} 人次在各自窗口内提单，&#x27;
+        f&#x27;总体提单率 {pct(f[&quot;controls&quot;][&quot;applications_in_window&quot;]/f[&quot;controls&quot;][&quot;memberships&quot;])}。&lt;/p&gt;&lt;/article&gt;&#x27;
+        &#x27;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;同批次、同借款次数对齐&lt;/h3&gt;&#x27;
+        f&#x27;&lt;p&gt;8–14 天组为 &lt;strong&gt;{pct(match[&quot;weighted_benchmark_rate&quot;])}&lt;/strong&gt;，15–30 天组为 &lt;strong&gt;{pct(match[&quot;weighted_target_rate&quot;])}&lt;/strong&gt;，&#x27;
+        f&#x27;后者低 &lt;strong&gt;{100*abs(match[&quot;weighted_rate_difference&quot;]):.2f} 个百分点&lt;/strong&gt;。&#x27;
+        f&#x27;11–12 月按相同方法复核，差距仍有 &lt;strong&gt;{100*abs(recent[&quot;weighted_rate_difference&quot;]):.2f} 个百分点&lt;/strong&gt;。&lt;/p&gt;&#x27;
+        f&#x27;{bars([(&quot;8–14 天&quot;,match[&quot;weighted_benchmark_rate&quot;],pct(match[&quot;weighted_benchmark_rate&quot;]),&quot;positive&quot;),(&quot;15–30 天&quot;,match[&quot;weighted_target_rate&quot;],pct(match[&quot;weighted_target_rate&quot;]),&quot;neutral&quot;)],&quot;分层后 7 日提单率&quot;,0.20)}&#x27;
+        f&#x27;&lt;p class=&quot;chart-note&quot;&gt;11–12 月，91–180 天与 181 天以上组分别为 {pct(recent_churn[&quot;91–180&quot;][&quot;rate&quot;])} 和 &#x27;
+        f&#x27;{pct(recent_churn[&quot;181+&quot;][&quot;rate&quot;])}。长尾分段和独立贡献需用时间外样本检验。历史获额、风控和触达配置也可能影响提单。&lt;/p&gt;&lt;/article&gt;&lt;/div&gt;&#x27;+
+        details_table(&#x27;展开流失天数分档的提单底数&#x27;,(&#x27;流失天数&#x27;,&#x27;新增提单／分母&#x27;,&#x27;活跃提单／分母&#x27;,&#x27;总体提单／分母&#x27;),data_rows,
+                      f&#x27;另有 {f[&quot;controls&quot;][&quot;unknown_settlement&quot;]} 人次缺历史结清日期，均无窗口内提单。&#x27;
+                      f&#x27;{f[&quot;controls&quot;][&quot;open_funding&quot;]} 人次在召回日仍有在贷，剔除后，各档提单率的整体关系一致。&#x27;)+
+        details_table(&#x27;展开同批次、同借款次数对齐结果&#x27;,(&#x27;时期与客群&#x27;,&#x27;共有分层数&#x27;,&#x27;8–14 天&#x27;,&#x27;15–30 天&#x27;,&#x27;后者差异&#x27;),matched_rows,
+                      &#x27;仅比较同时存在两档流失样本的同批次、同借款档位。每层使用两档样本量的调和权重，汇总两档提单率。&#x27;)+
+        &#x27;&lt;article class=&quot;insight&quot;&gt;&lt;h3&gt;V4 当前有流失天数特征，下一版要验证它的独立贡献&lt;/h3&gt;&#x27;
+        f&#x27;&lt;p&gt;&lt;code&gt;{td(churn[&quot;feature&quot;])}&lt;/code&gt; 在现有模型的分裂增益中排名第 {churn[&quot;rank&quot;]}，占 {float(churn[&quot;percent_of_gain&quot;]):.4f}%。&#x27;
+        &#x27;当前沉默天数、结清后末次回访距今也反映时间状态。现有 V4 预测未来 96 小时内提单，本页用 7 个业务自然日检验召回表现。&#x27;
+        f&#x27; &lt;a href=&quot;{td(model[&quot;feature_dictionary_url&quot;])}&quot;&gt;查看 V4 特征字典&lt;/a&gt; · &#x27;
+        f&#x27;&lt;a href=&quot;{td(model[&quot;model_brief_url&quot;])}&quot;&gt;查看 V4 模型简报&lt;/a&gt;&lt;/p&gt;&lt;/article&gt;&#x27;)
+
+
+def coverage_review(d):
+    c,p,g = d[&#x27;cohort&#x27;],d[&#x27;paths&#x27;],d[&#x27;gaps&#x27;]
+    near,only_new,no_batch = (p[&#x27;active_window&#x27;][key] for key in (&#x27;active_batch_exists&#x27;,&#x27;new_batch_only&#x27;,&#x27;no_batch&#x27;))
+    path = p[&#x27;any_batch&#x27;]
+    weight = p[&#x27;assignment_weights&#x27;]
+    near_new = p[&#x27;eligible_window_new_users&#x27;]
+    rates = bars([(&#x27;有活跃批次&#x27;,near,number(near)+&#x27; 人&#x27;,&#x27;positive&#x27;),(&#x27;只有新增批次&#x27;,only_new,number(only_new)+&#x27; 人&#x27;,&#x27;neutral&#x27;),
+                  (&#x27;该窗口无批次&#x27;,no_batch,number(no_batch)+&#x27; 人&#x27;,&#x27;amber&#x27;)],&#x27;首提前可覆盖批次的分布&#x27;,c[&#x27;late_users&#x27;])
+    gaps = [(str(r[&#x27;start&#x27;]) if r[&#x27;start&#x27;]==r[&#x27;end&#x27;] else f&#x27;{r[&quot;start&quot;]}–{r[&quot;end&quot;]}&#x27;,r[&#x27;users&#x27;]) for r in g[&#x27;groups&#x27;]]
+    return section(&#x27;return-gap&#x27;,&#x27;回归覆盖缺口&#x27;,&#x27;把订单口径的覆盖率和去重用户的回归缺口分别核对。&#x27;,
+        cards(card(&#x27;7 日首提订单占比&#x27;,pct(c[&#x27;hit_records&#x27;]/c[&#x27;return_records&#x27;]),f&#x27;{number(c[&quot;hit_records&quot;])} / {number(c[&quot;return_records&quot;])} 笔首提，按订单号去重&#x27;),
+              card(&#x27;最终提单的去重用户&#x27;,number(c[&#x27;return_users&#x27;]),f&#x27;其中 {number(c[&quot;hit_users&quot;])} 人命中过任一批次 7 日首提&#x27;,&#x27;人&#x27;),
+              card(&#x27;未命中 7 日首提用户&#x27;,number(c[&#x27;late_users&#x27;]),f&#x27;新增 {number(c[&quot;sizes&quot;][&quot;new&quot;])} · 活跃 {number(c[&quot;sizes&quot;][&quot;active&quot;])}&#x27;,&#x27;人&#x27;))+
+        &#x27;&lt;div class=&quot;grid-2&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;首提时为什么没有归入批次的 7 日首提&lt;/h3&gt;&#x27;
+        f&#x27;{rates}&lt;p class=&quot;chart-note&quot;&gt;按首次提单日及前 6 个 Belize 自然日查询召回名单。该范围内有活跃批次的 {number(near)} 人均未进入对应活跃名单。&lt;/p&gt;&#x27;
+        f&#x27;&lt;p&gt;最近一次为新增的 {number(c[&quot;sizes&quot;][&quot;new&quot;])} 人里，有 &lt;strong&gt;{number(near_new)} 人（{pct(near_new/c[&quot;sizes&quot;][&quot;new&quot;]) }）&lt;/strong&gt;&#x27;
+        &#x27;首提前存在可覆盖的活跃批次。这部分支持优先测试新增客群向活跃批次的接续覆盖。&lt;/p&gt;&lt;/article&gt;&#x27;
+        &#x27;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;首提距最近一次入选的天数&lt;/h3&gt;&#x27;
+        f&#x27;{bars([(gname+&quot; 天&quot;,n,number(n)+&quot; 人&quot;,&quot;positive&quot; if i&lt;2 else &quot;neutral&quot;) for i,(gname,n) in enumerate(gaps)],&quot;首次提单距最近一次入选召回的分布&quot;,1500)}&#x27;
+        f&#x27;&lt;p class=&quot;chart-note&quot;&gt;中位数 {g[&quot;median&quot;]} 天，7–14 天内回归 {number(sum(n for _,n in gaps[:2]))} 人，&#x27;
+        f&#x27;占 {pct(sum(n for _,n in gaps[:2])/c[&quot;late_users&quot;])}。召回日记为 D0，7 日窗口为 D0–D6。&lt;/p&gt;&lt;/article&gt;&lt;/div&gt;&#x27;+
+        details_table(&#x27;展开首提前入选次数和可覆盖批次&#x27;,(&#x27;首提前入选次数&#x27;,&#x27;有批次但未入选&#x27;,&#x27;当时无可覆盖批次&#x27;,&#x27;合计&#x27;),
+            [(name,number(path[key][&#x27;recent_batch_exists&#x27;]),number(path[key][&#x27;no_recent_batch&#x27;]),number(sum(path[key].values())))
+             for name,key in [(&#x27;1 批&#x27;,&#x27;one_batch&#x27;),(&#x27;2 批及以上&#x27;,&#x27;multiple_batches&#x27;)]],
+             &#x27;这里同时检查新增与活跃批次。多次入选且首提时有可覆盖批次的人共 1,079 名。名单可核实入选，实际触达以发送记录为准。&#x27;)+
+        details_table(&#x27;展开新增、活跃的基数和占比&#x27;,(&#x27;最近一次入选类型&#x27;,&#x27;去重召回人数&#x27;,&#x27;最终提单人数&#x27;,&#x27;窗口外回归人数&#x27;,&#x27;占本组召回&#x27;,&#x27;占本组回归&#x27;),
+            [(KINDS[k],number(weight[k][&#x27;recalled&#x27;]),number(weight[k][&#x27;returned&#x27;]),number(weight[k][&#x27;late&#x27;]),weight[k][&#x27;late_share_of_recalled&#x27;],
+              weight[k][&#x27;late_share_of_returned&#x27;]) for k in (&#x27;new&#x27;,&#x27;active&#x27;)],
+              &#x27;有首提的用户按首提前最后一次入选归组，其余用户按观察截止前最后一次入选归组。&#x27;)+
+        details_table(&#x27;展开 91–114 天间隔对应的最近召回批次&#x27;,(&#x27;上次召回批次&#x27;,&#x27;人数&#x27;,&#x27;最短间隔&#x27;,&#x27;最长间隔&#x27;),
+            [(KINDS[r[&#x27;kind&#x27;]]+&#x27; &#x27;+r[&#x27;last_recall_date&#x27;][5:].replace(&#x27;-&#x27;,&#x27;&#x27;),number(r[&#x27;users&#x27;]),r[&#x27;shortest_gap&#x27;],r[&#x27;longest_gap&#x27;]) for r in d[&#x27;longest_recall_batches&#x27;]],
+            &#x27;0819 为合并名单中记录的实际召回日。&#x27;))
+
+
+def profile_review(d):
+    c,p,s = d[&#x27;cohort&#x27;],d[&#x27;profile&#x27;],d[&#x27;score&#x27;]
+    sizes = c[&#x27;sizes&#x27;]
+    loan, churn = p[&#x27;loan&#x27;][&#x27;summary&#x27;],p[&#x27;churn&#x27;][&#x27;summary&#x27;]
+    raw_bands = [(&#x27;01_0_1&#x27;,&#x27;0–1&#x27;),(&#x27;02_1_10&#x27;,&#x27;&gt;1 至 10&#x27;),(&#x27;03_10_30&#x27;,&#x27;&gt;10 至 30&#x27;),(&#x27;04_30_50&#x27;,&#x27;&gt;30 至 50&#x27;),
+                 (&#x27;05_50_70&#x27;,&#x27;&gt;50 至 70&#x27;),(&#x27;06_70_90&#x27;,&#x27;&gt;70 至 90&#x27;),(&#x27;07_90_100&#x27;,&#x27;&gt;90 至 100&#x27;),(&#x27;08_100_plus&#x27;,&#x27;&gt;100&#x27;)]
+    indexed = {(r[&#x27;kind&#x27;],r[&#x27;band&#x27;]):r[&#x27;users&#x27;] for r in s[&#x27;raw_bands&#x27;]}
+    ranks = [(KINDS[k],s[&#x27;summary&#x27;][k][&#x27;top_third&#x27;]/s[&#x27;summary&#x27;][k][&#x27;scored&#x27;],s[&#x27;summary&#x27;][k][&#x27;top_third_pct&#x27;],
+               &#x27;positive&#x27; if k==&#x27;new&#x27; else &#x27;neutral&#x27;) for k in (&#x27;new&#x27;,&#x27;active&#x27;)]
+    median_bars = [(KINDS[k],churn[k][&#x27;median&#x27;],number(churn[k][&#x27;median&#x27;])+&#x27; 天&#x27;,
+                    &#x27;positive&#x27; if k==&#x27;all&#x27; else &#x27;neutral&#x27;) for k in (&#x27;new&#x27;,&#x27;active&#x27;,&#x27;all&#x27;)]
+    return section(&#x27;profile&#x27;,&#x27;窗口外回归用户画像&#x27;,&#x27;取每人首次提单前最后一次入选的召回批次。&#x27;,
+       f&#x27;&lt;div class=&quot;grid-3&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;累计成功借款 1–2 次占比&lt;/h3&gt;&#x27;
+       f&#x27;{bars([(KINDS[k],loan[k][&quot;one_or_two&quot;]/sizes[k],pct(loan[k][&quot;one_or_two&quot;]/sizes[k]),&quot;positive&quot; if k==&quot;all&quot; else &quot;neutral&quot;) for k in (&quot;new&quot;,&quot;active&quot;,&quot;all&quot;)],&quot;借款 1–2 次用户占比&quot;,1.0)}&#x27;
+       f&#x27;&lt;p class=&quot;chart-note&quot;&gt;合计 {number(loan[&quot;all&quot;][&quot;one_or_two&quot;])} 人。两组借款次数中位数均为 2 次。&lt;/p&gt;&lt;/article&gt;&#x27;
+       f&#x27;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;流失天数中位数&lt;/h3&gt;&#x27;
+       f&#x27;{bars(median_bars,&quot;距结清的流失天数中位数&quot;,80)}&#x27;
+       &#x27;&lt;p class=&quot;chart-note&quot;&gt;按上次实际召回日计算，帮助区分新增与活跃组的回流节奏。&lt;/p&gt;&lt;/article&gt;&#x27;
+       f&#x27;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;有分用户在原批次前 1/3&lt;/h3&gt;{bars(ranks,&quot;历史名单内分数排名&quot;,1.0)}&#x27;
+       f&#x27;&lt;p class=&quot;chart-note&quot;&gt;新增有分覆盖 {s[&quot;summary&quot;][&quot;new&quot;][&quot;coverage&quot;]}，活跃为 {s[&quot;summary&quot;][&quot;active&quot;][&quot;coverage&quot;]}。按原批次分数排名汇总。&lt;/p&gt;&lt;/article&gt;&lt;/div&gt;&#x27;+
+       details_table(&#x27;展开借款次数的完整分布&#x27;,(&#x27;累计成功借款次数&#x27;,&#x27;新增组&#x27;,&#x27;活跃组&#x27;,&#x27;总体&#x27;),profiles(p,sizes,&#x27;loan&#x27;))+
+       details_table(&#x27;展开流失天数的完整分布&#x27;,(&#x27;实际召回日流失天数&#x27;,&#x27;新增组&#x27;,&#x27;活跃组&#x27;,&#x27;总体&#x27;),profiles(p,sizes,&#x27;churn&#x27;),
+                     &#x27;统一从历史订单回算。早期活跃两批的 179 人缺原字段，部分早期批次保存的流失天数较实际召回日口径少 1–24 天。&#x27;)+
+       details_table(&#x27;展开历史 score 的原始区间与覆盖&#x27;,(&#x27;原始分区间&#x27;,&#x27;新增有分用户&#x27;,&#x27;活跃有分用户&#x27;),
+             [(name,*(f&#x27;{number(indexed.get((k,code),0))}（{pct(indexed.get((k,code),0)/s[&quot;summary&quot;][k][&quot;scored&quot;])}）&#x27; for k in (&#x27;new&#x27;,&#x27;active&#x27;)))
+                for code,name in raw_bands]+[(&#x27;原名单无分&#x27;,number(s[&#x27;summary&#x27;][&#x27;new&#x27;][&#x27;missing&#x27;]),number(s[&#x27;summary&#x27;][&#x27;active&#x27;][&#x27;missing&#x27;]))],
+             &#x27;原始 score 的数值范围随批次变化。区间比例仅使用有分样本。&#x27;)+
+       details_table(&#x27;展开历史 score 的批次内排名&#x27;,(&#x27;最近一次入选类型&#x27;,&#x27;有分人数&#x27;,&#x27;前 10%&#x27;,&#x27;前 1/3，含前 10%&#x27;),
+             [(KINDS[k],number(s[&#x27;summary&#x27;][k][&#x27;scored&#x27;]),f&#x27;{number(s[&quot;summary&quot;][k][&quot;top10&quot;])}（{s[&quot;summary&quot;][k][&quot;top10_pct&quot;]}）&#x27;,
+               f&#x27;{number(s[&quot;summary&quot;][k][&quot;top_third&quot;])}（{s[&quot;summary&quot;][k][&quot;top_third_pct&quot;]}）&#x27;) for k in (&#x27;new&#x27;,&#x27;active&#x27;)],
+              &#x27;排序范围为各自原批次有分用户，同分共用名次。&#x27;))
+
+
+def financial_review(d):
+    f,scope = d[&#x27;finance&#x27;],d[&#x27;data_scope&#x27;]
+    first, total = f[&#x27;late&#x27;]
+    hit_first,hit_total = f[&#x27;hit&#x27;]
+    rows = [(&#x27;窗口外 · 每人首提&#x27;,first),(&#x27;窗口外 · 首提起累计&#x27;,total),
+            (&#x27;7 日命中 · 首提订单&#x27;,hit_first),(&#x27;7 日命中 · 累计成功放款&#x27;,hit_total)]
+    return section(&#x27;finance&#x27;,&#x27;回归订单的价值&#x27;,&#x27;订单按订单号去重。盈利率按到期订单本金加权。&#x27;,
+        &#x27;&lt;div class=&quot;grid-2&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;到期盈利率&lt;/h3&gt;&#x27;
+        f&#x27;{bars([(name,r[&quot;profit_rate&quot;],pct(r[&quot;profit_rate&quot;]),&quot;positive&quot; if n&lt;2 else &quot;neutral&quot;) for n,(name,r) in enumerate(rows)],&quot;不同订单范围的到期盈利率&quot;,0.25)}&#x27;
+        &#x27;&lt;p class=&quot;chart-note&quot;&gt;7 日命中组为原报告对照口径。两组盈利反映历史回款表现，触达试验以增量盈利作验收。&lt;/p&gt;&lt;/article&gt;&#x27;
+        &#x27;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;窗口外回归的放款与到期&lt;/h3&gt;&#x27;
+        f&#x27;&lt;p&gt;每人第一笔实际提单共 &lt;strong&gt;{number(first[&quot;funded&quot;])} 笔放款&lt;/strong&gt;、&lt;strong&gt;{number(first[&quot;matured&quot;])} 笔到期&lt;/strong&gt;。&#x27;
+        f&#x27;从首提起累计 &lt;strong&gt;{number(total[&quot;funded&quot;])} 笔放款&lt;/strong&gt;、&lt;strong&gt;{number(total[&quot;matured&quot;])} 笔到期&lt;/strong&gt;，&#x27;
+        f&#x27;累计到期盈利 &lt;strong&gt;{total[&quot;profit&quot;]/10000:,.2f} 万墨西哥比索&lt;/strong&gt;。&lt;/p&gt;&#x27;
+        f&#x27;&lt;p class=&quot;chart-note&quot;&gt;窗口外回归财务快照为北京时间 {time_sec(scope[&quot;finance_cutoff_beijing&quot;])}，到期截至 {scope[&quot;maturity_through&quot;]} Belize。&lt;/p&gt;&lt;/article&gt;&lt;/div&gt;&#x27;+
+        details_table(&#x27;展开提单、放款、到期和回款底数&#x27;,(&#x27;订单范围&#x27;,&#x27;提单笔数&#x27;,&#x27;放款笔数&#x27;,&#x27;到期笔数&#x27;,&#x27;到期本金（比索）&#x27;,&#x27;实还（比索）&#x27;,&#x27;到期盈利率&#x27;),
+                      [(name,number(r[&#x27;applications&#x27;]),number(r[&#x27;funded&#x27;]),number(r[&#x27;matured&#x27;]),f&#x27;{r[&quot;principal&quot;]:,.2f}&#x27;,f&#x27;{r[&quot;repaid&quot;]:,.2f}&#x27;,pct(r[&#x27;profit_rate&#x27;])) for name,r in rows],
+                      &#x27;窗口外累计从每人首笔实际提单起，含首提。命中组的累计表按原报告输出成功放款笔数。&#x27;))
+
+
+def iteration(d):
+    rates=d[&#x27;full_sample&#x27;][&#x27;full_history&#x27;][&#x27;all&#x27;][&#x27;loan&#x27;]
+    p=d[&#x27;profile&#x27;][&#x27;loan&#x27;][&#x27;summary&#x27;][&#x27;all&#x27;]
+    return section(&#x27;action&#x27;,&#x27;迭代方案&#x27;,&#x27;共同目标是在相同触达规模下覆盖更多提单，并用到期盈利和风险约束扩量。&#x27;,
+      &#x27;&lt;div class=&quot;grid-2&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;模型迭代 · 增强流失天数的有效贡献&lt;/h3&gt;&lt;ol class=&quot;method-list&quot;&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;统一口径。&lt;/strong&gt;评分日减最近干净结清日，取评分前已产生的订单。统一复核训练、离线回放和线上取数。&lt;/li&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;比较候选版本。&lt;/strong&gt;以当前 V4 为基线，分别试验统一后的连续天数和分段天数，再验证与新增／活跃以及借款次数的交互。&lt;/li&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;核查重合。&lt;/strong&gt;和当前沉默天数、结清后回访距今一起消融，确认新增表达提供独立信息。&lt;/li&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;时间外验收。&lt;/strong&gt;沿用 96 小时提单标签，按后续批次分别核对 PR-AUC、前 10% 和前 1/3 的真实提单覆盖，以及固定触达规模的提单率。7 日结果单独用于运营监测。&lt;/li&gt;&#x27;
+      &#x27;&lt;/ol&gt;&lt;/article&gt;&lt;article class=&quot;panel&quot;&gt;&lt;h3&gt;运营试验 · 提高借款 1–2 次用户的召回力度&lt;/h3&gt;&lt;ol class=&quot;method-list&quot;&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;优先入池。&lt;/strong&gt;新增批次满 7 个业务自然日仍未提单、当前符合获额和风控的借款 1–2 次用户，优先进入下一活跃批次的试验池。&lt;/li&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;组内随机。&lt;/strong&gt;借款 1 次与 2 次分开，以流失天数、风险和核心行为分层。试验组增加活跃召回覆盖，对照组保留当前策略。&lt;/li&gt;&#x27;
+      &#x27;&lt;li&gt;&lt;strong&gt;验收再扩量。&lt;/strong&gt;观察 7 日增量提单和放款，到期后复核增量盈利、到期逾期率。按借款 1 次和 2 次分别决定扩量与优惠力度。&lt;/li&gt;&#x27;
+      &#x27;&lt;/ol&gt;&lt;/article&gt;&lt;/div&gt;&#x27;+
+      f&#x27;&lt;article class=&quot;insight&quot;&gt;&lt;h3&gt;客群规模支持优先试验&lt;/h3&gt;&lt;p&gt;窗口外回归中有 {number(p[&quot;one_or_two&quot;])} 人借款 1–2 次。&#x27;
+      f&#x27;全量原批次内，借款 1 次、2 次、3 次及以上的 7 日提单率依次为 {pct(rates[&quot;1&quot;][&quot;rate&quot;])}、{pct(rates[&quot;2&quot;][&quot;rate&quot;])}、{pct(rates[&quot;3+&quot;][&quot;rate&quot;])}。&#x27;
+      &#x27;试验需要区分召回增量与自然回归，保留对照组才能判断覆盖增加后的真实效果。&lt;/p&gt;&lt;/article&gt;&#x27;+
+      details_table(&#x27;展开全量批次的借款次数与 7 日提单&#x27;,(&#x27;累计成功借款&#x27;,&#x27;新增提单／分母&#x27;,&#x27;活跃提单／分母&#x27;,&#x27;总体提单／分母&#x27;),
+                    [(f&#x27;{group} 次&#x27;,*(f&#x27;{number(d[&quot;full_sample&quot;][&quot;full_history&quot;][k][&quot;loan&quot;][group][&quot;applied&quot;])}/&#x27;
+                      f&#x27;{number(d[&quot;full_sample&quot;][&quot;full_history&quot;][k][&quot;loan&quot;][group][&quot;members&quot;])} &#x27;
+                      f&#x27;（{pct(d[&quot;full_sample&quot;][&quot;full_history&quot;][k][&quot;loan&quot;][group][&quot;rate&quot;])}）&#x27; for k in (&#x27;new&#x27;,&#x27;active&#x27;,&#x27;all&#x27;))) for group in (&#x27;1&#x27;,&#x27;2&#x27;,&#x27;3+&#x27;)]))
+
+
+def appendix(d, folder):
+    scope = d[&#x27;data_scope&#x27;]
+    paths = []
+    listed = json.loads((folder/&#x27;sections.json&#x27;).read_text(encoding=&#x27;utf-8&#x27;))
+    for group in listed:
+        children = []
+        for name in group[&#x27;files&#x27;]:
+            path = folder/name
+            code = path.read_text(encoding=&#x27;utf-8&#x27;)
+            children.append(f&#x27;&lt;details class=&quot;code-file&quot;&gt;&lt;summary&gt;{td(name)}&lt;/summary&gt;&#x27;
+                            f&#x27;&lt;pre&gt;&lt;code&gt;{td(code)}&lt;/code&gt;&lt;/pre&gt;&lt;/details&gt;&#x27;)
+        paths.append(f&#x27;&lt;details&gt;&lt;summary&gt;{td(group[&quot;title&quot;])}&lt;/summary&gt;&#x27;+&#x27;&#x27;.join(children)+&#x27;&lt;/details&gt;&#x27;)
+    for title,path in [(&#x27;汇总证据和生成报告数据&#x27;,ROOT/&#x27;prepare_data.py&#x27;),(&#x27;生成网页版报告&#x27;,ROOT/&#x27;build_report.py&#x27;)]:
+        paths.append(f&#x27;&lt;details&gt;&lt;summary&gt;{td(title)} · {td(path.name)}&lt;/summary&gt;&#x27;
+                     f&#x27;&lt;pre&gt;&lt;code&gt;{td(path.read_text(encoding=&quot;utf-8&quot;))}&lt;/code&gt;&lt;/pre&gt;&lt;/details&gt;&#x27;)
+    return section(&#x27;methods&#x27;,&#x27;口径与完整代码&#x27;,&#x27;按需展开统计口径和只读复算代码。&#x27;,
+        &#x27;&lt;details&gt;&lt;summary&gt;展开完整统计口径与截止时点&lt;/summary&gt;&lt;ol class=&quot;method-list&quot;&gt;&#x27;
+        f&#x27;&lt;li&gt;纳入截至 {scope[&quot;last_recall_date&quot;]} 的新增及活跃 28 个批次。回归和首提窗口按北京时间 {time_sec(scope[&quot;cohort_cutoff_beijing&quot;])} 对应的 Belize 截点固定。&lt;/li&gt;&#x27;
+        &#x27;&lt;li&gt;7 日覆盖报告先取每个批次内首提，再按订单号去重。同一个人在不同批次有不同首提订单时，可计多笔。窗口外回归按去重用户统计，要求用户在全部纳入批次均未命中 7 日首提。&lt;/li&gt;&#x27;
+        &#x27;&lt;li&gt;全量特征验证按用户与批次建样本，每次入选独立定义 D0–D6 内有没有提单。重叠窗口可以分别命中，用于评估当时的批次特征和结果。&lt;/li&gt;&#x27;
+        &#x27;&lt;li&gt;借款次数按实际召回日零时前累计成功放款数，流失天数取最近结清到实际召回日的 Belize 自然日差。3 人次缺历史结清日期，汇总保留并单独审计。&lt;/li&gt;&#x27;
+        f&#x27;&lt;li&gt;窗口外回归财务读取截至北京时间 {time_sec(scope[&quot;finance_cutoff_beijing&quot;])}，到期截至 Belize {scope[&quot;maturity_through&quot;]}。&#x27;
+        &#x27;到期盈利率为到期订单实还总额除以放款本金总额减 1，成熟口径配置沿用原报表。&lt;/li&gt;&#x27;
+        &#x27;&lt;li&gt;名单归属用于回溯覆盖，实际触达另查发送记录。历史名单原始分数按各批次保存值展示，排名以批内有分用户为基数。&lt;/li&gt;&#x27;
+        &#x27;&lt;/ol&gt;&lt;/details&gt;&lt;div class=&quot;appendix&quot;&gt;&lt;details class=&quot;appendix-toggle&quot;&gt;&lt;summary&gt;展开完整统计与构建代码&lt;/summary&gt;&#x27;
+        +&#x27;&#x27;.join(paths)+&#x27;&lt;/details&gt;&lt;/div&gt;&#x27;)
+
+
+def main():
+    parser=ArgumentParser(description=__doc__)
+    parser.add_argument(&#x27;--data&#x27;,type=Path,default=ROOT/&#x27;data.json&#x27;)
+    parser.add_argument(&#x27;--appendix&#x27;,type=Path,default=ROOT/&#x27;appendix_sources&#x27;)
+    parser.add_argument(&#x27;--output&#x27;,type=Path,default=ROOT/&#x27;index.html&#x27;)
+    args=parser.parse_args()
+    data=json.loads(args.data.read_text(encoding=&#x27;utf-8&#x27;))
+    scope=data[&#x27;data_scope&#x27;]
+    headings=((&#x27;summary&#x27;,&#x27;结论&#x27;),(&#x27;evidence&#x27;,&#x27;全量验证&#x27;),(&#x27;return-gap&#x27;,&#x27;回归缺口&#x27;),(&#x27;profile&#x27;,&#x27;客群画像&#x27;),
+              (&#x27;finance&#x27;,&#x27;到期盈利&#x27;),(&#x27;action&#x27;,&#x27;迭代方案&#x27;),(&#x27;methods&#x27;,&#x27;口径与代码&#x27;))
+    nav=&#x27;&#x27;.join(f&#x27;&lt;a href=&quot;#{anchor}&quot;&gt;{title}&lt;/a&gt;&#x27; for anchor,title in headings)
+    hero=(&#x27;&lt;p class=&quot;eyebrow&quot;&gt;墨西哥流失召回&lt;/p&gt;&lt;h1&gt;提单意愿模型 V4 迭代分析&lt;/h1&gt;&#x27;
+          &#x27;&lt;p class=&quot;lede&quot;&gt;评估流失天数对提单预测的价值，明确借款 1–2 次用户的后续召回试验。&lt;/p&gt;&#x27;
+          f&#x27;&lt;div class=&quot;hero-meta&quot;&gt;&lt;span&gt;新增与活跃截至 1205&lt;/span&gt;&lt;span&gt;观察截止 {time_sec(scope[&quot;cohort_cutoff_beijing&quot;])} 北京&lt;/span&gt;&#x27;
+          &#x27;&lt;span&gt;2026.12.14&lt;/span&gt;&lt;/div&gt;&#x27;)
+    content=&#x27;&#x27;.join(fn(data) for fn in (conclusions,model_check,coverage_review,profile_review,financial_review,iteration))
+    footer=(f&#x27;&lt;span&gt;延伸阅读 &lt;a href=&quot;{REFERENCE}&quot;&gt;原 7 日首提报告&lt;/a&gt;&lt;/span&gt;&#x27;
+            &#x27;&lt;a href=&quot;source_code.zip&quot; download&gt;下载完整复算代码和聚合数据&lt;/a&gt;&#x27;)
+    template=(ROOT/&#x27;template.html&#x27;).read_text(encoding=&#x27;utf-8&#x27;)
+    fills={&#x27;nav&#x27;:nav,&#x27;hero&#x27;:hero,&#x27;content&#x27;:content,&#x27;appendix&#x27;:appendix(data,args.appendix),&#x27;footer&#x27;:footer,
+           &#x27;css&#x27;:(ROOT/&#x27;report.css&#x27;).read_text(encoding=&#x27;utf-8&#x27;)}
+    for name,value in fills.items():
+        tag=&#x27;{{&#x27;+name+&#x27;}}&#x27;
+        assert template.count(tag)==1, tag
+        template=template.replace(tag,value)
+    args.output.write_text(template,encoding=&#x27;utf-8&#x27;)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details></details></div></section>
+  </main>
+  <footer class="report-footer report-width">
+    <span>延伸阅读 <a href="https://wangchl03.github.io/report/recall-decision-engine-brief-7d/">原 7 日首提报告</a></span><a href="source_code.zip" download>下载完整复算代码和聚合数据</a>
+  </footer>
+</body>
+</html>
