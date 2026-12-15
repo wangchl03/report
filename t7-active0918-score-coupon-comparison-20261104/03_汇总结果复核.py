@@ -1,11 +1,11 @@
-"""Verify seven-batch counts, window rates and unchanged historical batch objects."""
+"""Verify ten-batch counts, window rates and unchanged historical batch objects."""
 from pathlib import Path
 from decimal import Decimal
 import hashlib, json
 x=json.loads((Path(__file__).resolve().parent/'02_对比统计数据.json').read_text())
 checked=0
-assert len(x['batches'])==7
-assert [b['batch'] for b in x['batches']]==['t7recalllist_active'+k for k in ['0918','1010','1016','1023','1030','1106','1116']]
+assert len(x['batches'])==10
+assert [b['batch'] for b in x['batches']]==['t7recalllist_active'+k for k in ['0918','1010','1016','1023','1030','1106','1116','1123','1130','1205']]
 for b in x['batches']:
     groups=b['groups'];days=list(b['windows'])
     assert [g['users'] for g in groups]==b['group_sizes']
@@ -37,5 +37,14 @@ for b in x['batches']:
 for b in x['batches'][:5]:
     actual=hashlib.sha256(json.dumps(b,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     assert actual==x['historical_baseline']['frozen_batch_sha256'][b['batch']]
-assert [list(b['windows']) for b in x['batches']]==[['3','7','15','30'],['3','7','15'],['3','7','15'],['3','7','15'],['3','7'],['3','7','15'],['3','7']]
-print(json.dumps({'all_passed':True,'batches':len(x['batches']),'frozen_batches_verified':5,'rates_verified':checked,'database_required':False},ensure_ascii=False))
+print(json.dumps({'all_passed':True,'batches':len(x['batches']),'frozen_batches_verified':7,'rates_verified':checked,'database_required':False},ensure_ascii=False))
+
+from datetime import date,timedelta
+for b in x['batches'][:7]:
+    actual=hashlib.sha256(json.dumps(b,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    assert actual==x['historical_seven_baseline']['frozen_batch_sha256'][b['batch']]
+for b in x['batches'][7:]:
+    cutoff=date.fromisoformat(x['additional_batches_observation']['complete_data_cutoff_exclusive'][:10])
+    start=date.fromisoformat(b['recall_date'])
+    assert list(b['windows'])==[str(d) for d in [3,7,15,30] if start+timedelta(days=d)<=cutoff]
+print('Original seven batch hashes and three new mature-window sets verified.')
