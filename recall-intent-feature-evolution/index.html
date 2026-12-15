@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>召回提单意愿模型 V1 至 V4 特征迭代报告</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1422;--panel:#142034;--surface:#101b2b;--line:#2b4058;--ink:#edf4fd;--text:#c0cee0;--muted:#a9bdd2;--accent:#83ded2;--blue:#9cbaff;--warn:#f3cc94}
+*{box-sizing:border-box}html{scroll-padding-top:6rem;scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}strong,h1,h2,h3{color:var(--ink)}h1,h2,h3,p{margin:0}p+p{margin-top:.85rem}a{color:var(--accent);text-underline-offset:3px}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}code{font: .88em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b1d9ff;overflow-wrap:anywhere}
+.wrap{width:min(1152px,calc(100% - 48px));margin-inline:auto}.hero{padding:4rem 0 2.15rem;border-bottom:1px solid var(--line);background:#0f192a}.hero h1{font-size:clamp(2rem,5.5vw,3.45rem);line-height:1.2;letter-spacing:-.035em;max-width:900px}.hero p{margin-top:1rem;max-width:845px}.hero .scope{color:var(--accent);margin:0 0 .7rem;font-size:.92rem}.navbar{position:sticky;top:0;z-index:2;background:#101b2bf5;border-bottom:1px solid var(--line)}.navbar .wrap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;align-items:center}.navbar a{text-align:center;text-decoration:none;white-space:nowrap;color:var(--text);font-size:.89rem;padding:.76rem .13rem;border-radius:6px}.navbar a:hover,.navbar a:focus-visible{background:#20334c;color:var(--ink)}
+main{padding:0 0 4rem}section{margin-top:2.25rem;padding-bottom:2rem;border-bottom:1px solid var(--line)}section:last-child{border:0}.section-head{margin-bottom:1.15rem}.section-head time{color:var(--accent);font-size:.88rem}.section-head h2{font-size:clamp(1.45rem,3.5vw,2.1rem);line-height:1.38;margin:.23rem 0 .45rem}h3{font-size:1.15rem;margin:1.1rem 0 .55rem}.lede{color:var(--muted)}.panel,.chart,.callout,.timeline article,details{border:1px solid var(--line);background:var(--panel);border-radius:10px}.panel,.chart,.callout{padding:1.1rem 1.25rem}.panel h3:first-child,.chart h3:first-child{margin-top:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem;margin:1rem 0}.timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1rem 0}.timeline article{padding:.95rem}.timeline h3{margin:0 0 .28rem}.timeline .count{font-size:1.75rem;font-weight:650;color:var(--accent);line-height:1.35;font-variant-numeric:tabular-nums}.timeline p{font-size:.89rem;margin:.16rem 0}.date{color:var(--muted);font-variant-numeric:tabular-nums}.small,.source,.note{color:var(--muted);font-size:.9rem}.note,.source{margin-top:.62rem}.source :any-link{margin-right:.7rem}.callout{margin:1rem 0;border-left:3px solid var(--accent)}.callout.warn{border-left-color:var(--warn)}.callout p{margin:0}.callout p+p{margin-top:.6rem}
+.table-scroll{overflow-x:auto;margin:.7rem 0 1rem;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;text-align:left;font-size:.92rem;min-width:560px}caption{text-align:left;background:#15243a;color:var(--ink);padding:.6rem .8rem;font-weight:650}td,th{padding:.58rem .75rem;border-bottom:1px solid #25384c;vertical-align:top}th{color:var(--ink);background:#1b2b43;font-weight:620}tbody tr:nth-child(odd){background:#121e30}tbody tr:nth-child(even){background:#162437}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.full-name{white-space:nowrap}details{padding:.67rem .95rem;margin:.85rem 0}details .table-scroll{margin-bottom:.35rem}summary{cursor:pointer;color:var(--ink);font-weight:620}summary:hover{color:var(--accent)}ol,ul{margin:.58rem 0 .56rem;padding-left:1.37rem}li+li{margin-top:.35rem}.chart{margin:1rem 0}.chart h3{margin-top:0}.chart figcaption{color:var(--muted);font-size:.89rem;margin-top:.8rem}.bar-row{display:grid;grid-template-columns:minmax(95px,1.4fr) 4fr minmax(54px,1fr);gap:.62rem;align-items:center;margin:.43rem 0;font-size:.9rem}.track{height:11px;border-radius:5px;background:#22344d;overflow:hidden}.fill{width:var(--width);height:100%;background:#72c9c1;border-radius:4px}.fill.alt{background:#94abe4}.figure-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin:.25rem 0 0}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:1rem 0}.metric{background:#142337;border:1px solid var(--line);border-radius:8px;padding:.75rem}.metric b{display:block;color:var(--accent);font-size:1.28rem;font-variant-numeric:tabular-nums}.metric span{display:block;color:var(--muted);font-size:.89rem}.links{columns:2;column-gap:1.65rem}.links li{break-inside:avoid}.formula{margin:.65rem 0;padding:.68rem .9rem;border-radius:6px;background:#0d1726;color:#d7e5f7;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:760px){.wrap{width:calc(100% - 30px)}.hero{padding:2.6rem 0 1.65rem}.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.navbar .wrap{grid-template-columns:repeat(4,minmax(0,1fr));padding-block:.3rem;gap:.15rem}.navbar a{font-size:.8rem;white-space:normal;padding:.28rem .07rem}.grid,.metrics{grid-template-columns:1fr}.links{columns:1}.chart,.panel,.callout{padding:.85rem}.bar-row{grid-template-columns:minmax(88px,1.1fr) 2fr 57px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.hero{text-align:center}.hero h1,.hero p,.hero .scope{margin-inline:auto}.hero-copy{margin-top:1rem;font-size:80%}.hero-copy p{margin-top:0}.hero-copy p+p{margin-top:.7rem}
+.source .reference{display:inline-block;margin-right:.7rem}</style>
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <p class="scope">墨西哥 T7+ 流失召回</p>
+  <h1>召回提单意愿模型<br>V1 至 V4 特征迭代报告</h1>
+  <div class="hero-copy">
+   <p>从早期候选信号，到评分前的历史汇总；</p>
+   <p>再到用户借款生命周期、APP 明细和结清后回访。</p>
+   <p>每一轮分别记录为什么改、用什么证据判断，以及改完后在什么样本上有效。</p>
+  </div>
+ </div>
+</header>
+<nav class="navbar" aria-label="报告目录">
+ <div class="wrap"><a href="#overview">版本全景</a><a href="#v1">V1 初版</a><a href="#v2">V2 基线</a><a href="#v3">V3 生命周期</a><a href="#v4">V4 明细回访</a><a href="#compact">V4 特征筛选</a><a href="#evidence">指标与来源</a></div>
+</nav>
+<main class="wrap">
+<section id="overview" aria-labelledby="overview-title">
+ <div class="section-head"><h2 id="overview-title">版本全景</h2><p class="lede">主任务是把更可能在短期内真实提单的 T7+ 用户排在前面。早期 V2 沿用召回日起四个自然日标签。后续 V4 主验证使用评分可用后 96 小时，提单结果按订单记录认定。</p></div>
+ <div class="timeline">
+  <article><h3>V1 基础信号</h3><p class="count">10 项</p><p class="date">早期探索</p><p>获额、活跃、行为深度和历史借款。</p></article>
+  <article><h3>V2 历史汇总</h3><p class="count">16 项</p><p class="date"><time datetime="2026-09-30">2026 年 9 月 30 日</time></p><p>分开特征和标签时点，增加金额、使用率和期次。</p></article>
+  <article><h3>V3 生命周期</h3><p class="count">709 项</p><p class="date"><time datetime="2026-10-15">2026 年 10 月 15 日</time></p><p>细化近期行为，重建完整借还历史。离线候选。</p></article>
+  <article><h3>V4 明细与回访</h3><p class="count">1,090 项</p><p class="date"><time datetime="2026-10-30">2026 年 10 月 30 日</time></p><p>切换行为数据源，区分还款日和回访，联合两个时间指标。</p></article>
+ </div>
+ <div class="callout"><p><strong>在 1016 同批样本中，原版 V4 相比原版 V2 的 AUC 从 0.8710 提升到 0.8857，AP 从 0.1424 提升到 0.2006。</strong>前 20% 高分名单多覆盖 12 人，覆盖差值的区间仍跨过 0。</p><p>V3 提供了可复用的生命周期特征，在当轮诊断中保留原 V2 作为默认。后续 V4 精简到 439 项，七批的前 10% 覆盖略升、前 1/3 覆盖略降。</p></div>
+</section>
+
+<section id="v1" aria-labelledby="v1-title">
+ <div class="section-head"><h2 id="v1-title">V1 · 把获额、活跃和借款经历变成可排序的信号</h2></div>
+ <div class="grid">
+  <article class="panel"><h3>当时为什么这样选</h3><p>召回名单需要从基础可用数据中确定联系顺序。原设计先做单变量分桶，比较有获额、有活动、曾有较深页面操作的用户是否更常提单。再用逻辑回归把这些可解释信号组合成分数。</p></article>
+  <article class="panel"><h3>最初的 10 项</h3><p>获额通过次数。活跃时长、深层行为、浅层行为、距最近活跃。流失天数、历史放款次数、账龄。另有 <code>fpd7</code> 高风险标志与历史发券次数。</p></article>
+ </div>
+ <h3>效果和问题</h3>
+ <p>原报告的开发样本为 <strong>16,913 人</strong>，其中 <strong>2,055 人</strong>提单。样本内 AUC 报为 <strong>0.975</strong>，训练中的部分行为窗口与提单标签重叠，例如 9 月 3–10 日行为进入了包含同期提单结果的训练样本。这个结果高估了排序能力，也把“已经开始提单的痕迹”混进了意愿信号。</p>
+ <p>早期名单案例中，从 0818/0819 名单选出 <strong>5,365 / 16,913 人</strong>，覆盖 9 月 10–13 日 <strong>154 / 185 名</strong>提单用户，即 <strong>83.24%</strong>。这是当时约 31.7% 名单容量下的观察结果。后续前 20% 覆盖率采用各自固定容量和样本。</p>
+ <p class="source"><span class="reference">V1 原设计与验证案例</span></p>
+</section>
+
+<section id="v2" aria-labelledby="v2-title">
+ <div class="section-head"><time datetime="2026-09-30">报告日期 2026 年 9 月 30 日</time><h2 id="v2-title">V2 · 修正时间边界，增加历史金额、使用率与期次</h2></div>
+ <h3>依据来自 0910 分桶和特征对照</h3>
+ <p>早期优化报告在 0910 批次的 <strong>2,050 人</strong>上复查了 V1 信号。最近活跃距今 ≤15 天的一档提单率为 <strong>14.73%</strong>，大于 60 天或缺失的一档为 <strong>5.26%</strong>。同一名单的用户都处于短流失、非高风险档，原风险标志在这份名单内难以区分意愿。行为稀少的用户需要借还款、额度和产品历史补充。</p>
+ <div class="grid">
+  <article class="panel"><h3>保留与移除</h3><p>保留 V1 的 9 类基础指标，包括历史发券次数。移除 <code>fpd7</code> 高风险标志。将可用历史截到评分前，提单标签从评分后观察。冻结 V2 的原训练标签为召回日起四个自然日。</p></article>
+  <article class="panel"><h3>新增 7 项</h3><p>活跃天数用于衡量频繁打开 APP 的程度。累计放款金额、累计获额金额、额度使用率及累计提单次数补充历史需求与用额。最近放款期数、最近获额期数描述最近一次产品选择与可供给条件。</p></article>
+ </div>
+ <details><summary>展开 V2 的 16 项冻结输入</summary><div class="table-scroll"><table><thead><tr><th>字段名</th><th>业务含义</th><th>本版变化</th></tr></thead><tbody><tr><td>hist_pass_cnt</td><td>历史获额通过次数</td><td>沿用 V1 指标含义</td></tr><tr><td>hist_active_days</td><td>历史活跃天数</td><td>新增</td></tr><tr><td>hist_active_sec</td><td>历史活跃时长</td><td>沿用 V1 指标含义</td></tr><tr><td>hist_deep</td><td>历史深层行为</td><td>沿用 V1 指标含义</td></tr><tr><td>hist_shallow</td><td>历史浅层行为</td><td>沿用 V1 指标含义</td></tr><tr><td>dsl</td><td>距最后活跃</td><td>沿用 V1 指标含义</td></tr><tr><td>churn_days</td><td>结清流失天数</td><td>沿用 V1 指标含义</td></tr><tr><td>remit_cnt</td><td>历史放款次数</td><td>沿用 V1 指标含义</td></tr><tr><td>age_days</td><td>账龄</td><td>沿用 V1 指标含义</td></tr><tr><td>coupon_cnt</td><td>历史发券次数</td><td>沿用 V1 指标含义</td></tr><tr><td>total_remit_amt</td><td>累计放款金额</td><td>新增</td></tr><tr><td>total_vir_amt</td><td>累计获额金额</td><td>新增</td></tr><tr><td>utilization_rate</td><td>额度使用率</td><td>新增</td></tr><tr><td>total_apply_rnb</td><td>累计提单次数</td><td>新增</td></tr><tr><td>last_remit_total_term</td><td>最近放款总期次</td><td>新增</td></tr><tr><td>last_vir_total_term</td><td>最近获额总期次</td><td>新增</td></tr></tbody></table></div></details>
+ <h3>效果</h3>
+ <p>早期 0910 特征对照记录，11 项基线 AUC 为 <strong>0.6761</strong>，单独加入金额类为 <strong>0.7036</strong>，加入提单次数为 <strong>0.6917</strong>，加入期数类为 <strong>0.6846</strong>。金额组显示了这一轮较清楚的增益。早期 V2 时间外报告还分别记录了 0902 AUC <strong>0.679</strong>、0910 AUC <strong>0.692</strong>。这些是相应早期实验配置的结果。</p>
+ <p class="source"><span class="reference">V2 早期优化与 0910 特征对照</span> <span class="reference">V2 冻结字段</span></p>
+ <h3>后续行为窗口实验</h3>
+ <p>V2 原 16 项中，APP 主要是汇总画像。后续实验把活动拆成前 1–7 日逐日、累计，以及第 8–15、16–30 日，并细分提单页、金额、期次、还款计划等行为。原因是近期是否升温，仅用一项 30 日总量不容易看出来。</p>
+ <div class="table-scroll"><table><thead><tr><th>诊断样本</th><th>方案</th><th class="num">人数</th><th class="num">提单人数</th><th class="num">AUC</th><th class="num">AP</th><th class="num">前 20% 覆盖</th></tr></thead><tbody><tr><td>1009 全量</td><td>原 V2</td><td class="num">45,641</td><td class="num">826</td><td class="num">0.8722</td><td class="num">0.1464</td><td class="num">79.18%</td></tr><tr><td>1009 全量</td><td>同算法、同源 30 日汇总</td><td class="num">45,641</td><td class="num">826</td><td class="num">0.8714</td><td class="num">0.1405</td><td class="num">78.69%</td></tr><tr><td>1009 全量</td><td>196 项多窗口候选</td><td class="num">45,641</td><td class="num">826</td><td class="num">0.8725</td><td class="num">0.1386</td><td class="num">79.06%</td></tr><tr><td>1009 用户留出子集</td><td>原 V2</td><td class="num">9,115</td><td class="num">174</td><td class="num">0.8809</td><td class="num">0.1747</td><td class="num">81.03%</td></tr><tr><td>1009 用户留出子集</td><td>52 项累计窗口候选</td><td class="num">9,115</td><td class="num">174</td><td class="num">0.8801</td><td class="num">0.1651</td><td class="num">81.61%</td></tr></tbody></table></div>
+ <p>在 1009 批次全量诊断中，同一算法的同源 30 日汇总对照与多窗口候选，前 20% 覆盖差值为 <strong>+0.36 个百分点</strong>，95% 区间为 <strong>−0.91 到 +1.47 个百分点</strong>。同批用户拆分的 9,115 人诊断有覆盖增加，AP 同时下滑。原 V2 在当轮继续作为默认，逐日行为和窗口计算被保留给后续研究。</p>
+ <p class="source"><span class="reference">V2 窗口实验诊断指标</span> <span class="reference">V2 窗口实验配对差值</span></p>
+</section>
+
+<section id="v3" aria-labelledby="v3-title">
+ <div class="section-head"><time datetime="2026-10-15">报告日期 2026 年 10 月 15 日</time><h2 id="v3-title">V3 · 用历史借还款节奏补充短期 APP 行为</h2></div>
+ <h3>为什么加入生命周期</h3>
+ <p>短期没有日志的用户，仍可能沿着自己的借款周期回来。1009 批次 <strong>45,641 人、826 人在 96 小时内提单</strong>。按历史借款次数分组，提单率从 0–1 次的 <strong>1.33%</strong> 上升至 4–6 次的 <strong>3.01%</strong>，7 次及以上为 <strong>2.82%</strong>。有整笔提前结清历史的用户为 <strong>2.06%</strong>，无此历史的为 <strong>1.25%</strong>。这支持把借款经历及还款习惯纳入候选，也表明关系未必随次数单调上升。</p>
+ <figure class="chart" aria-label="按近7日活跃天数分组的96小时提单率"><h3>近 7 日活跃天数与 96 小时提单率</h3><div class="bar-row"><span>0天 <span class="small">42,997 人</span></span><div aria-hidden="true" class="track"><div class="fill" style="--width:4.093%"></div></div><strong class="num">1.02%</strong></div><div class="bar-row"><span>1天 <span class="small">1,423 人</span></span><div aria-hidden="true" class="track"><div class="fill" style="--width:46.943%"></div></div><strong class="num">11.74%</strong></div><div class="bar-row"><span>2—3天 <span class="small">888 人</span></span><div aria-hidden="true" class="track"><div class="fill" style="--width:63.964%"></div></div><strong class="num">15.99%</strong></div><div class="bar-row"><span>4—7天 <span class="small">333 人</span></span><div aria-hidden="true" class="track"><div class="fill" style="--width:92.492%"></div></div><strong class="num">23.12%</strong></div><div class="figure-axis" aria-hidden="true"><span>0%</span><span>25%</span></div><figcaption>1009 批次的描述性分组。每行人数为该活跃天数组的总人数。</figcaption></figure>
+ <p class="source"><span class="reference">V3 1009 分组提单率</span></p>
+ <h3>改了哪些特征</h3>
+ <p>原 16 项保留，新增 <strong>427 项借款生命周期</strong>和 <strong>266 项 APP 窗口与趋势</strong>，合计 709 项。生命周期按提单、放款、还款流水、分期、整笔结清、提前结清、再提单和获额建立事件顺序，计算次数、金额、发生间隔和频率。只有历史中的两端事件均已发生，才计算一次完整的再提单间隔。仍在等待的记录单独表达等待天数。</p>
+ <details><summary>展开 693 项新增特征的完整数量拆分</summary><div class="table-scroll"><table><thead><tr><th>特征组</th><th class="num">新增字段</th></tr></thead><tbody><tr><td>逐日、累计和分段 APP 行为</td><td class="num">255</td></tr><tr><td>APP 行为比率与变化</td><td class="num">11</td></tr><tr><td>提单历史</td><td class="num">53</td></tr><tr><td>首贷、循环贷与并行借款</td><td class="num">72</td></tr><tr><td>提前结清</td><td class="num">63</td></tr><tr><td>放款与借款间隔</td><td class="num">51</td></tr><tr><td>获额与额度使用</td><td class="num">63</td></tr><tr><td>分期还款</td><td class="num">43</td></tr><tr><td>还款、结清与再次提单</td><td class="num">82</td></tr><tr><td>合计</td><td class="num">693</td></tr></tbody></table></div></details>
+ <h3>效果</h3>
+ <div class="table-scroll"><table><thead><tr><th>诊断样本</th><th>方案</th><th class="num">人数</th><th class="num">提单人数</th><th class="num">AUC</th><th class="num">AP</th><th class="num">前 20% 覆盖</th></tr></thead><tbody><tr><td>1009 全量</td><td>原 V2</td><td class="num">45,641</td><td class="num">826</td><td class="num">0.8722</td><td class="num">0.1464</td><td class="num">79.18%</td></tr><tr><td>1009 全量</td><td>前一轮行为扩展候选</td><td class="num">45,641</td><td class="num">826</td><td class="num">0.8725</td><td class="num">0.1386</td><td class="num">79.06%</td></tr><tr><td>1009 全量</td><td>V3 生命周期候选</td><td class="num">45,641</td><td class="num">826</td><td class="num">0.8708</td><td class="num">0.1446</td><td class="num">78.69%</td></tr><tr><td>1009 用户留出子集</td><td>原 V2</td><td class="num">9,115</td><td class="num">174</td><td class="num">0.8809</td><td class="num">0.1747</td><td class="num">81.03%</td></tr><tr><td>1009 用户留出子集</td><td>前一轮行为扩展候选</td><td class="num">9,115</td><td class="num">174</td><td class="num">0.8801</td><td class="num">0.1651</td><td class="num">81.61%</td></tr><tr><td>1009 用户留出子集</td><td>V3 生命周期候选</td><td class="num">9,115</td><td class="num">174</td><td class="num">0.8742</td><td class="num">0.1588</td><td class="num">78.74%</td></tr></tbody></table></div>
+ <p>在 1009 全量诊断中，固定算法和行为输入，加入生命周期后前 20% 覆盖从 <strong>78.19%</strong> 升到 <strong>78.69%</strong>，差值 <strong>+0.50 个百分点</strong>，95% 区间 <strong>−0.86 到 +1.74 个百分点</strong>。与原 V2 的对照在两种诊断中均偏低。9,115 人诊断来自 1009 的子集，且这些样本此前已有分析。V3 作为离线候选，保留下来的主要成果是可复用的生命周期加工。</p>
+ <details><summary>同名版本说明</summary><p>另有早期 V3 校准候选，输入是已有 V2 排序分，并将其映射成四自然日概率。此处 709 项及模型效果指生命周期研究版。</p><p class="source"><span class="reference">早期 V3 四自然日概率校准</span></p></details>
+ <p class="source"><span class="reference">V3 生命周期与行为特征字典</span> <span class="reference">V3 同样本和同算法对照</span></p>
+</section>
+
+<section id="v4" aria-labelledby="v4-title">
+ <div class="section-head"><time datetime="2026-10-30">报告日期 2026 年 10 月 30 日</time><h2 id="v4-title">V4 · 用明细重建行为，分开结清与回访时钟</h2></div>
+ <div class="grid">
+  <article class="panel"><h3>近期活跃为什么值得细拆</h3><p>在 1009 批次评分前第 1 个完整自然日，有行为记录的用户，96 小时提单率为 <strong>19.56%</strong>，无记录的用户为 <strong>1.54%</strong>。V4 从旧 <code>event_track</code> 汇总扩展到 <code>event_track_record</code> 明细，区分进入提单页、编辑金额、选择期次、看还款计划和确认点击。按原数据的业务日期与记录时钟截取评分前事件。</p><p class="source"><span class="reference">1009 近期行为窗口统计</span> <span class="reference">V4 训练前特征口径</span></p></article>
+  <article class="panel"><h3>为什么单独观察非还款日</h3><p>在日初有在途、无逾期且两类日期齐全的 71,796 名循环贷用户中，先计算每名用户在两类日期的行为率，再按用户取平均。还款日、非还款日有行为记录率分别为 <strong>96.64% / 33.27%</strong>，进入提单页的比例为 <strong>56.93% / 12.15%</strong>。V4 因此并行保留全量行为和剔除真实还款自然日后的行为。</p><p class="source"><span class="reference">实际还款日与非还款日的同用户对照</span></p></article>
+ </div>
+ <p><strong>流失和活跃分开计时。</strong>结清距今衡量财务状态持续多久，最近活跃距今衡量用户何时回来。结清当天计为第 1 个自然日，V4 另外观察第 8 天零点后的回访，用来单独刻画较晚出现的活动。无回访和历史覆盖不足分别保留状态。</p>
+ <h3>1,929 项候选的构造与取舍</h3>
+ <div class="table-scroll"><table><thead><tr><th>完整候选组</th><th class="num">字段数</th><th>主要构造</th></tr></thead><tbody><tr><td>APP 行为窗口</td><td class="num">1,388</td><td>时间窗口、行为计数、活跃日、时长、覆盖率和行为比率</td></tr><tr><td>APP 趋势</td><td class="num">38</td><td>短窗与前段日均差、近 7 日对近 30 日比例、连续活跃</td></tr><tr><td>流失与回访</td><td class="num">76</td><td>干净结清、首返、最近活跃、结清后第 8 天起的行为及可观察状态</td></tr><tr><td>借款生命周期</td><td class="num">427</td><td>提单、放款、还款、获额、提前结清、分期与循环贷</td></tr><tr><td>合计</td><td class="num">1,929</td><td>各组作为候选进入原版开发</td></tr></tbody></table></div>
+ <p>完整组按 1,929 项构建。紧凑候选取其中 <strong>1,283 项</strong>，再只依据训练样本去掉 193 个常量、单值或近全缺失的字段。最终原版 V4 输入 <strong>1,090 项</strong>，其中 <strong>436 项</strong>被树至少用于一次分裂。生命周期从 V3 沿用 427 项候选，最终保留 361 项。</p>
+ <details><summary>展开窗口和时点的具体规则</summary><p class="formula">行为量 1,388 项＝22 个窗口 × 每窗 30 项 × 两套还款日口径＋46 项历史汇总＋22 项当日评分前行为。</p><p>窗口包括前 1–7 日逐日、近 2–7 日累计、第 8–15 日、第 16–30 日及 14、15、30、60、90、180、365 日累计。完整自然日窗口排除评分当天，评分当天的数据独立截断到评分时点。结清后首返间隔只有可观测回访时才有数值。</p><p>38 项趋势主要由近期日均变化和近 7 日占近 30 日的比率组成。具体窗口是成组候选，历史材料能追溯成组检验和构造规则。</p></details>
+ <p class="source"><span class="reference">V4 候选特征生成代码</span> <span class="reference">V4 选型与模型冻结记录</span></p>
+ <h3>效果 · 1016 同批验证</h3>
+ <p><strong>31,499 人</strong>、<strong>649 人</strong>在评分可用后 96 小时内真实提单。原 V2 和原 V4 在同一批用户、同一标签下比较。V4 相对 V2 同时改变了特征和模型体系。</p>
+ <div class="metrics">
+  <div class="metric"><span>AUC</span><b>0.8710 → 0.8857</b><span>排序区分度</span></div>
+  <div class="metric"><span>AP</span><b>0.1424 → 0.2006</b><span>提单正例识别</span></div>
+  <div class="metric"><span>前 20% 提单覆盖</span><b>78.74% → 80.59%</b><span>覆盖 511 → 523 名提单用户</span></div>
+ </div>
+ <details><summary>展开 1016 完整指标与差值区间</summary><div class="table-scroll"><table><thead><tr><th>指标</th><th class="num">原 V2</th><th class="num">原 V4</th><th class="num">V4 − V2</th><th>差值 95% 区间</th></tr></thead><tbody><tr><td>AUC</td><td class="num">0.8710</td><td class="num">0.8857</td><td class="num">+0.01476</td><td>+0.00834 到 +0.02106</td></tr><tr><td>AP</td><td class="num">0.1424</td><td class="num">0.2006</td><td class="num">+0.05823</td><td>+0.03663 到 +0.07933</td></tr><tr><td>前 10% 提单覆盖</td><td class="num">59.17%</td><td class="num">63.64%</td><td class="num">+4.47 个百分点</td><td>—</td></tr><tr><td>前 20% 提单覆盖</td><td class="num">78.74%</td><td class="num">80.59%</td><td class="num">+1.85 个百分点</td><td>−0.48 到 +4.30 个百分点</td></tr><tr><td>前 30% 提单覆盖</td><td class="num">85.71%</td><td class="num">87.83%</td><td class="num">+2.12 个百分点</td><td>—</td></tr><tr><td>Brier（越低越好）</td><td class="num">0.018681</td><td class="num">0.018006</td><td class="num">−0.00068</td><td>−0.00096 到 −0.00039</td></tr><tr><td>Log Loss（越低越好）</td><td class="num">0.079751</td><td class="num">0.075066</td><td class="num">−0.00468</td><td>−0.00580 到 −0.00342</td></tr></tbody></table></div></details>
+ <h3>哪些改动能解释一部分提升</h3>
+ <p>同一 LightGBM 配置下，只把原 16 项的行为输入换成明细重建口径，AUC 从 <strong>0.8694</strong> 到 <strong>0.8852</strong>，AP 从 <strong>0.1288</strong> 到 <strong>0.1585</strong>。这个比较同时包含来源和统计口径的变化。完整组的有无回访分支对照显示，加入该分支后 AP 有提升，前 20% 覆盖在这一次比较中下降。不同高分容量的收益要分别读取。</p>
+ <details><summary>展开同配置的来源、生命周期和回访对照</summary><div class="table-scroll"><table><thead><tr><th>方案</th><th class="num">AUC</th><th class="num">AP</th><th class="num">前 10% 覆盖</th><th class="num">前 20% 覆盖</th></tr></thead><tbody><tr><td>同算法冻结 16 项</td><td class="num">0.8694</td><td class="num">0.1288</td><td class="num">58.07%</td><td class="num">77.09%</td></tr><tr><td>16 项中的行为字段换源及重建</td><td class="num">0.8852</td><td class="num">0.1585</td><td class="num">62.27%</td><td class="num">80.58%</td></tr><tr><td>16 项换源＋重算流失</td><td class="num">0.8853</td><td class="num">0.1598</td><td class="num">62.30%</td><td class="num">81.07%</td></tr><tr><td>仅借款生命周期</td><td class="num">0.8715</td><td class="num">0.1315</td><td class="num">58.15%</td><td class="num">77.91%</td></tr><tr><td>明细行为与回访</td><td class="num">0.8858</td><td class="num">0.2037</td><td class="num">63.17%</td><td class="num">79.04%</td></tr><tr><td>生命周期＋行为，移除回访组</td><td class="num">0.8856</td><td class="num">0.1827</td><td class="num">62.14%</td><td class="num">80.10%</td></tr><tr><td>完整候选，含回访组</td><td class="num">0.8848</td><td class="num">0.2071</td><td class="num">63.94%</td><td class="num">79.35%</td></tr><tr><td>原 V4 选定输入</td><td class="num">0.8857</td><td class="num">0.2006</td><td class="num">63.64%</td><td class="num">80.59%</td></tr></tbody></table></div></details>
+ <p class="source"><span class="reference">V4 1016 和各对照指标</span> <span class="reference">1016 同用户配对不确定性</span></p>
+</section>
+
+<section id="compact" aria-labelledby="compact-title">
+ <div class="section-head"><h2 id="compact-title">V4 后续特征筛选 · 1,090 → 856 → 439</h2><p class="lede">APP 活跃、结清后回访和不同时间窗口之间存在重叠。目标是减少重复字段及评分加工量，同时监测固定名单容量下的提单覆盖。</p></div>
+ <ol>
+  <li><strong>1,090 → 1,088。</strong>去除「当前沉默天数」和「结清后最近回访距今」，保留最近 APP 活动、结清距今、结清后是否观测到回访等可解释的独立信息。</li>
+  <li><strong>1,088 → 856。</strong>对历史及评分样本检查数值和缺失位置，196 组确认有重复表达，移除 232 列。例如历史最大提单金额与合同字段统计出来的最大提单金额可共用一个代表。</li>
+  <li><strong>856 → 439。</strong>依据原版分裂增益进一步筛掉 417 项，同时保留关键行为、借款次数和回访等业务字段。重新训练后，439 项中有 384 项实际用于树分裂。</li>
+ </ol>
+ <h3>七批历史评分回放</h3>
+ <p><strong>244,379 评分人次、4,510 提单人次。</strong>1023、1030、1106、1116、1123、1128、1205，按各评分批次的完整有分池及评分后 96 小时实际提单比较。1106 使用当时留档的 1105 评分时点。每批独立排名，跨批可重复出现用户。1128 的召回执行失败，该批仍用留档评分和实际提单做排序回放。</p>
+ <div class="table-scroll"><table><thead><tr><th>模型</th><th class="num">批次平均 AUC</th><th class="num">批次平均 AP</th><th class="num">前 10% 覆盖</th><th class="num">前 20% 覆盖</th><th class="num">前 1/3 覆盖</th></tr></thead><tbody><tr><td>原版 1,090 项</td><td class="num">0.8784</td><td class="num">0.1691</td><td class="num">62.33%</td><td class="num">80.20%</td><td class="num">90.07%</td></tr><tr><td>精简 856 项</td><td class="num">0.8805</td><td class="num">0.1668</td><td class="num">62.63%</td><td class="num">80.20%</td><td class="num">90.13%</td></tr><tr><td>精简 439 项</td><td class="num">0.8808</td><td class="num">0.1676</td><td class="num">62.68%</td><td class="num">80.27%</td><td class="num">89.89%</td></tr></tbody></table></div>
+ <p>439 项版较原版减少 <strong>59.7%</strong> 的输入。七批合计前 10% 多覆盖 <strong>16 人次</strong>，前 1/3 少覆盖 <strong>8 人次</strong>。借款 1–2 次客群单独比较时，前 10% 覆盖从 <strong>65.34%</strong> 到 <strong>65.05%</strong>。结论取决于名单容量和目标客群，三版各有表现更好的指标。</p>
+ <details><summary>展开七批前 10% 与前 1/3 覆盖</summary><div class="table-scroll"><table><thead><tr><th>批次</th><th class="num">评分人数</th><th class="num">96 小时提单</th><th class="num">1,090 项 前 10% / 前 1/3</th><th class="num">856 项 前 10% / 前 1/3</th><th class="num">439 项 前 10% / 前 1/3</th></tr></thead><tbody><tr><td>1023</td><td class="num">46,470</td><td class="num">935</td><td class="num">64.49% / 91.23%</td><td class="num">64.39% / 90.70%</td><td class="num">65.03% / 90.91%</td></tr><tr><td>1030</td><td class="num">31,775</td><td class="num">579</td><td class="num">60.62% / 91.02%</td><td class="num">62.00% / 91.36%</td><td class="num">60.97% / 91.19%</td></tr><tr><td>1106（1105 留档）</td><td class="num">32,186</td><td class="num">650</td><td class="num">62.62% / 90.00%</td><td class="num">62.77% / 89.69%</td><td class="num">62.77% / 89.69%</td></tr><tr><td>1116</td><td class="num">32,660</td><td class="num">596</td><td class="num">61.24% / 90.60%</td><td class="num">61.41% / 90.60%</td><td class="num">61.41% / 89.93%</td></tr><tr><td>1123</td><td class="num">33,415</td><td class="num">669</td><td class="num">60.39% / 88.94%</td><td class="num">61.06% / 89.69%</td><td class="num">60.69% / 88.94%</td></tr><tr><td>1128</td><td class="num">33,705</td><td class="num">573</td><td class="num">60.73% / 88.31%</td><td class="num">61.26% / 88.48%</td><td class="num">61.61% / 88.13%</td></tr><tr><td>1205</td><td class="num">34,168</td><td class="num">508</td><td class="num">65.55% / 89.76%</td><td class="num">64.96% / 90.16%</td><td class="num">65.55% / 89.96%</td></tr></tbody></table></div></details>
+ <p class="source"><span class="reference">V4 856 项与 439 项重训规则</span> <span class="reference">V4 三版七批聚合及逐批回放</span> <span class="reference">439 项版贡献最高 50 项 Excel</span> <span class="reference">439 项完整贡献 Excel</span></p>
+</section>
+
+<section id="evidence" aria-labelledby="evidence-title">
+ <div class="section-head"><h2 id="evidence-title">指标、比较口径与原始资料</h2></div>
+ <div class="grid">
+  <article class="panel"><h3>如何读效果指标</h3><ul><li><strong>AUC</strong>衡量提单用户在排序中高于未提单用户的能力。</li><li><strong>AP</strong>汇总不同阈值下的提单正例识别表现，受样本提单率影响。</li><li><strong>前 20% 覆盖</strong>是高分前 20% 名单中的实际提单人数，占全池实际提单人数的比例。汇总表的覆盖率按各批实际提单人数加权。</li><li><strong>分裂增益</strong>反映该模型训练中使用某字段分裂时累计获得的增益，适合查看模型依赖哪些信息。</li></ul></article>
+  <article class="panel"><h3>比较时需要对齐的条件</h3><p>V1 用于回顾探索阶段。V2 与 V3 的 1009 一组属于已查看诊断，V2 与 V4 的 1016 比较使用冻结模型共同样本，V4 特征筛选的七批结果使用同池回放。原版 V3 生命周期报告的 1016 是离线预测，所以本文将 V3 当轮诊断和 V4 后续批次分别呈报。</p><p>建模时按原始记录时点截断，历史回填的真实入库可用时点在原档案里记录有限。本文的效果是历史提单预测表现。真实触达的增量提单、放款和利润属于召回对照实验的评价范围。</p></article>
+ </div>
+ <details><summary>展开原始资料目录</summary><ul class="links"><li><span class="reference">V1 原设计与验证案例</span></li><li><span class="reference">V2 早期优化与 0910 特征对照</span></li><li><span class="reference">V2 冻结字段</span></li><li><span class="reference">V2 窗口实验诊断指标</span></li><li><span class="reference">V2 窗口实验配对差值</span></li><li><span class="reference">1009 近期行为窗口统计</span></li><li><span class="reference">V3 1009 分组提单率</span></li><li><span class="reference">V3 生命周期与行为特征字典</span></li><li><span class="reference">V3 同样本和同算法对照</span></li><li><span class="reference">早期 V3 四自然日概率校准</span></li><li><span class="reference">实际还款日与非还款日的同用户对照</span></li><li><span class="reference">V4 训练前特征口径</span></li><li><span class="reference">V4 候选特征生成代码</span></li><li><span class="reference">V4 选型与模型冻结记录</span></li><li><span class="reference">V4 1016 和各对照指标</span></li><li><span class="reference">1016 同用户配对不确定性</span></li><li><span class="reference">V4 856 项与 439 项重训规则</span></li><li><span class="reference">V4 三版七批聚合及逐批回放</span></li><li><span class="reference">439 项版贡献最高 50 项 Excel</span></li><li><span class="reference">439 项完整贡献 Excel</span></li><li><span class="reference">V4 完整构造字段字典</span></li><li><span class="reference">V1 至 V4 开发迭代汇报</span></li></ul></details>
+</section>
+</main>
+</body>
+</html>
