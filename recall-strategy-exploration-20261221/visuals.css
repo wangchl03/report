@@ -1,0 +1,80 @@
+/* Data visual panels for the frozen recall strategy report. */
+.data-visual {
+  --viz-text:#e7eef9;
+  --viz-muted:#96a9c2;
+  --viz-stroke:#2a4056;
+  --viz-track:#27394d;
+  --viz-surface:rgba(13,24,38,.54);
+  display:block;
+  margin:14px 0 20px;
+  min-width:0;
+  color:var(--viz-text);
+}
+.data-visual:empty {display:none}
+.viz-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px}
+.viz-grid.viz-three {grid-template-columns:repeat(3,minmax(0,1fr))}
+.viz-box {background:var(--viz-surface);border:1px solid var(--viz-stroke);border-radius:10px;padding:15px;min-width:0;overflow:hidden;margin:0}
+.data-visual > .viz-grid + .viz-box,.data-visual > .viz-box + .viz-box {margin-top:12px}
+.viz-grid.viz-single {grid-template-columns:minmax(0,1fr)}
+.viz-box + div > .viz-controls {margin-top:12px}
+.viz-box h4 {font-size:14px;font-weight:650;letter-spacing:.015em;margin:0 0 11px;color:var(--viz-text);line-height:1.5}
+.viz-note {font-size:12px;color:var(--viz-muted);line-height:1.6;margin:8px 0 10px;font-weight:400}
+.viz-empty {padding:22px;text-align:center;border:1px dashed var(--viz-stroke);border-radius:8px;color:var(--viz-muted);font-size:13px}
+.viz-controls {display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:0 0 12px}
+.viz-controls[hidden] {display:none}
+.viz-scope-label {flex:1 0 100%;font-size:11px;color:var(--viz-muted);letter-spacing:.015em;line-height:1.4}
+.viz-controls label {display:flex;flex-direction:column;gap:5px;min-width:104px;font-size:11px;color:var(--viz-muted);font-weight:600}
+.viz-controls select {min-width:104px;max-width:260px;width:100%;padding:7px 10px;border:1px solid var(--viz-stroke);border-radius:7px;color:var(--viz-text);background:#142437;font-size:13px;line-height:1.4}
+.viz-controls select:focus {outline:2px solid #64a5ff;outline-offset:2px}
+.viz-legend {display:flex;gap:9px 15px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--viz-muted);margin:2px 0 11px}
+.viz-legend span {display:inline-flex;align-items:center;gap:6px}
+.viz-legend i {width:10px;height:8px;display:inline-block;border-radius:2px;background:var(--legend);flex:none}
+.viz-bars,.viz-pairs {display:grid;gap:10px;min-width:0}
+.viz-bar-row,.viz-pair-row {display:grid;grid-template-columns:minmax(88px,42%) minmax(0,1fr) max-content;align-items:center;gap:8px;min-width:0}
+.viz-pair-row {grid-template-columns:minmax(100px,40%) minmax(0,1fr)}
+.viz-bar-label {min-width:0;line-height:1.35;overflow-wrap:anywhere}
+.viz-bar-label b {font-size:12px;font-weight:600;color:var(--viz-text);display:block;line-height:1.4}
+.viz-bar-label small {color:var(--viz-muted);font-size:10px;display:block;line-height:1.35;margin-top:3px;font-variant-numeric:tabular-nums}
+.viz-track {height:11px;border-radius:3px;background:var(--viz-track);position:relative;overflow:hidden;min-width:0}
+.viz-track:before {content:"";position:absolute;left:var(--zero,-10px);top:0;bottom:0;width:1px;background:#e2e8f1;opacity:.65;z-index:1}
+.viz-track i {position:absolute;display:block;height:100%;top:0;background:var(--bar);border-radius:2px;min-width:0;box-shadow:none;opacity:.9}
+.viz-bar-row .viz-value,.viz-pair-lane strong {color:var(--viz-text);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.viz-pair-lane {display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;align-items:center;margin:3px 0}
+.viz-pair-lane .viz-track {height:9px}
+.viz-axis {display:flex;justify-content:space-between;border-top:1px solid var(--viz-stroke);padding-top:5px;margin-left:42%;font-size:10px;color:var(--viz-muted);font-variant-numeric:tabular-nums}
+.viz-pairs .viz-axis {margin-left:40%;margin-right:68px}
+.viz-scroll {overflow:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:#48647f transparent}
+.viz-svg {width:100%;height:auto;display:block;overflow:visible;max-width:none;margin:0;font-family:inherit}
+.viz-trend {min-width:540px}
+.viz-forest {min-width:700px}
+.viz-scatter {min-width:380px}
+.viz-gridline {stroke:#31445a;stroke-width:1;opacity:.7;stroke-dasharray:2 3}
+.viz-zero {stroke:#a6b8d0;stroke-width:1.25;stroke-dasharray:4 3}
+.viz-tick,.viz-small {fill:#9aadc5;font-size:11px;font-variant-numeric:tabular-nums}
+.viz-lab {fill:#e7eef9;font-size:11px;font-weight:560;font-variant-numeric:tabular-nums}
+.viz-axislabel {fill:#c6d3e4;font-size:11px;font-weight:600}
+.viz-incomplete {fill:#f2bf71;font-size:11px;font-weight:700}
+.viz-svg circle:hover {stroke:#f8fafc;stroke-width:2.5;cursor:crosshair}
+.viz-heatmap {display:grid;grid-template-columns:minmax(86px,1fr) repeat(var(--cols),minmax(88px,1fr));gap:4px;align-items:stretch;min-width:calc(86px + 92px * var(--cols));font-variant-numeric:tabular-nums}
+.viz-heatmap b {display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--viz-muted);font-weight:600;padding:7px 3px;text-align:center;overflow-wrap:anywhere}
+.viz-heat-cell,.viz-heat-missing {padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:43px;border-radius:4px;font-size:11px;color:var(--viz-text);font-weight:650;line-height:1.2}
+.viz-heat-cell small {font-size:9px;font-weight:400;margin-top:5px;color:#dbe7f5;opacity:.9}
+.viz-heat-cell:hover {outline:1px solid #dfe8f7;outline-offset:-1px;cursor:default}
+.viz-heat-missing {background:#203248;color:#8799b0}
+.viz-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.viz-kpis article {background:var(--viz-surface);border:1px solid var(--viz-stroke);border-radius:8px;padding:13px;min-width:0}
+.viz-kpis p {font-size:11px;color:var(--viz-muted);margin:0 0 8px;line-height:1.4}
+.viz-kpis strong {font-size:clamp(18px,2vw,24px);font-weight:650;display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.25;color:var(--viz-text)}
+.viz-kpis small {display:block;font-size:10px;color:var(--viz-muted);line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
+@media(max-width:960px) {
+ .viz-grid.viz-three {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+ .viz-grid,.viz-grid.viz-three {grid-template-columns:1fr}
+ .viz-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .viz-box {padding:12px}
+ .viz-controls label {flex:1 1 110px}
+ .viz-controls select {max-width:100%}
+ .viz-bar-row {grid-template-columns:minmax(78px,42%) minmax(0,1fr) max-content;gap:6px}
+}
+.viz-grid > .viz-box { margin-top: 0; }
