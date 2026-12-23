@@ -101,6 +101,7 @@ function init(){
  $('funnel').innerHTML=bars([['召回用户',l.funnel.cohort_distinct_users],['召回后成功放款',l.funnel.post_recall_funded_users],['放款后全部结清',l.funnel.post_funded_canonical_clean_users],['拥有成熟结清轮',l.funnel.mature_clear_users],['发生过合格二次流失',users]].map(([label,value])=>({label,value,note:'去重用户'})),{percent:false,color:'#6ce1ca'});
  $('recurrence').innerHTML=bars(S.recurrence.map(x=>({label:x.rounds+'轮流失',value:x.users,note:fmt(x.events)+'次事件'})),{percent:false,color:'#8ca8ed'});
  $('eventTable').innerHTML=table(['认定月份','二次流失事件数','涉及去重用户数'],S.event_months.map(x=>[x.month,fmt(x.events),fmt(x.users)]));
+ $('batchCoverageTable').innerHTML=table(['召回批次','回流提单观察窗口','召回用户数','窗口内提单用户','成功放款用户','全部结清用户','成熟清轮用户','合格流失用户','合格流失事件'],l.batch_summary.map(x=>[x.batch,x.batch==='0818'?'7天':'3天',fmt(x.recall_users),fmt(x.post_recall_applied_users),fmt(x.post_recall_funded_users),fmt(x.post_funded_canonical_clean_users),fmt(x.mature_clear_users),fmt(x.qualified_churn_users_all_history),fmt(x.qualified_churn_events_all_history)]));
  for(const m of [...new Set(D.cube.map(x=>x.month))].sort())$('month').add(new Option(m,m));
  for(const id of ['scope','month','mature'])$(id).addEventListener('change',render);
  $('print').addEventListener('click',()=>window.print());
