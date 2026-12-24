@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1212及1219批次召回策略AB实验结果</title>
+<style>
+:root{color-scheme:dark;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#101620;color:#e8eff9}
+main{max-width:1200px;padding:32px 21px;margin:auto}a{color:#a8d1ff}h1{font-size:clamp(27px,4vw,40px);line-height:1.2}h2,h3{margin:10px 0 14px;line-height:1.3}
+header p{color:#bac9df}nav{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}
+section{background:#182331;border:1px solid #30425c;border-radius:12px;padding:20px;margin:18px 0;scroll-margin-top:18px}
+.scroll,pre{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:8px 0}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #334962;white-space:pre-line}
+th{background:#22364e;color:#edf4ff}th:first-child,td:first-child{text-align:left;white-space:nowrap}tr:nth-child(even){background:#1e2d3e}
+#method td:last-child,#method th:last-child{text-align:left}pre{background:#101824;border:1px solid #33455a;padding:16px;border-radius:8px;font-size:13px}
+@media(max-width:600px){main{padding:18px 12px}section{padding:14px}th,td{min-width:90px}}
+</style></head><body><main>
+<header><h1>1212及1219批次召回策略AB实验结果</h1><p>工作簿网页版 · 常规召回策略与统一 base 策略</p>
+<p><a href="https://wangchl03.github.io/report/recall-15d-upgrade-20261224/sources/ab-1212-1219.xlsx" download="1212及1219批次召回策略AB实验结果.xlsx">下载原始 Excel</a> · <a href="https://wangchl03.github.io/report/recall-15d-upgrade-20261224/">返回召回升级方案</a></p>
+<nav aria-label="工作表"><a href="#results">实验结果</a><a href="#counts">基础计数</a><a href="#method">统计口径</a><a href="#sql">完整PGSQL</a></nav></header><section id="results"><h2>实验结果</h2><p>对照组（control）执行常规召回策略。实验组（treatment）统一采用base策略。</p><p>观察窗口为各批次召回日09:30至第三日结束。合并保留跨批次重复用户，仅计control与treatment。</p><p>实验结果显示，常规召回策略组在全部九个比较口径下的首次提单率均高于base组。</p><h3>一、1212与1219合并结果</h3><div class="scroll"><table><thead><tr><th scope="col">客群</th><th scope="col">对照组
+召回用户数</th><th scope="col">对照组
+首次提单人数</th><th scope="col">对照组
+首次提单率</th><th scope="col">实验组
+召回用户数</th><th scope="col">实验组
+首次提单人数</th><th scope="col">实验组
+首次提单率</th><th scope="col">绝对提升
+（百分点）</th><th scope="col">相对提升
+（%）</th><th scope="col">两组合计
+召回用户数</th><th scope="col">两组合计
+首次提单人数</th><th scope="col">两组合计
+首次提单率</th></tr></thead><tbody><tr><td>整体</td><td>10,225</td><td>244</td><td>2.39%</td><td>10,227</td><td>176</td><td>1.72%</td><td>+0.67</td><td>+38.7%</td><td>20,452</td><td>420</td><td>2.05%</td></tr><tr><td>新增</td><td>1,009</td><td>79</td><td>7.83%</td><td>1,071</td><td>58</td><td>5.42%</td><td>+2.41</td><td>+44.6%</td><td>2,080</td><td>137</td><td>6.59%</td></tr><tr><td>活跃</td><td>9,216</td><td>165</td><td>1.79%</td><td>9,156</td><td>118</td><td>1.29%</td><td>+0.50</td><td>+38.9%</td><td>18,372</td><td>283</td><td>1.54%</td></tr></tbody></table></div><h3>二、1212批次（12月12日09:30至12月14日结束）</h3><div class="scroll"><table><thead><tr><th scope="col">客群</th><th scope="col">对照组
+召回用户数</th><th scope="col">对照组
+首次提单人数</th><th scope="col">对照组
+首次提单率</th><th scope="col">实验组
+召回用户数</th><th scope="col">实验组
+首次提单人数</th><th scope="col">实验组
+首次提单率</th><th scope="col">绝对提升
+（百分点）</th><th scope="col">相对提升
+（%）</th><th scope="col">两组合计
+召回用户数</th><th scope="col">两组合计
+首次提单人数</th><th scope="col">两组合计
+首次提单率</th></tr></thead><tbody><tr><td>整体</td><td>5,043</td><td>124</td><td>2.46%</td><td>5,044</td><td>97</td><td>1.92%</td><td>+0.54</td><td>+27.9%</td><td>10,087</td><td>221</td><td>2.19%</td></tr><tr><td>新增</td><td>492</td><td>45</td><td>9.15%</td><td>543</td><td>33</td><td>6.08%</td><td>+3.07</td><td>+50.5%</td><td>1,035</td><td>78</td><td>7.54%</td></tr><tr><td>活跃</td><td>4,551</td><td>79</td><td>1.74%</td><td>4,501</td><td>64</td><td>1.42%</td><td>+0.31</td><td>+22.1%</td><td>9,052</td><td>143</td><td>1.58%</td></tr></tbody></table></div><h3>三、1219批次（12月19日09:30至12月21日结束）</h3><div class="scroll"><table><thead><tr><th scope="col">客群</th><th scope="col">对照组
+召回用户数</th><th scope="col">对照组
+首次提单人数</th><th scope="col">对照组
+首次提单率</th><th scope="col">实验组
+召回用户数</th><th scope="col">实验组
+首次提单人数</th><th scope="col">实验组
+首次提单率</th><th scope="col">绝对提升
+（百分点）</th><th scope="col">相对提升
+（%）</th><th scope="col">两组合计
+召回用户数</th><th scope="col">两组合计
+首次提单人数</th><th scope="col">两组合计
+首次提单率</th></tr></thead><tbody><tr><td>整体</td><td>5,182</td><td>120</td><td>2.32%</td><td>5,183</td><td>79</td><td>1.52%</td><td>+0.79</td><td>+51.9%</td><td>10,365</td><td>199</td><td>1.92%</td></tr><tr><td>新增</td><td>517</td><td>34</td><td>6.58%</td><td>528</td><td>25</td><td>4.73%</td><td>+1.84</td><td>+38.9%</td><td>1,045</td><td>59</td><td>5.65%</td></tr><tr><td>活跃</td><td>4,665</td><td>86</td><td>1.84%</td><td>4,655</td><td>54</td><td>1.16%</td><td>+0.68</td><td>+58.9%</td><td>9,320</td><td>140</td><td>1.50%</td></tr></tbody></table></div><p>绝对提升 =（对照组首次提单率 − 实验组首次提单率）× 100，单位为百分点。相对提升 = 对照组首次提单率 ÷ 实验组首次提单率 − 1。</p><p>以上为已观测提单效果的描述性比较，策略的因果增益需结合随机分组与其他触达条件的一致性判断。</p></section><section id="counts"><h2>基础计数</h2><p>来源为 Kaby DW（kaby_dw），1212及1219两批名单与订单数据，按业务时间窗口查询。</p><p>本表仅保存control和treatment有效分组的分客群原始计数。</p><div class="scroll"><table><thead><tr><th scope="col">批次</th><th scope="col">客群</th><th scope="col">group_adjust</th><th scope="col">召回用户数</th><th scope="col">首次提单人数</th><th scope="col">首次提单率</th></tr></thead><tbody><tr><td>1212</td><td>新增</td><td>control</td><td>492</td><td>45</td><td>9.15%</td></tr><tr><td>1212</td><td>新增</td><td>treatment</td><td>543</td><td>33</td><td>6.08%</td></tr><tr><td>1212</td><td>活跃</td><td>control</td><td>4,551</td><td>79</td><td>1.74%</td></tr><tr><td>1212</td><td>活跃</td><td>treatment</td><td>4,501</td><td>64</td><td>1.42%</td></tr><tr><td>1219</td><td>新增</td><td>control</td><td>517</td><td>34</td><td>6.58%</td></tr><tr><td>1219</td><td>新增</td><td>treatment</td><td>528</td><td>25</td><td>4.73%</td></tr><tr><td>1219</td><td>活跃</td><td>control</td><td>4,665</td><td>86</td><td>1.84%</td></tr><tr><td>1219</td><td>活跃</td><td>treatment</td><td>4,655</td><td>54</td><td>1.16%</td></tr></tbody></table></div><h3>名单与数据质量核验</h3><div class="scroll"><table><thead><tr><th scope="col">批次</th><th scope="col">原始名单行数</th><th scope="col">无效用户ID行数</th><th scope="col">黑名单排除行数</th><th scope="col">未标注用户数</th><th scope="col">同批跨组冲突用户数</th></tr></thead><tbody><tr><td>1212</td><td>14,727</td><td>0</td><td>0</td><td>4,640</td><td>0</td></tr><tr><td>1219</td><td>15,310</td><td>0</td><td>0</td><td>4,945</td><td>0</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th scope="col">批次</th><th scope="col">批次内跨客群重叠</th><th scope="col">窗口最新提单时间</th><th scope="col">源表数据最新提单时间</th><th scope="col">查询业务时间</th><th scope="col">完整窗口核验</th></tr></thead><tbody><tr><td>1212</td><td>0</td><td>2026-12-14 23:59:57</td><td>2026-12-22 01:37:17</td><td>2026-12-22 03:41:06</td><td>已覆盖</td></tr><tr><td>1219</td><td>0</td><td>2026-12-21 23:59:55</td><td>2026-12-22 01:37:17</td><td>2026-12-22 03:41:06</td><td>已覆盖</td></tr></tbody></table></div><p>跨批次重复实验用户数 9,247，合并时每个批次的人次均保留。</p><div class="scroll"><table><thead><tr><th scope="col">批次</th><th scope="col">重复名单行数</th><th scope="col">其他非实验组人数</th><th scope="col">跨客群组别冲突人数</th><th scope="col">查询北京时间</th><th scope="col">与此前汇总复核</th></tr></thead><tbody><tr><td>1212</td><td>0</td><td>0</td><td>0</td><td>2026-12-22 17:41:06</td><td>一致</td></tr><tr><td>1219</td><td>0</td><td>0</td><td>0</td><td>2026-12-22 17:41:06</td><td>一致</td></tr></tbody></table></div></section><section id="method"><h2>统计口径</h2><div class="scroll"><table><thead><tr><th scope="col">口径项目</th><th scope="col">完整定义</th></tr></thead><tbody><tr><td>实验背景</td><td>对照组 control 按原常规召回策略执行，实验组 treatment 统一采用 base 策略。实验比较常规差异化召回策略对应的首次提单表现。</td></tr><tr><td>分析对象</td><td>墨西哥 Kaby 1212和1219两个召回批次。仅纳入 group_adjust 为 control 或 treatment 的有效名单用户。未标注（NULL或空白）剔除。</td></tr><tr><td>1212新增名单</td><td>wangchuanliang.t7recalllist_1212，churn_user_id 为召回用户ID，group_adjust 为实验分组。</td></tr><tr><td>1212活跃名单</td><td>wangchuanliang.t7recalllist_active1212，字段定义相同。</td></tr><tr><td>1219新增名单</td><td>wangchuanliang.t7recalllist_1219，字段定义相同。</td></tr><tr><td>1219活跃名单</td><td>wangchuanliang.t7recalllist_active1219，字段定义相同。</td></tr><tr><td>提单事实表</td><td>wangchuanliang.order_loan_f_v2_copy，user_id 匹配召回名单，apply_time 为实际提单时点。</td></tr><tr><td>1212观察窗口</td><td>业务时区 America/Belize，[2026-12-12 09:30:00, 2026-12-15 00:00:00)，包含14日全天。</td></tr><tr><td>1219观察窗口</td><td>业务时区 America/Belize，[2026-12-19 09:30:00, 2026-12-22 00:00:00)，包含21日全天。</td></tr><tr><td>名单清洗与分组</td><td>group_adjust 去除首尾空格，空字符串归为未标注。用户ID必须是正整数且符合bigint范围。剔除黑名单用户5101518。名单按批次、客群、分组、用户ID去重，同批次核验跨客群与跨组冲突。</td></tr><tr><td>召回用户数</td><td>单批次各客群与各分组的有效去重召回人数。跨批次合并时对每批次人数求和，同一用户在不同批次分别计入。</td></tr><tr><td>首次提单人数</td><td>按批次与用户，匹配该批次观察窗口内所有实际提单记录，取最早的apply_time。每人在单批次最多贡献一次首提。提单不要求获额通过、放款成功或订单最终状态。</td></tr><tr><td>首次提单率</td><td>首次提单人数 ÷ 召回用户数。各批次合并率以两批的首提人次合计除以召回人次合计，使用人数加权。</td></tr><tr><td>绝对提升（百分点）</td><td>（对照组首次提单率 − 实验组首次提单率）× 100。例如从1.00%提升至1.43%，绝对提升为0.43个百分点。</td></tr><tr><td>相对提升（%）</td><td>（对照组首次提单率 ÷ 实验组首次提单率 − 1）× 100%。例如从1.00%提升至1.43%，相对提升为43%。基准为0时相对提升不可计算。</td></tr><tr><td>两组合计</td><td>每个批次、客群或合并层级的两组召回人数和首提人数分别相加，再计算合计首提率。</td></tr><tr><td>数据核验</td><td>统计时点、窗口内最大apply_time、数据源最大apply_time、名单异常和跨组跨客群冲突均记录在基础计数页。</td></tr><tr><td>结果解释</td><td>数值差异为已观测结果。在随机分组与其他触达条件一致的前提下，比较可用于评价常规召回策略的增益。</td></tr><tr><td>复现步骤</td><td>在Kaby DW的只读会话执行完整PGSQL页中的SQL。其输出包含原始计数、九个对照比较及质量核验。工作簿实验结果使用基础计数页数据和Excel公式计算。</td></tr></tbody></table></div></section><section id="sql"><h2>完整PGSQL</h2><p>从C7复制至最后一行，在Kaby DW PostgreSQL只读会话中执行即可复现。</p><pre><code>-- 1212 / 1219 召回策略对照实验：完整统计 SQL（PostgreSQL / GaussDB）
+-- 数据库 kaby_dw；以只读、REPEATABLE READ 事务执行本查询。
+-- apply_time 按业务当地时间（America/Belize）的原字段统计。
+-- 每批起始日 09:30 至第三日结束，左闭右开。
+-- control：常规召回策略；treatment：统一 base 策略。
+-- 召回用户在单一批次、客群与组别内去重，跨批次按人次加总。
+-- 同批用户只要观察窗内有实际提单，即计作首次提单一次。
+-- 输出区段 raw：名单及首次提单分组统计（含未标注，仅用于核对）；
+-- comparisons：实验组与对照组比较，共9个统计口径；
+-- quality：数据时点、名单冲突、重复及排除核对；overlap：跨批次重叠核对。
+WITH periods AS MATERIALIZED (
+    SELECT &#x27;1212&#x27;::text AS batch,
+           TIMESTAMP &#x27;2026-12-12 09:30:00&#x27; AS start_time,
+           TIMESTAMP &#x27;2026-12-15 00:00:00&#x27; AS end_time
+    UNION ALL
+    SELECT &#x27;1219&#x27;::text,
+           TIMESTAMP &#x27;2026-12-19 09:30:00&#x27;,
+           TIMESTAMP &#x27;2026-12-22 00:00:00&#x27;
+),
+clock AS MATERIALIZED (
+    SELECT CURRENT_TIMESTAMP AT TIME ZONE &#x27;America/Belize&#x27; AS business_time,
+           CURRENT_TIMESTAMP AT TIME ZONE &#x27;Asia/Shanghai&#x27; AS beijing_time
+),
+raw_list AS MATERIALIZED (
+    SELECT &#x27;1212&#x27;::text AS batch, &#x27;新增&#x27;::text AS family,
+           churn_user_id::numeric AS raw_uid,
+           NULLIF(BTRIM(group_adjust::text), &#x27;&#x27;) AS group_adjust
+    FROM wangchuanliang.t7recalllist_1212
+    UNION ALL
+    SELECT &#x27;1212&#x27;::text, &#x27;活跃&#x27;::text, churn_user_id::numeric,
+           NULLIF(BTRIM(group_adjust::text), &#x27;&#x27;)
+    FROM wangchuanliang.t7recalllist_active1212
+    UNION ALL
+    SELECT &#x27;1219&#x27;::text, &#x27;新增&#x27;::text, churn_user_id::numeric,
+           NULLIF(BTRIM(group_adjust::text), &#x27;&#x27;)
+    FROM wangchuanliang.t7recalllist_1219
+    UNION ALL
+    SELECT &#x27;1219&#x27;::text, &#x27;活跃&#x27;::text, churn_user_id::numeric,
+           NULLIF(BTRIM(group_adjust::text), &#x27;&#x27;)
+    FROM wangchuanliang.t7recalllist_active1219
+),
+validated AS MATERIALIZED (
+    SELECT batch, family, group_adjust,
+           CASE WHEN raw_uid IS NOT NULL
+                      AND raw_uid::text NOT IN (&#x27;NaN&#x27;, &#x27;Infinity&#x27;, &#x27;-Infinity&#x27;)
+                      AND raw_uid &gt; 0
+                      AND raw_uid &lt;= 9223372036854775807
+                      AND raw_uid = TRUNC(raw_uid)
+                THEN raw_uid::bigint END AS user_id
+    FROM raw_list
+),
+roster AS MATERIALIZED (
+    SELECT DISTINCT batch, family, user_id, group_adjust
+    FROM validated
+    WHERE user_id IS NOT NULL AND user_id &lt;&gt; 5101518
+),
+first_apply AS MATERIALIZED (
+    SELECT r.batch, o.user_id, MIN(o.apply_time) AS first_apply_time
+    FROM (SELECT DISTINCT batch, user_id FROM roster) r
+    JOIN periods p ON p.batch = r.batch
+    JOIN wangchuanliang.order_loan_f_v2_copy o ON o.user_id = r.user_id
+    WHERE o.apply_time &gt;= p.start_time AND o.apply_time &lt; p.end_time
+    GROUP BY r.batch, o.user_id
+),
+records AS MATERIALIZED (
+    SELECT r.batch, r.family, r.group_adjust, r.user_id,
+           CASE WHEN a.user_id IS NOT NULL THEN 1 ELSE 0 END AS applied
+    FROM roster r
+    LEFT JOIN first_apply a ON a.batch = r.batch AND a.user_id = r.user_id
+),
+raw_grouped AS MATERIALIZED (
+    SELECT batch,
+           CASE WHEN GROUPING(family) = 1 THEN &#x27;合计&#x27; ELSE family END AS family,
+           CASE WHEN GROUPING(group_adjust) = 1 THEN &#x27;全部&#x27;
+                ELSE COALESCE(group_adjust, &#x27;未标注&#x27;) END AS group_adjust,
+           GROUPING(family) AS all_families,
+           GROUPING(group_adjust) AS all_groups,
+           COUNT(DISTINCT user_id) AS recall_users,
+           COUNT(DISTINCT CASE WHEN applied = 1 THEN user_id END) AS apply_users
+    FROM records
+    GROUP BY GROUPING SETS ((batch, family, group_adjust), (batch, family),
+                            (batch, group_adjust), (batch))
+),
+experiment_by_batch AS MATERIALIZED (
+    SELECT batch,
+           CASE WHEN GROUPING(family) = 1 THEN &#x27;合计&#x27; ELSE family END AS family,
+           group_adjust,
+           COUNT(DISTINCT user_id) AS recall_users,
+           COUNT(DISTINCT CASE WHEN applied = 1 THEN user_id END) AS apply_users
+    FROM records
+    WHERE group_adjust IN (&#x27;control&#x27;, &#x27;treatment&#x27;)
+    GROUP BY GROUPING SETS ((batch, family, group_adjust), (batch, group_adjust))
+),
+experiment_grouped AS MATERIALIZED (
+    SELECT batch, family, group_adjust, recall_users, apply_users
+    FROM experiment_by_batch
+    UNION ALL
+    SELECT &#x27;两批合并&#x27;::text AS batch, family, group_adjust,
+           SUM(recall_users) AS recall_users, SUM(apply_users) AS apply_users
+    FROM experiment_by_batch
+    GROUP BY family, group_adjust
+),
+comparison_counts AS MATERIALIZED (
+    SELECT batch, family,
+           SUM(CASE WHEN group_adjust = &#x27;control&#x27; THEN recall_users ELSE 0 END) AS control_recall_users,
+           SUM(CASE WHEN group_adjust = &#x27;control&#x27; THEN apply_users ELSE 0 END) AS control_apply_users,
+           SUM(CASE WHEN group_adjust = &#x27;treatment&#x27; THEN recall_users ELSE 0 END) AS treatment_recall_users,
+           SUM(CASE WHEN group_adjust = &#x27;treatment&#x27; THEN apply_users ELSE 0 END) AS treatment_apply_users
+    FROM experiment_grouped
+    GROUP BY batch, family
+),
+comparison_rates AS MATERIALIZED (
+    SELECT *,
+           control_apply_users::numeric / NULLIF(control_recall_users, 0) AS control_apply_rate,
+           treatment_apply_users::numeric / NULLIF(treatment_recall_users, 0) AS treatment_apply_rate,
+           control_recall_users + treatment_recall_users AS total_recall_users,
+           control_apply_users + treatment_apply_users AS total_apply_users
+    FROM comparison_counts
+),
+comparisons AS MATERIALIZED (
+    SELECT *,
+           total_apply_users::numeric / NULLIF(total_recall_users, 0) AS total_apply_rate,
+           (control_apply_rate - treatment_apply_rate) * 100 AS absolute_uplift_pp,
+           control_apply_rate / NULLIF(treatment_apply_rate, 0) - 1 AS relative_uplift_ratio
+    FROM comparison_rates
+),
+source_watermark AS MATERIALIZED (
+    SELECT MAX(o.apply_time) AS latest_source_apply_time
+    FROM wangchuanliang.order_loan_f_v2_copy o CROSS JOIN clock c
+    WHERE o.apply_time &gt;= (SELECT MIN(start_time) FROM periods)
+      AND o.apply_time &lt; c.business_time
+),
+quality AS MATERIALIZED (
+    SELECT p.batch, c.business_time, c.beijing_time, p.start_time, p.end_time,
+           (SELECT MAX(o.apply_time) FROM wangchuanliang.order_loan_f_v2_copy o
+            WHERE o.apply_time &gt;= p.start_time AND o.apply_time &lt; p.end_time) AS latest_apply_time,
+           s.latest_source_apply_time,
+           (SELECT COUNT(*) FROM raw_list r WHERE r.batch = p.batch) AS raw_rows,
+           (SELECT COUNT(*) FROM validated v WHERE v.batch = p.batch AND v.user_id IS NULL) AS invalid_rows,
+           (SELECT COUNT(*) FROM validated v WHERE v.batch = p.batch AND v.user_id = 5101518) AS excluded_test_rows,
+           (SELECT COUNT(*) FROM validated v WHERE v.batch = p.batch AND v.user_id IS NOT NULL AND v.user_id &lt;&gt; 5101518)
+               - (SELECT COUNT(*) FROM roster r WHERE r.batch = p.batch) AS duplicate_roster_rows,
+           (SELECT COUNT(DISTINCT r.user_id) FROM roster r
+            WHERE r.batch = p.batch AND r.group_adjust IS NULL) AS unmarked_users,
+           (SELECT COUNT(DISTINCT r.user_id) FROM roster r
+            WHERE r.batch = p.batch AND r.group_adjust NOT IN (&#x27;control&#x27;, &#x27;treatment&#x27;)) AS other_group_users,
+           (SELECT COUNT(*) FROM (SELECT family, user_id FROM roster r WHERE r.batch = p.batch
+                                  GROUP BY family, user_id HAVING COUNT(*) &gt; 1) t) AS group_conflicts,
+           (SELECT COUNT(*) FROM (SELECT user_id FROM roster r WHERE r.batch = p.batch
+                                  GROUP BY user_id HAVING COUNT(DISTINCT family) &gt; 1) t) AS cross_family_overlap,
+           (SELECT COUNT(*) FROM (SELECT user_id FROM roster r WHERE r.batch = p.batch
+                                  GROUP BY user_id HAVING COUNT(DISTINCT COALESCE(group_adjust, &#x27;未标注&#x27;)) &gt; 1) t) AS cross_family_group_conflicts
+    FROM periods p CROSS JOIN clock c CROSS JOIN source_watermark s
+),
+repeated_roster AS MATERIALIZED (
+    SELECT user_id
+    FROM roster
+    GROUP BY user_id
+    HAVING COUNT(DISTINCT batch) &gt; 1
+),
+repeated_experiment AS MATERIALIZED (
+    SELECT user_id
+    FROM roster
+    WHERE group_adjust IN (&#x27;control&#x27;, &#x27;treatment&#x27;)
+    GROUP BY user_id
+    HAVING COUNT(DISTINCT batch) &gt; 1
+),
+overlap AS MATERIALIZED (
+    SELECT (SELECT COUNT(*) FROM repeated_roster) AS repeat_users_all_groups,
+           (SELECT COUNT(*) FROM repeated_experiment) AS repeat_users_experiment_groups
+)
+SELECT &#x27;raw&#x27; AS section, row_to_json(g)::text AS payload FROM raw_grouped g
+UNION ALL
+-- GaussDB 的 row_to_json 数值可能省略小数前的 0，故比例字段输出为十进制字符串。
+SELECT &#x27;comparisons&#x27;, row_to_json(x)::text
+FROM (
+    SELECT batch, family, control_recall_users, control_apply_users,
+           treatment_recall_users, treatment_apply_users,
+           control_apply_rate::text AS control_apply_rate,
+           treatment_apply_rate::text AS treatment_apply_rate,
+           total_recall_users, total_apply_users,
+           total_apply_rate::text AS total_apply_rate,
+           absolute_uplift_pp::text AS absolute_uplift_pp,
+           relative_uplift_ratio::text AS relative_uplift_ratio
+    FROM comparisons
+) x
+UNION ALL
+SELECT &#x27;quality&#x27;, row_to_json(q)::text FROM quality q
+UNION ALL
+SELECT &#x27;overlap&#x27;, row_to_json(o)::text FROM overlap o;</code></pre></section></main></body></html>
