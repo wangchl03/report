@@ -1,0 +1,2700 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>本周召回策略 · 数据依据版</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1722;--panel:#152333;--deep:#101c29;--border:#30465a;--ink:#eef5fa;--muted:#b9cad9;--teal:#8ee1ce;--blue:#b8d3ff;--rose:#ffb7ae;--head:#21374b;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+main{width:min(1160px,calc(100% - 56px));margin:auto;padding:35px 0 31px}h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(2rem,4vw,3.25rem);line-height:1.15;letter-spacing:-.04em}h2{font-size:1.24rem;line-height:1.4}h3{font-size:1rem;line-height:1.35}
+header{display:flex;align-items:end;justify-content:space-between;gap:17px;margin-bottom:14px}header p{color:var(--muted);margin-top:4px}
+.meta{color:var(--teal);font-size:.88rem;white-space:nowrap}
+.rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);gap:10px;margin:0 0 12px;padding:0}
+.rail div,.card,details.appendix{border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.rail div{padding:8px 14px}.rail dt{color:var(--muted);font-size:.875rem}.rail dd{margin:0;font-size:1.36rem;font-weight:750;font-variant-numeric:tabular-nums}
+.card{margin:11px 0;padding:16px 18px}.card>h2{margin-bottom:5px}.lede{color:var(--muted);font-size:.94rem}
+.split{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:14px;margin-top:10px}
+.split>div{min-width:0}.split h3{margin-bottom:5px;color:var(--blue)}
+.grid-table{overflow:auto;border:1px solid var(--border);border-radius:8px;background:var(--deep)}table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;line-height:1.38;text-align:left;vertical-align:top}thead th{background:var(--head);font-weight:650}tbody td,tbody th{border-top:1px solid var(--border)}
+.num{text-align:right;white-space:nowrap}.gain{color:var(--teal);font-weight:700}.loss{color:var(--rose);font-weight:700}
+.bullets{padding-left:1.15rem;margin:0;color:var(--muted);font-size:.94rem}.bullets li{padding:0 0 4px}.bullets strong,.lede strong{color:var(--ink)}
+.split .inline-note{color:var(--muted);font-size:.88rem;margin-top:6px}
+.card details,.appendix details{margin-top:9px;border:1px solid var(--border);background:var(--deep);border-radius:8px}
+summary{cursor:pointer;color:var(--blue);padding:7px 10px;font-size:.93rem;font-weight:650}summary:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.details-body{padding:1px 10px 10px}.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.875rem;color:var(--muted)}.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--teal)}.legend .risk{background:var(--rose)}
+select{background:var(--head);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font:inherit;font-size:.88rem}
+canvas{display:block;width:100%;height:230px}figcaption{color:var(--muted);font-size:.85rem;margin:3px 0 8px}
+.pairgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:6px 0 2px}
+.pairgrid h3{font-size:.92rem;margin-bottom:4px}.meterline{display:grid;grid-template-columns:4.25rem 1fr 3.5rem;align-items:center;gap:4px;color:var(--muted);font-size:.81rem;margin:4px 0}
+.meterline b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.track{background:#213244;border-radius:4px;height:9px;overflow:hidden}.track i{display:block;width:var(--v);background:var(--teal);height:100%}.track .hit{background:var(--rose)}
+.method{margin:9px 0 11px;border:1px solid var(--border);border-radius:12px;background:var(--panel);padding:2px 8px}.method-list{margin:0;padding:0 8px 8px 1.35rem;color:var(--muted);font-size:.88rem}.method-list li+li{margin-top:4px}.method-list strong{color:var(--ink)}
+.appendix{padding:2px 8px 8px}.appendix>summary{font-size:.97rem}.appendix .code-group{margin:0 6px 6px}
+pre{max-height:450px;margin:0;overflow:auto;padding:11px;color:var(--ink);background:#0c1622;font-size:.79rem;line-height:1.5;tab-size:4;border-top:1px solid var(--border)}
+@media(max-width:760px){main{width:calc(100% - 28px);padding-top:24px}.card{padding:12px}.split{grid-template-columns:1fr;gap:9px}.pairgrid{grid-template-columns:1fr;gap:7px}header{align-items:start}.meta{font-size:.8rem}.rail div{padding:7px 8px}.rail dd{font-size:1.12rem}.rail dt{font-size:.78rem}th,td{padding:5px 6px}.monthly{min-width:610px}}
+@media(max-width:440px){.rail{grid-template-columns:1fr;gap:6px}}
+@media print{:root{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%;padding:6px}header{margin-bottom:9px}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>本周召回策略</h1><p>执行规则与历史经营数据</p></div><span class="meta">数据依据版</span></header>
+<dl class="rail" aria-label="召回规模">
+  <div><dt>获额通过</dt><dd>约 3.5 万人</dd></div>
+  <div><dt>常规候选 · 预计召回</dt><dd>约 1.5 万（高风险约5000） · 发券约1 万</dd></div>
+  <div><dt>长流失召回候选</dt><dd>约 2 万人</dd></div>
+</dl>
+<section class="card" aria-labelledby="regular-title">
+  <h2 id="regular-title">一、常规召回 · 过筛后分档升级</h2>
+  <p class="lede"><strong>流失 14 天及以上</strong>的 <strong>LOW、LOW1</strong>，经离线 300、301 和 410 CRE 做风险兜底后，在相应风险档内按下表调整优惠。</p>
+  <div class="split">
+  <div><h3>本周档位</h3><div class="grid-table"><table aria-label="常规召回档位"><thead><tr><th scope="col">原优惠档</th><th scope="col">本周优惠档</th></tr></thead><tbody>
+  <tr><td>10% 降息</td><td>10% 降息</td></tr><tr><td>20% 降息</td><td class="gain">30% 降息</td></tr><tr><td>30% 降息</td><td class="gain">40% 降息</td></tr>
+  <tr><td>10% 降息＋10% 提额</td><td>10% 降息＋10% 提额</td></tr><tr><td>20% 降息＋10% 提额</td><td class="gain">30% 降息＋10% 提额</td></tr>
+  </tbody></table></div><p class="inline-note">基础档面向高意愿用户。单独降息封顶 40%，高额度使用率组合封顶 30% 降息＋10% 提额。</p>
+  <p class="inline-note">风险分层沿用现行评级。在整体优惠框架内适度微调<strong>提单意愿分的分档切点</strong>，用于细化策略分配。</p></div>
+  <div><h3>调整依据</h3><ul class="bullets"><li><strong>14 天起单独优化。</strong> 11 月低于 14 天的首提率为 10.05%，14–20 天为 6.46%。</li><li><strong>先筛掉低回款风险。</strong> 兜底命中组低回款率 18.79%，未命中组 8.88%。未命中组盈利率 24.84%，命中组 18.11%。</li><li><strong>基础档维持原优惠。</strong> 同批可比活跃客群中，10% 对 20% 的首提率为 4.66% 和 3.11%。带提额基础档对升级档为 2.37% 和 2.40%。</li><li><strong>中高档小步调整。</strong> 活跃客群 20% 对 30% 的调整后盈利率为 3.86% 和 33.84%，首提率为 3.68% 和 3.25%。历史 40% 档和 30%＋10% 提额档盈利低于各自下一级。</li><li><strong>middle 按原优惠档。</strong> 11 月盈利率从 10 月的 16.81% 回升到 19.85%。0 回款本金占比仍为 16.70%，高于 low 的 8.55% 和 low1 的 7.11%。</li></ul></div>
+  </div>
+  <details class="chart"><summary>展开三分兜底效果与优惠梯度证据</summary><div class="details-body">
+    <figure aria-label="风险命中和未命中组对比"><div class="pairgrid"><div><h3>低回款发生率</h3><div class="meterline"><span>命中</span><span class="track" aria-hidden="true"><i class="hit" style="--v:18.792%"></i></span><b>18.79%</b></div><div class="meterline"><span>未命中</span><span class="track" aria-hidden="true"><i class="clear" style="--v:8.882%"></i></span><b>8.88%</b></div></div><div><h3>到期逾期率</h3><div class="meterline"><span>命中</span><span class="track" aria-hidden="true"><i class="hit" style="--v:28.188%"></i></span><b>28.19%</b></div><div class="meterline"><span>未命中</span><span class="track" aria-hidden="true"><i class="clear" style="--v:21.382%"></i></span><b>21.38%</b></div></div><div><h3>到期盈利率</h3><div class="meterline"><span>命中</span><span class="track" aria-hidden="true"><i class="hit" style="--v:18.107%"></i></span><b>18.11%</b></div><div class="meterline"><span>未命中</span><span class="track" aria-hidden="true"><i class="clear" style="--v:24.838%"></i></span><b>24.84%</b></div></div></div><figcaption>11–12 月时间外样本，命中 149 笔，未命中 304 笔。低回款指已逾期且累计回款／本金低于 44.67%。</figcaption></figure>
+    <div class="grid-table"><table aria-label="9–11 月低风险流失至少14天的历史优惠表现"><thead><tr><th scope="col">9–11 月 low／low1 实际档</th><th scope="col">召回人次</th><th scope="col">首提率</th><th scope="col">到期单</th><th scope="col">盈利率</th><th scope="col">逾期率</th></tr></thead><tbody><tr><th scope="row">10% 降息</th><td>739</td><td>7.44%</td><td>38</td><td>7.17%</td><td>36.84%</td></tr><tr><th scope="row">10% 降息＋10% 提额</th><td>1,136</td><td>4.84%</td><td>46</td><td>10.32%</td><td>41.30%</td></tr><tr><th scope="row">20% 降息</th><td>4,457</td><td>5.05%</td><td>191</td><td>12.47%</td><td>25.13%</td></tr><tr><th scope="row">20% 降息＋10% 提额</th><td>13,482</td><td>2.64%</td><td>304</td><td>22.37%</td><td>27.30%</td></tr><tr><th scope="row">30% 降息</th><td>12,865</td><td>3.17%</td><td>334</td><td>23.51%</td><td>21.56%</td></tr><tr><th scope="row">30% 降息＋10% 提额</th><td>3,379</td><td>2.13%</td><td>56</td><td>13.76%</td><td>32.14%</td></tr><tr><th scope="row">40% 降息</th><td>3,768</td><td>2.42%</td><td>51</td><td>9.68%</td><td>23.53%</td></tr></tbody></table></div><p class="inline-note">历史优惠由不同客群实际领取。表中表现用于定档参考。优惠增量用同客群留组验证。</p>
+  </div></details>
+</section>
+<section class="card" aria-labelledby="long-title">
+  <h2 id="long-title">二、长流失召回 · 有分分档，缺分固定档</h2>
+  <p class="lede">约 2 万候选人，其中超过 180 天约 17,200 人。约三分之二具备两套离线风险模型分，先过风险筛选。<strong>第 180 天及不足 90 天的池内用户均归入 180 天及以内组。</strong></p>
+  <div class="split">
+  <div><h3>有离线风险模型分的优惠档位</h3><div class="grid-table"><table aria-label="长流失有分客群优惠档位"><thead><tr><th scope="col">流失天数</th><th scope="col">离线风险模型分排名</th><th scope="col">低额度使用率</th><th scope="col">高额度使用率</th></tr></thead><tbody>
+  <tr><td rowspan="3">180 天及以内</td><td>前 20%</td><td class="gain">30% 降息</td><td>20% 降息＋10% 提额</td></tr>
+  <tr><td>20%–50% 档</td><td>20% 降息</td><td>10% 降息＋10% 提额</td></tr>
+  <tr><td>后 50%</td><td>10% 降息</td><td>10% 降息</td></tr>
+  <tr><td rowspan="2">超过 180 天</td><td>前 20%</td><td>20% 降息</td><td>10% 降息＋10% 提额</td></tr>
+  <tr><td>后 80%</td><td>10% 降息</td><td>仅 10% 降息</td></tr>
+  </tbody></table></div><p class="inline-note">180 天及以内降息封顶 30%，超过 180 天封顶 20%。</p>
+  <p class="inline-note"><strong>缺少离线风险模型分（约三分之一）</strong>统一按额度使用率发券。低额度使用率给 <strong>10% 降息</strong>，高额度使用率给 <strong>10% 降息＋10% 提额</strong>。</p></div>
+  <div><h3>调整依据</h3><ul class="bullets"><li><strong>180 天分档依据。</strong> 180 天及以内首提率 3.45%、盈利率 20.53%、逾期率 28.94%。超过 180 天分别为 1.09%、-6.05%、44.72%。</li><li><strong>历史提单意愿和额度使用率。</strong> 121–179 天历史高、中、低意愿档首提率分别为 5.72%、1.46%、0.56%。超过 90 天的历史额度双高组中，低意愿档盈利率 -7.80%，支持收紧叠加优惠。</li><li><strong>缺分用户执行保守档。</strong> 两份冻结候选名单的 300／301 离线风险模型历史双分覆盖为 61.23% 和 67.48%。只取最新分日时为 51.51% 和 59.33%。</li><li><strong>核对成熟度。</strong> 超过 180 天仅看已到期满 14 天的订单，盈利率为 -19.07%。12 月该组只有 2 笔到期。</li></ul></div>
+  </div>
+  <details class="chart" id="trend-section"><summary>展开月度趋势与首提订单明细</summary><div class="details-body">
+    <figure><div class="chart-head"><div class="legend"><span><i></i>180 天及以内</span><span><i class="risk"></i>超过 180 天</span></div>
+    <label>指标 <select id="trend-metric"><option value="submit_rate">三日首提率</option><option value="profit_rate">到期盈利率</option><option value="overdue_rate">到期逾期率</option></select></label></div>
+    <canvas id="trend" aria-hidden="true"></canvas><figcaption id="trend-note">图表口径和所有数值见下表。</figcaption></figure>
+    <div class="grid-table"><table class="monthly" aria-label="各月两组首提经营表现"><thead><tr><th scope="col">召回月</th><th scope="col">≤180 天首提／召回</th><th scope="col">到期单</th><th scope="col">盈利率</th><th scope="col">逾期率</th><th scope="col">&gt;180 天首提／召回</th><th scope="col">到期单</th><th scope="col">盈利率</th><th scope="col">逾期率</th></tr></thead><tbody><tr><th scope="row">9 月</th><td>1,457/31,617（4.61%）</td><td>1,372</td><td>20.72%</td><td>29.08%</td><td>16/3,347（0.48%）</td><td>16</td><td>-23.00%</td><td>62.50%</td></tr><tr><th scope="row">10 月</th><td>1,770/47,897（3.70%）</td><td>1,655</td><td>19.69%</td><td>29.37%</td><td>70/5,223（1.34%）</td><td>63</td><td>-12.25%</td><td>44.44%</td></tr><tr><th scope="row">11 月</th><td>1,780/52,645（3.38%）</td><td>1,292</td><td>21.64%</td><td>28.25%</td><td>60/3,926（1.53%）</td><td>42</td><td>20.69%</td><td>35.71%</td></tr><tr><th scope="row">12 月</th><td>962/40,658（2.37%）</td><td>83</td><td>12.50%</td><td>28.92%</td><td>28/3,472（0.81%）</td><td>2</td><td>-100.00%</td><td>100.00%</td></tr><tr><th scope="row">合计</th><td>5,969/172,817（3.45%）</td><td>4,402</td><td>20.53%</td><td>28.94%</td><td>174/15,968（1.09%）</td><td>123</td><td>-6.05%</td><td>44.72%</td></tr></tbody></table></div>
+    <p class="inline-note">历史比较按已知流失天数分组。12 月超过 180 天组的贷后分母很小。</p>
+  </div></details>
+</section>
+<section class="card" aria-labelledby="scope-title">
+  <h2 id="scope-title">三、两池的 90 天以上用户分布</h2>
+  <div class="grid-table"><table aria-label="本周流失超过90天候选分布"><thead><tr><th scope="col">召回分组</th><th scope="col">流失超过90天</th><th scope="col">占该类用户</th></tr></thead><tbody><tr><th scope="row">常规召回</th><td>4,700</td><td>18.8%</td></tr><tr><th scope="row">长流失召回</th><td>20,300</td><td>81.2%</td></tr><tr><th scope="row">合计</th><td>25,000</td><td>100%</td></tr></tbody></table></div>
+  <p class="lede" style="margin-top:6px">表中人数为两池的候选分布估算。常规池中的 4,700 人按常规规则执行，长流失池有离线风险模型分的用户按 180 天分档。</p>
+</section>
+<details class="method"><summary>统计口径</summary><ol class="method-list"><li><strong>统计范围</strong>　2026 年 9–12 月的 29 批召回，名单截至 12 月 19 日。业务日按 Belize 当地时间计算。</li><li><strong>三日首提</strong>　按召回日起 3 个自然日取首笔提单。召回与首提按批次计人次，首提订单全局去重。首提率为首提人次除以召回人次。</li><li><strong>流失分组</strong>　第 180 天归入 180 天及以内组。0903 活跃批次用结清日回算流失天数，缺失的 1 人次从分组比较中剔除。</li><li><strong>到期经营指标</strong>　仅计首提成功放款且截至 12 月 23 日已到期的订单。盈利率为（实还合计减本金合计）除以本金合计。逾期率为状态码 8 的到期订单数除以到期订单数。</li><li><strong>回款快照</strong>　实还额和逾期状态取 2026-12-24 23:21 的 Belize 业务快照。</li><li><strong>历史依据与策略参数</strong>　历史数据来自六维客群复盘、9–11 月盈利复盘、三模型低回款验证和离线风险模型分覆盖快照。有分用户按本周分位及优惠规则执行，缺分用户按额度使用率执行固定档。</li></ol></details>
+<details class="appendix"><summary>附录 · 完整查询、分析和可视化代码</summary>
+  <p class="lede" style="padding:0 10px 6px">收录本次实际执行的 PGSQL、Python、聚合结果和完整网页模板。连接认证沿用本机只读配置。</p>
+  <details class="code-group"><summary>完整实际执行 PGSQL</summary><pre><code>WITH params AS MATERIALIZED (
+    SELECT DATE &#x27;2026-09-01&#x27; AS first_day, DATE &#x27;2026-12-24&#x27; AS cutoff
+), raw AS MATERIALIZED (
+    SELECT &#x27;t7recalllist_0902&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-09-02&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_0902&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_0910&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-09-10&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_0910&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_0917&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-09-17&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_0917&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_0930&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-09-30&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_0930&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1010&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-10-10&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1010&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1016&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-10-16&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1016&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1023&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-10-23&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1023&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1030&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-10-30&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1030&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1106&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-11-06&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1106&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1116&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-11-16&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1116&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1123&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-11-23&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1123&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1130&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-11-30&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1130&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1205&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-12-05&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1205&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1212&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-12-12&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1212&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_1219&#x27; AS source,&#x27;new&#x27; AS kind,&#x27;2026-12-19&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_1219&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active0903&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-09-03&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,NULL::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active0903&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active0910&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-09-10&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active0910&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active0918&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-09-18&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active0918&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1010&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-10-10&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1010&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1016&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-10-16&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1016&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1023&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-10-23&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1023&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1030&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-10-30&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1030&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1106&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-11-06&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1106&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1116&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-11-16&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1116&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1123&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-11-23&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1123&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1130&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-11-30&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1130&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1205&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-12-05&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1205&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1212&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-12-12&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1212&quot;
+UNION ALL
+SELECT &#x27;t7recalllist_active1219&#x27; AS source,&#x27;active&#x27; AS kind,&#x27;2026-12-19&#x27;::date::date AS batch_day,recall_date::date AS source_day,churn_user_id::numeric AS raw_uid,churn_days::numeric AS churn_days FROM &quot;wangchuanliang&quot;.&quot;t7recalllist_active1219&quot;
+), valid AS MATERIALIZED (
+    SELECT source, kind, batch_day, source_day, raw_uid::bigint AS uid, churn_days
+    FROM raw
+    WHERE raw_uid&gt;0 AND raw_uid&lt;9223372036854775807 AND raw_uid=TRUNC(raw_uid) AND raw_uid&lt;&gt;%(excluded_user_id)s
+), roster AS MATERIALIZED (
+    SELECT source, kind, batch_day AS recall_day, uid,
+           CASE WHEN COUNT(churn_days)=COUNT(*) AND COUNT(DISTINCT churn_days)=1 THEN MIN(churn_days) END AS churn_days,
+           COUNT(*) AS raw_rows, COUNT(DISTINCT churn_days) AS churn_versions
+    FROM valid GROUP BY source,kind,batch_day,uid
+), early_active AS MATERIALIZED (
+    SELECT r.uid, (r.recall_day - MAX(o.repaid_time)::date)::numeric AS churn_days
+    FROM roster r LEFT JOIN wangchuanliang.order_loan_f_v2_copy o
+      ON o.user_id=r.uid AND o.is_remit=1 AND (o.is_repaid=1 OR o.loan_status_code=7)
+     AND o.repaid_time &lt; r.recall_day::timestamp AND o.repaid_time&gt;TIMESTAMP &#x27;2000-01-01&#x27;
+     AND o.repaid_time&gt;=o.remit_time AND o.remit_time&gt;=o.apply_time
+    WHERE r.source=&#x27;t7recalllist_active0903&#x27;
+    GROUP BY r.uid,r.recall_day
+), churn_at_recall AS MATERIALIZED (
+    SELECT r.source,r.kind,r.recall_day,r.uid,COALESCE(r.churn_days,h.churn_days) AS days
+    FROM roster r LEFT JOIN early_active h ON r.source=&#x27;t7recalllist_active0903&#x27; AND h.uid=r.uid
+), members AS MATERIALIZED (
+    SELECT source,kind,recall_day,uid,days,
+       CASE WHEN days IS NULL THEN -1 WHEN days&lt;15 THEN 0
+            WHEN days&lt;=30 THEN 1 WHEN days&lt;=60 THEN 2 WHEN days&lt;=90 THEN 3
+            WHEN days&lt;=180 THEN 4 WHEN days&lt;=360 THEN 5 ELSE 6 END AS band
+    FROM churn_at_recall
+), member_uids AS MATERIALIZED (SELECT DISTINCT uid FROM members),
+orders_raw AS MATERIALIZED (
+    SELECT o.user_id AS uid,o.serial_id,o.apply_time,o.is_remit,o.remit_time,
+           o.due_date::date AS due_date,o.remit_amt::numeric AS principal,
+           o.repaid_amt::numeric AS repaid,o.loan_status_code
+    FROM wangchuanliang.order_loan_f_v2_copy o
+    JOIN member_uids m ON m.uid=o.user_id CROSS JOIN params p
+    WHERE o.apply_time&gt;=p.first_day::timestamp AND o.apply_time&lt;p.cutoff::timestamp
+), orders AS MATERIALIZED (
+    SELECT DISTINCT uid,serial_id,apply_time,is_remit,remit_time,due_date,principal,repaid,loan_status_code
+    FROM orders_raw WHERE serial_id&gt;0
+), first_ranks AS MATERIALIZED (
+    SELECT m.source,m.kind,m.recall_day,m.uid,m.band,o.serial_id,o.apply_time,
+           ROW_NUMBER() OVER (PARTITION BY m.source,m.uid ORDER BY o.apply_time,o.serial_id) AS first_rank
+    FROM members m JOIN orders o ON o.uid=m.uid
+      AND o.apply_time&gt;=m.recall_day::timestamp AND o.apply_time&lt;(m.recall_day+3)::timestamp
+), anchors AS MATERIALIZED (
+    SELECT source,kind,recall_day,uid,band,serial_id,apply_time FROM first_ranks WHERE first_rank=1
+), date_bands AS MATERIALIZED (
+    SELECT m.source,m.uid,m.recall_day,EXTRACT(MONTH FROM m.recall_day)::integer AS month,
+           CASE WHEN m.days IS NULL THEN &#x27;unknown&#x27; WHEN m.days&lt;15 THEN &#x27;under15&#x27;
+                WHEN m.days&lt;=90 THEN &#x27;15_90&#x27; WHEN m.days&lt;180 THEN &#x27;91_179&#x27;
+                WHEN m.days=180 THEN &#x27;at180&#x27; ELSE &#x27;180plus&#x27; END AS age_band,
+           a.serial_id,a.apply_time
+    FROM members m LEFT JOIN anchors a ON a.uid=m.uid AND a.source=m.source
+), member_counts AS MATERIALIZED (
+    SELECT month,age_band,COUNT(*) AS recalled,COUNT(serial_id) AS submitted
+    FROM date_bands GROUP BY month,age_band
+), first_order_ranked AS MATERIALIZED (
+    SELECT b.month,b.age_band,b.recall_day,b.source,o.*,
+           ROW_NUMBER() OVER (PARTITION BY o.serial_id ORDER BY b.recall_day DESC,b.source) AS ownership_rank
+    FROM date_bands b JOIN orders o ON o.uid=b.uid AND o.serial_id=b.serial_id AND o.apply_time=b.apply_time
+), first_order_facts AS MATERIALIZED (
+    SELECT r.*,
+           CASE WHEN r.is_remit=1 AND r.remit_time&gt;=r.apply_time AND r.remit_time&lt;p.cutoff::timestamp
+                AND r.principal&gt;0 THEN 1 ELSE 0 END AS funded,
+           CASE WHEN r.due_date&gt;DATE &#x27;2000-01-01&#x27; AND r.due_date&lt;p.cutoff THEN 1 ELSE 0 END AS due,
+           CASE WHEN r.due_date&gt;DATE &#x27;2000-01-01&#x27; AND r.due_date&lt;=p.cutoff-14 THEN 1 ELSE 0 END AS due14
+    FROM first_order_ranked r CROSS JOIN params p WHERE r.ownership_rank=1
+), financial AS MATERIALIZED (
+    SELECT month,age_band,
+           COUNT(*) AS unique_first_orders,SUM(funded) AS funded_orders,
+           COUNT(CASE WHEN funded=1 AND due=1 THEN 1 END) AS due_orders,
+           COALESCE(SUM(CASE WHEN funded=1 AND due=1 THEN principal END),0) AS principal,
+           COALESCE(SUM(CASE WHEN funded=1 AND due=1 THEN repaid END),0) AS repaid,
+           COUNT(CASE WHEN funded=1 AND due=1 AND loan_status_code=8 THEN 1 END) AS overdue,
+           COUNT(CASE WHEN funded=1 AND due=1 AND repaid=0 THEN 1 END) AS zero_orders,
+           COALESCE(SUM(CASE WHEN funded=1 AND due=1 AND repaid=0 THEN principal END),0) AS zero_principal,
+           COUNT(CASE WHEN funded=1 AND due14=1 THEN 1 END) AS due14_orders,
+           COALESCE(SUM(CASE WHEN funded=1 AND due14=1 THEN principal END),0) AS due14_principal,
+           COALESCE(SUM(CASE WHEN funded=1 AND due14=1 THEN repaid END),0) AS due14_repaid,
+           COUNT(CASE WHEN funded=1 AND due14=1 AND loan_status_code=8 THEN 1 END) AS due14_overdue
+    FROM first_order_facts GROUP BY month,age_band
+), quality AS (
+    SELECT (SELECT COUNT(DISTINCT source) FROM members) AS sources,
+           (SELECT COUNT(*) FROM members) AS memberships,
+           (SELECT COUNT(*) FROM anchors) AS first_apply_memberships,
+           (SELECT COUNT(*) FROM first_order_facts) AS unique_first_orders,
+           (SELECT COUNT(*) FROM valid WHERE source_day IS DISTINCT FROM batch_day) AS roster_date_mismatches,
+           (SELECT COUNT(*) FROM roster WHERE raw_rows&lt;&gt;1 OR churn_versions&gt;1) AS duplicated_memberships,
+           (SELECT COUNT(*) FROM orders_raw WHERE serial_id IS NULL OR serial_id&lt;=0) AS invalid_order_keys,
+           (SELECT COUNT(*)-COUNT(DISTINCT serial_id) FROM orders) AS conflicting_order_keys,
+           (SELECT COUNT(*) FROM first_order_facts WHERE funded=1 AND (due_date IS NULL OR due_date&lt;=DATE &#x27;2000-01-01&#x27;)) AS invalid_funded_due_date,
+           (SELECT COUNT(*) FROM first_order_facts WHERE funded=1 AND due=1 AND (repaid IS NULL OR repaid&lt;0 OR loan_status_code IS NULL)) AS invalid_due_fields,
+           (SELECT COUNT(*) FROM members WHERE days IS NULL) AS missing_churn_memberships
+)
+SELECT &#x27;monthly&#x27; AS section,row_to_json(z)::text AS payload FROM (
+    SELECT c.*,f.unique_first_orders,f.funded_orders,f.due_orders,f.principal,f.repaid,f.overdue,f.zero_orders,
+           f.zero_principal,f.due14_orders,f.due14_principal,f.due14_repaid,f.due14_overdue
+    FROM member_counts c LEFT JOIN financial f ON f.month=c.month AND f.age_band=c.age_band
+) z
+UNION ALL SELECT &#x27;quality&#x27;,row_to_json(q)::text FROM quality q;
+</code></pre></details>
+<details class="code-group"><summary>SQL 组装基础与订单去重</summary><pre><code>WITH params AS MATERIALIZED (
+    SELECT DATE &#x27;2026-09-01&#x27; AS first_day, DATE &#x27;2026-12-24&#x27; AS cutoff
+), raw AS MATERIALIZED (
+    {roster_union}
+), valid AS MATERIALIZED (
+    SELECT source, kind, batch_day, source_day, raw_uid::bigint AS uid, churn_days
+    FROM raw
+    WHERE raw_uid&gt;0 AND raw_uid&lt;9223372036854775807 AND raw_uid=TRUNC(raw_uid) AND raw_uid&lt;&gt;%(excluded_user_id)s
+), roster AS MATERIALIZED (
+    SELECT source, kind, batch_day AS recall_day, uid,
+           CASE WHEN COUNT(churn_days)=COUNT(*) AND COUNT(DISTINCT churn_days)=1 THEN MIN(churn_days) END AS churn_days,
+           COUNT(*) AS raw_rows, COUNT(DISTINCT churn_days) AS churn_versions
+    FROM valid GROUP BY source,kind,batch_day,uid
+), early_active AS MATERIALIZED (
+    SELECT r.uid, (r.recall_day - MAX(o.repaid_time)::date)::numeric AS churn_days
+    FROM roster r LEFT JOIN wangchuanliang.order_loan_f_v2_copy o
+      ON o.user_id=r.uid AND o.is_remit=1 AND (o.is_repaid=1 OR o.loan_status_code=7)
+     AND o.repaid_time &lt; r.recall_day::timestamp AND o.repaid_time&gt;TIMESTAMP &#x27;2000-01-01&#x27;
+     AND o.repaid_time&gt;=o.remit_time AND o.remit_time&gt;=o.apply_time
+    WHERE r.source=&#x27;t7recalllist_active0903&#x27;
+    GROUP BY r.uid,r.recall_day
+), churn_at_recall AS MATERIALIZED (
+    SELECT r.source,r.kind,r.recall_day,r.uid,COALESCE(r.churn_days,h.churn_days) AS days
+    FROM roster r LEFT JOIN early_active h ON r.source=&#x27;t7recalllist_active0903&#x27; AND h.uid=r.uid
+), members AS MATERIALIZED (
+    SELECT source,kind,recall_day,uid,
+       CASE WHEN days IS NULL THEN -1 WHEN days&lt;15 THEN 0
+            WHEN days&lt;=30 THEN 1 WHEN days&lt;=60 THEN 2 WHEN days&lt;=90 THEN 3
+            WHEN days&lt;=180 THEN 4 WHEN days&lt;=360 THEN 5 ELSE 6 END AS band
+    FROM churn_at_recall
+), member_uids AS MATERIALIZED (SELECT DISTINCT uid FROM members),
+orders_raw AS MATERIALIZED (
+    SELECT o.user_id AS uid,o.serial_id,o.apply_time,o.is_remit,o.remit_time,
+           o.due_date::date AS due_date,o.remit_amt::numeric AS principal,
+           o.repaid_amt::numeric AS repaid,o.loan_status_code
+    FROM wangchuanliang.order_loan_f_v2_copy o
+    JOIN member_uids m ON m.uid=o.user_id CROSS JOIN params p
+    WHERE o.apply_time&gt;=p.first_day::timestamp AND o.apply_time&lt;p.cutoff::timestamp
+), orders AS MATERIALIZED (
+    SELECT DISTINCT uid,serial_id,apply_time,is_remit,remit_time,due_date,principal,repaid,loan_status_code
+    FROM orders_raw WHERE serial_id&gt;0
+), first_ranks AS MATERIALIZED (
+    SELECT m.source,m.kind,m.recall_day,m.uid,m.band,o.serial_id,o.apply_time,
+           ROW_NUMBER() OVER (PARTITION BY m.source,m.uid ORDER BY o.apply_time,o.serial_id) AS first_rank
+    FROM members m JOIN orders o ON o.uid=m.uid
+      AND o.apply_time&gt;=m.recall_day::timestamp AND o.apply_time&lt;(m.recall_day+3)::timestamp
+), anchors AS MATERIALIZED (
+    SELECT source,kind,recall_day,uid,band,serial_id,apply_time FROM first_ranks WHERE first_rank=1
+), anchor_first_per_user AS MATERIALIZED (
+    SELECT uid,serial_id,apply_time FROM (
+        SELECT a.*,ROW_NUMBER() OVER (PARTITION BY uid ORDER BY apply_time,serial_id,recall_day,source) AS n
+        FROM anchors a
+    ) x WHERE n=1
+), funded_pool AS MATERIALIZED (
+    SELECT o.* FROM orders o JOIN anchor_first_per_user a ON o.uid=a.uid
+    CROSS JOIN params p
+    WHERE o.is_remit=1 AND o.remit_time&gt;=o.apply_time AND o.remit_time&lt;p.cutoff::timestamp
+      AND (o.apply_time&gt;a.apply_time OR (o.apply_time=a.apply_time AND o.serial_id&gt;=a.serial_id))
+), funding_candidates AS MATERIALIZED (
+    SELECT f.*,a.source,a.recall_day,a.band,
+           ROW_NUMBER() OVER (PARTITION BY f.serial_id ORDER BY a.recall_day DESC,a.apply_time DESC,a.kind DESC,a.source) AS attribution_rank
+    FROM funded_pool f JOIN anchors a ON a.uid=f.uid
+      AND (f.apply_time&gt;a.apply_time OR (f.apply_time=a.apply_time AND f.serial_id&gt;=a.serial_id))
+), funded AS MATERIALIZED (
+    SELECT f.*, CASE WHEN f.due_date&lt;p.cutoff THEN 1 ELSE 0 END AS matured
+    FROM funding_candidates f CROSS JOIN params p WHERE f.attribution_rank=1
+), event_metrics AS (
+    SELECT m.band,COUNT(*) AS recalled,COUNT(a.uid) AS applied,
+           COUNT(DISTINCT m.uid) AS unique_recalled,COUNT(DISTINCT a.uid) AS unique_applied,
+           SUM(CASE WHEN a.apply_time::date=m.recall_day THEN 1 ELSE 0 END) AS apply_d0,
+           SUM(CASE WHEN a.apply_time::date=m.recall_day+1 THEN 1 ELSE 0 END) AS apply_d1,
+           SUM(CASE WHEN a.apply_time::date=m.recall_day+2 THEN 1 ELSE 0 END) AS apply_d2
+    FROM members m LEFT JOIN anchors a ON a.uid=m.uid AND a.source=m.source
+    GROUP BY m.band
+), finance AS (
+    SELECT band,COUNT(*) AS funded_orders,SUM(matured) AS due_orders,
+           SUM(CASE WHEN matured=1 THEN principal ELSE 0 END) AS due_principal,
+           SUM(CASE WHEN matured=1 THEN repaid ELSE 0 END) AS due_repaid,
+           COUNT(CASE WHEN matured=1 AND loan_status_code=8 THEN 1 END) AS overdue_orders,
+           SUM(CASE WHEN matured=1 AND loan_status_code=8 THEN principal ELSE 0 END) AS overdue_principal,
+           SUM(CASE WHEN matured=1 AND loan_status_code=8 THEN repaid ELSE 0 END) AS overdue_repaid,
+           COUNT(CASE WHEN matured=1 AND repaid=0 THEN 1 END) AS zero_orders,
+           SUM(CASE WHEN matured=1 AND repaid=0 THEN principal ELSE 0 END) AS zero_principal
+    FROM funded GROUP BY band
+), source_counts AS (
+    SELECT m.source, MIN(m.recall_day) AS recall_day, COUNT(*) AS n,COUNT(a.uid) AS applied,
+           COUNT(CASE WHEN m.band=-1 THEN 1 END) AS missing_churn, COUNT(CASE WHEN m.band=0 THEN 1 END) AS below_15
+    FROM members m LEFT JOIN anchors a ON a.uid=m.uid AND a.source=m.source GROUP BY m.source
+), audit AS (
+    SELECT (SELECT COUNT(*) FROM raw) AS raw_rows,(SELECT COUNT(*) FROM valid) AS valid_rows,
+           (SELECT COUNT(*) FROM members) AS memberships,(SELECT COUNT(DISTINCT uid) FROM members) AS unique_users,
+           (SELECT COUNT(*) FROM valid WHERE source_day IS DISTINCT FROM batch_day) AS source_date_mismatches,
+           (SELECT COUNT(*) FROM roster WHERE raw_rows&lt;&gt;1 OR churn_versions&gt;1) AS duplicate_memberships,
+           (SELECT COUNT(*) FROM valid WHERE churn_days IS NOT NULL AND churn_days&lt;&gt;TRUNC(churn_days)) AS fractional_churn,
+           (SELECT COUNT(*) FROM early_active WHERE churn_days IS NOT NULL) AS derived_churn_known,
+           (SELECT COUNT(*) FROM early_active WHERE churn_days IS NULL) AS derived_churn_missing,
+           (SELECT COUNT(*) FROM anchors) AS anchors,(SELECT COUNT(DISTINCT uid) FROM anchors) AS anchor_users,
+           (SELECT COUNT(*) FROM orders_raw WHERE serial_id IS NULL OR serial_id&lt;=0) AS invalid_order_ids,
+           (SELECT COUNT(*)-COUNT(DISTINCT serial_id) FROM orders) AS conflicting_order_ids,
+           (SELECT COUNT(*) FROM funded_pool) AS funded_pool_orders,(SELECT COUNT(*) FROM funded) AS attributed_orders,
+           (SELECT COUNT(*) FROM funding_candidates) AS pre_attribution_matches,
+           (SELECT COUNT(*) FROM funded WHERE matured=1 AND (repaid IS NULL OR repaid&lt;0 OR loan_status_code IS NULL)) AS invalid_due_fields,
+           (SELECT COUNT(*) FROM funded WHERE principal IS NULL OR principal&lt;=0 OR due_date IS NULL OR due_date&lt;=DATE &#x27;2000-01-01&#x27;) AS invalid_funding_fields,
+           (SELECT SUM(matured) FROM funded) AS total_due_orders,
+           (SELECT COALESCE(SUM(principal),0) FROM funded WHERE matured=1) AS total_due_principal
+)
+SELECT &#x27;band&#x27; AS section,row_to_json(t)::text AS payload FROM (
+    SELECT e.*,f.funded_orders,f.due_orders,f.due_principal,f.due_repaid,f.overdue_orders,f.overdue_principal,f.overdue_repaid,f.zero_orders,f.zero_principal
+    FROM event_metrics e LEFT JOIN finance f ON e.band=f.band
+) t
+UNION ALL SELECT &#x27;source&#x27;,row_to_json(s)::text FROM source_counts s
+UNION ALL SELECT &#x27;audit&#x27;,row_to_json(a)::text FROM audit a;
+</code></pre></details>
+<details class="code-group"><summary>月度首提到期指标 SQL</summary><pre><code>, date_bands AS MATERIALIZED (
+    SELECT m.source,m.uid,m.recall_day,EXTRACT(MONTH FROM m.recall_day)::integer AS month,
+           CASE WHEN m.days IS NULL THEN &#x27;unknown&#x27; WHEN m.days&lt;15 THEN &#x27;under15&#x27;
+                WHEN m.days&lt;=90 THEN &#x27;15_90&#x27; WHEN m.days&lt;180 THEN &#x27;91_179&#x27;
+                WHEN m.days=180 THEN &#x27;at180&#x27; ELSE &#x27;180plus&#x27; END AS age_band,
+           a.serial_id,a.apply_time
+    FROM members m LEFT JOIN anchors a ON a.uid=m.uid AND a.source=m.source
+), member_counts AS MATERIALIZED (
+    SELECT month,age_band,COUNT(*) AS recalled,COUNT(serial_id) AS submitted
+    FROM date_bands GROUP BY month,age_band
+), first_order_ranked AS MATERIALIZED (
+    SELECT b.month,b.age_band,b.recall_day,b.source,o.*,
+           ROW_NUMBER() OVER (PARTITION BY o.serial_id ORDER BY b.recall_day DESC,b.source) AS ownership_rank
+    FROM date_bands b JOIN orders o ON o.uid=b.uid AND o.serial_id=b.serial_id AND o.apply_time=b.apply_time
+), first_order_facts AS MATERIALIZED (
+    SELECT r.*,
+           CASE WHEN r.is_remit=1 AND r.remit_time&gt;=r.apply_time AND r.remit_time&lt;p.cutoff::timestamp
+                AND r.principal&gt;0 THEN 1 ELSE 0 END AS funded,
+           CASE WHEN r.due_date&gt;DATE &#x27;2000-01-01&#x27; AND r.due_date&lt;p.cutoff THEN 1 ELSE 0 END AS due,
+           CASE WHEN r.due_date&gt;DATE &#x27;2000-01-01&#x27; AND r.due_date&lt;=p.cutoff-14 THEN 1 ELSE 0 END AS due14
+    FROM first_order_ranked r CROSS JOIN params p WHERE r.ownership_rank=1
+), financial AS MATERIALIZED (
+    SELECT month,age_band,
+           COUNT(*) AS unique_first_orders,SUM(funded) AS funded_orders,
+           COUNT(CASE WHEN funded=1 AND due=1 THEN 1 END) AS due_orders,
+           COALESCE(SUM(CASE WHEN funded=1 AND due=1 THEN principal END),0) AS principal,
+           COALESCE(SUM(CASE WHEN funded=1 AND due=1 THEN repaid END),0) AS repaid,
+           COUNT(CASE WHEN funded=1 AND due=1 AND loan_status_code=8 THEN 1 END) AS overdue,
+           COUNT(CASE WHEN funded=1 AND due=1 AND repaid=0 THEN 1 END) AS zero_orders,
+           COALESCE(SUM(CASE WHEN funded=1 AND due=1 AND repaid=0 THEN principal END),0) AS zero_principal,
+           COUNT(CASE WHEN funded=1 AND due14=1 THEN 1 END) AS due14_orders,
+           COALESCE(SUM(CASE WHEN funded=1 AND due14=1 THEN principal END),0) AS due14_principal,
+           COALESCE(SUM(CASE WHEN funded=1 AND due14=1 THEN repaid END),0) AS due14_repaid,
+           COUNT(CASE WHEN funded=1 AND due14=1 AND loan_status_code=8 THEN 1 END) AS due14_overdue
+    FROM first_order_facts GROUP BY month,age_band
+), quality AS (
+    SELECT (SELECT COUNT(DISTINCT source) FROM members) AS sources,
+           (SELECT COUNT(*) FROM members) AS memberships,
+           (SELECT COUNT(*) FROM anchors) AS first_apply_memberships,
+           (SELECT COUNT(*) FROM first_order_facts) AS unique_first_orders,
+           (SELECT COUNT(*) FROM valid WHERE source_day IS DISTINCT FROM batch_day) AS roster_date_mismatches,
+           (SELECT COUNT(*) FROM roster WHERE raw_rows&lt;&gt;1 OR churn_versions&gt;1) AS duplicated_memberships,
+           (SELECT COUNT(*) FROM orders_raw WHERE serial_id IS NULL OR serial_id&lt;=0) AS invalid_order_keys,
+           (SELECT COUNT(*)-COUNT(DISTINCT serial_id) FROM orders) AS conflicting_order_keys,
+           (SELECT COUNT(*) FROM first_order_facts WHERE funded=1 AND (due_date IS NULL OR due_date&lt;=DATE &#x27;2000-01-01&#x27;)) AS invalid_funded_due_date,
+           (SELECT COUNT(*) FROM first_order_facts WHERE funded=1 AND due=1 AND (repaid IS NULL OR repaid&lt;0 OR loan_status_code IS NULL)) AS invalid_due_fields,
+           (SELECT COUNT(*) FROM members WHERE days IS NULL) AS missing_churn_memberships
+)
+SELECT &#x27;monthly&#x27; AS section,row_to_json(z)::text AS payload FROM (
+    SELECT c.*,f.unique_first_orders,f.funded_orders,f.due_orders,f.principal,f.repaid,f.overdue,f.zero_orders,
+           f.zero_principal,f.due14_orders,f.due14_principal,f.due14_repaid,f.due14_overdue
+    FROM member_counts c LEFT JOIN financial f ON f.month=c.month AND f.age_band=c.age_band
+) z
+UNION ALL SELECT &#x27;quality&#x27;,row_to_json(q)::text FROM quality q;
+</code></pre></details>
+<details class="code-group"><summary>召回源清单</summary><pre><code>{
+  &quot;cohort&quot;: {
+    &quot;recall_sources&quot;: [
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1106&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-06T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-06T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_0930&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-30T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-30T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1123&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-23T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-23T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active0910&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-10T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-10T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1010&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-10T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-10T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_0902&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-02T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-02T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1106&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-06T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-06T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1010&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-10T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-10T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1212&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-12-12T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-12-12T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active0918&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-18T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-18T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1219&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-12-19T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-12-19T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1116&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-16T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-16T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1219&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-12-19T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-12-19T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1023&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-23T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-23T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1212&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-12-12T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-12-12T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active0903&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-03T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-03T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1130&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-30T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-30T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1016&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-16T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-16T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1116&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-16T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-16T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1205&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-12-05T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-12-05T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1023&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-23T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-23T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_0917&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-17T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-17T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1016&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-16T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-16T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1030&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-30T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-30T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1030&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-10-30T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-10-30T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_0910&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-09-10T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-09-10T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1130&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-30T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-30T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_active1123&quot;,
+        &quot;kind&quot;: &quot;active&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-11-23T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-11-23T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      },
+      {
+        &quot;source&quot;: &quot;t7recalllist_1205&quot;,
+        &quot;kind&quot;: &quot;new&quot;,
+        &quot;earliest_recall&quot;: &quot;2026-12-05T00:00:00&quot;,
+        &quot;latest_recall&quot;: &quot;2026-12-05T00:00:00&quot;,
+        &quot;window_days&quot;: 3
+      }
+    ]
+  }
+}
+</code></pre></details>
+<details class="code-group"><summary>Python · 只读取数与核验</summary><pre><code>&quot;&quot;&quot;Extract only aggregate, read-only recall results from the authorized local warehouse.&quot;&quot;&quot;
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+import argparse
+import json
+import sys
+from psycopg2 import sql
+
+
+def main():
+    here = Path(__file__).resolve().parent
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&#x27;--helper-dir&#x27;, required=True, type=Path, help=&#x27;Directory containing the existing read-only common_run module&#x27;)
+    parser.add_argument(&#x27;--manifest&#x27;, required=True, type=Path, help=&#x27;Verified historical source inventory JSON&#x27;)
+    parser.add_argument(&#x27;--base-sql&#x27;, required=True, type=Path, help=&#x27;Previous recall and order normalization SQL&#x27;)
+    parser.add_argument(&#x27;--excluded-user-id&#x27;, required=True, type=int, help=&#x27;Existing test-account exclusion&#x27;)
+    parser.add_argument(&#x27;--out&#x27;, type=Path, default=here/&#x27;monthly_first_order.json&#x27;)
+    args = parser.parse_args()
+    sys.path.insert(0, str(args.helper_dir))
+    from common_run import connect
+
+    manifest = json.loads(args.manifest.read_text())
+    sources = sorted((x for x in manifest[&#x27;cohort&#x27;][&#x27;recall_sources&#x27;] if &#x27;2026-09&#x27; &lt;= x[&#x27;earliest_recall&#x27;] &lt; &#x27;2027-01&#x27;), key=lambda x:x[&#x27;source&#x27;])
+    assert len(sources) == 29
+    assert all(x[&#x27;window_days&#x27;] == 3 and x[&#x27;earliest_recall&#x27;] == x[&#x27;latest_recall&#x27;] for x in sources)
+    base, marker, _ = args.base_sql.read_text().partition(&#x27;), anchor_first_per_user AS MATERIALIZED (&#x27;)
+    assert marker and base
+    assert base.count(&#x27;SELECT source,kind,recall_day,uid,\n       CASE&#x27;)==1
+    base = base.replace(&#x27;SELECT source,kind,recall_day,uid,\n       CASE&#x27;,&#x27;SELECT source,kind,recall_day,uid,days,\n       CASE&#x27;)
+    base = base.replace(&#x27;AND raw_uid&lt;&gt;5101518&#x27;, &#x27;AND raw_uid&lt;&gt;%(excluded_user_id)s&#x27;)
+    assert base.count(&#x27;AND raw_uid&lt;&gt;%(excluded_user_id)s&#x27;)==1
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(&#x27;SET statement_timeout=180000&#x27;)
+            cur.execute(&quot;SET application_name=&#x27;weekly_recall_evidence_readonly&#x27;&quot;)
+            cur.execute(&quot;SELECT current_setting(&#x27;transaction_read_only&#x27;),CURRENT_TIMESTAMP AT TIME ZONE &#x27;America/Belize&#x27;&quot;)
+            read_only, snapshot = cur.fetchone()
+            assert read_only==&#x27;on&#x27;
+            cur.execute(&quot;SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=&#x27;wangchuanliang&#x27; AND table_name=ANY(%s) AND column_name IN (&#x27;recall_date&#x27;,&#x27;churn_days&#x27;)&quot;, ([x[&#x27;source&#x27;] for x in sources],))
+            fields = set(cur.fetchall())
+            members = []
+            for x in sources:
+                name = x[&#x27;source&#x27;]
+                members.append(sql.SQL(&#x27;SELECT {source} AS source,{kind} AS kind,{day}::date AS batch_day,{source_day} AS source_day,&#x27;
+                                       &#x27;churn_user_id::numeric AS raw_uid,{days} AS churn_days FROM {table}&#x27;).format(
+                    source=sql.Literal(name),kind=sql.Literal(x[&#x27;kind&#x27;]),day=sql.Literal(date.fromisoformat(x[&#x27;earliest_recall&#x27;][:10])),
+                    source_day=sql.SQL(&#x27;recall_date::date&#x27;) if (name,&#x27;recall_date&#x27;) in fields else sql.Literal(date.fromisoformat(x[&#x27;earliest_recall&#x27;][:10])),
+                    days=sql.SQL(&#x27;churn_days::numeric&#x27; if (name,&#x27;churn_days&#x27;) in fields else &#x27;NULL::numeric&#x27;),
+                    table=sql.Identifier(&#x27;wangchuanliang&#x27;,name)))
+            statement = sql.SQL(base + &#x27;)&#x27; + (here/&#x27;monthly_first_order.sql&#x27;).read_text()).format(roster_union=sql.SQL(&#x27;\nUNION ALL\n&#x27;).join(members))
+            args.out.with_name(&#x27;executed_parameterized.sql&#x27;).write_text(statement.as_string(conn),encoding=&#x27;utf-8&#x27;)
+            print(&#x27;Read-only aggregate snapshot&#x27;,snapshot,flush=True)
+            cur.execute(statement, {&#x27;excluded_user_id&#x27;:args.excluded_user_id})
+            result={&#x27;monthly&#x27;:[], &#x27;quality&#x27;:[], &#x27;snapshot_belize&#x27;:str(snapshot), &#x27;due_through&#x27;:&#x27;2026-12-23&#x27;}
+            for kind, record in cur.fetchall():
+                result[kind].append(json.loads(record,parse_float=Decimal))
+    finally:
+        conn.rollback()
+        conn.close()
+    audit=result[&#x27;quality&#x27;][0]
+    assert audit[&#x27;sources&#x27;]==29
+    assert all(audit[k]==0 for k in (&#x27;roster_date_mismatches&#x27;,&#x27;duplicated_memberships&#x27;,&#x27;invalid_order_keys&#x27;,&#x27;conflicting_order_keys&#x27;,&#x27;invalid_funded_due_date&#x27;,&#x27;invalid_due_fields&#x27;)), audit
+    assert sum(r[&#x27;recalled&#x27;] for r in result[&#x27;monthly&#x27;])==audit[&#x27;memberships&#x27;]
+    assert sum(r[&#x27;submitted&#x27;] for r in result[&#x27;monthly&#x27;])==audit[&#x27;first_apply_memberships&#x27;]
+    assert sum(r[&#x27;unique_first_orders&#x27;] or 0 for r in result[&#x27;monthly&#x27;])==audit[&#x27;unique_first_orders&#x27;]
+    args.out.write_text(json.dumps(result,ensure_ascii=False,default=str,indent=2)+&#x27;\n&#x27;,encoding=&#x27;utf-8&#x27;)
+    print(&#x27;Verified&#x27;,audit,flush=True)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<details class="code-group"><summary>Python · 经营指标分析与历史证据归集</summary><pre><code>&quot;&quot;&quot;Compile audited local analysis into aggregate evidence for the strategy note.&quot;&quot;&quot;
+from pathlib import Path
+from decimal import Decimal
+import argparse
+import json
+
+import pandas as pd
+
+
+def read(path):
+    return json.loads(path.read_text(encoding=&#x27;utf-8&#x27;))
+
+
+def number(value):
+    return Decimal(str(value or 0))
+
+
+def share(numerator, denominator):
+    return float(number(numerator)/number(denominator)) if denominator else None
+
+
+def pool(rows):
+    keys = (&#x27;recalled&#x27;,&#x27;submitted&#x27;,&#x27;unique_first_orders&#x27;,&#x27;funded_orders&#x27;,&#x27;due_orders&#x27;,&#x27;principal&#x27;,&#x27;repaid&#x27;,&#x27;overdue&#x27;,
+            &#x27;zero_orders&#x27;,&#x27;zero_principal&#x27;,&#x27;due14_orders&#x27;,&#x27;due14_principal&#x27;,&#x27;due14_repaid&#x27;,&#x27;due14_overdue&#x27;)
+    s = {k:sum(number(row[k]) for row in rows) for k in keys}
+    result = {k:float(v) if k in (&#x27;principal&#x27;,&#x27;repaid&#x27;,&#x27;zero_principal&#x27;,&#x27;due14_principal&#x27;,&#x27;due14_repaid&#x27;) else int(v) for k,v in s.items()}
+    result.update(submit_rate=share(s[&#x27;submitted&#x27;],s[&#x27;recalled&#x27;]),profit_amount=float(s[&#x27;repaid&#x27;]-s[&#x27;principal&#x27;]),
+                  profit_rate=share(s[&#x27;repaid&#x27;]-s[&#x27;principal&#x27;],s[&#x27;principal&#x27;]),overdue_rate=share(s[&#x27;overdue&#x27;],s[&#x27;due_orders&#x27;]),
+                  zero_principal_share=share(s[&#x27;zero_principal&#x27;],s[&#x27;principal&#x27;]),
+                  aged_profit_rate=share(s[&#x27;due14_repaid&#x27;]-s[&#x27;due14_principal&#x27;],s[&#x27;due14_principal&#x27;]))
+    return result
+
+
+def cohort_periods(rows):
+    buckets={&#x27;15_90&#x27;:{&#x27;15_90&#x27;},&#x27;91_179&#x27;:{&#x27;91_179&#x27;},&#x27;over90&#x27;:{&#x27;91_179&#x27;,&#x27;at180&#x27;,&#x27;180plus&#x27;},
+             &#x27;180plus&#x27;:{&#x27;at180&#x27;,&#x27;180plus&#x27;},&#x27;upto180&#x27;:{&#x27;under15&#x27;,&#x27;15_90&#x27;,&#x27;91_179&#x27;,&#x27;at180&#x27;},&#x27;over180&#x27;:{&#x27;180plus&#x27;}}
+    return {str(m):{name:pool([r for r in rows if r[&#x27;age_band&#x27;] in bands and (m==&#x27;all&#x27; or r[&#x27;month&#x27;]==m)])
+                    for name,bands in buckets.items()} for m in (9,10,11,12,&#x27;all&#x27;)}
+
+
+def market_metrics(row):
+    return {&#x27;due&#x27;:row[&#x27;n&#x27;],&#x27;recall&#x27;:row[&#x27;recall_n&#x27;],&#x27;first&#x27;:row[&#x27;submit_n&#x27;],
+            &#x27;submit_rate&#x27;:share(row[&#x27;submit_n&#x27;],row[&#x27;recall_n&#x27;]),&#x27;profit&#x27;:row[&#x27;rate&#x27;],
+            &#x27;overdue&#x27;:row[&#x27;od&#x27;],&#x27;zero_principal_share&#x27;:row[&#x27;zero_rate&#x27;],&#x27;overdue_shortfall&#x27;:row[&#x27;od_p&#x27;]-row[&#x27;od_r&#x27;]}
+
+
+def historical_profiles(path):
+    metrics=[&#x27;recall_users&#x27;,&#x27;first_apply_users&#x27;,&#x27;matured_orders&#x27;,&#x27;matured_principal&#x27;,&#x27;matured_repaid&#x27;,&#x27;overdue_orders&#x27;]
+    cols=[&#x27;recall_date&#x27;,&#x27;churn_days&#x27;,&#x27;strat&#x27;,&#x27;risk_level&#x27;,&#x27;usage_level&#x27;,&#x27;score_level&#x27;,*metrics]
+    table=pd.read_parquet(path,columns=cols)
+    table=table[pd.to_datetime(table.recall_date).dt.month.between(9,11)].copy()
+    table.churn_days=pd.to_numeric(table.churn_days,errors=&#x27;coerce&#x27;)
+
+    def summarize(frame):
+        n=frame[metrics].sum()
+        return {&#x27;recalled&#x27;:int(n.recall_users),&#x27;first&#x27;:int(n.first_apply_users),&#x27;due&#x27;:int(n.matured_orders),
+                &#x27;submit&#x27;:share(n.first_apply_users,n.recall_users),
+                &#x27;profit&#x27;:share(n.matured_repaid-n.matured_principal,n.matured_principal),
+                &#x27;overdue&#x27;:share(n.overdue_orders,n.matured_orders)}
+
+    low=table[table.churn_days.ge(14)&amp;table.risk_level.isin([&#x27;low&#x27;,&#x27;low1&#x27;])]
+    long=table[table.churn_days.gt(90)]
+    return {&#x27;low_strat&#x27;:{str(k):summarize(g) for k,g in low.groupby(&#x27;strat&#x27;)},
+            &#x27;long_usage&#x27;:{str(k):summarize(g) for k,g in long.groupby(&#x27;usage_level&#x27;)},
+            &#x27;long_usage_score&#x27;:{str(u):{str(k):summarize(g) for k,g in rows.groupby(&#x27;score_level&#x27;)}
+                                for u,rows in long.groupby(&#x27;usage_level&#x27;)}}
+
+
+def main():
+    here=Path(__file__).resolve().parent
+    p=argparse.ArgumentParser()
+    p.add_argument(&#x27;--archive-root&#x27;,type=Path,required=True,help=&#x27;Previously authorized 2026-12-23 analysis archive&#x27;)
+    p.add_argument(&#x27;--offline&#x27;,type=Path,required=True,help=&#x27;Frozen aggregate offline risk-score coverage results&#x27;)
+    p.add_argument(&#x27;--monthly&#x27;,type=Path,default=here/&#x27;monthly_first_order.json&#x27;)
+    p.add_argument(&#x27;--output&#x27;,type=Path,default=here/&#x27;evidence_data.json&#x27;)
+    args=p.parse_args()
+    row=read(args.monthly)
+    prior=args.archive_root/&#x27;5-6&#x27;/&#x27;work&#x27;
+    monthly=read(prior/&#x27;monthly_profit_drivers&#x27;/&#x27;analysis.json&#x27;)
+    guard=read(prior/&#x27;low_risk_recall_three_scores&#x27;/&#x27;complete_report&#x27;/&#x27;analysis.json&#x27;)[&#x27;relative&#x27;][&#x27;rounded_rule&#x27;][&#x27;evaluation&#x27;]
+    review=read(prior/&#x27;full_review&#x27;/&#x27;analysis.json&#x27;)
+    risk_model=read(prior/&#x27;three_models_reloan&#x27;/&#x27;analysis.json&#x27;)[&#x27;models&#x27;][&#x27;410&#x27;][&#x27;metrics&#x27;]
+    historic_long=read(args.archive_root/&#x27;file-users-wangchuanliang-documents-codex-2026&#x27;/&#x27;work&#x27;/&#x27;long_recall_repro&#x27;/&#x27;aggregates.json&#x27;)
+    product=monthly[&#x27;breakdowns&#x27;][&#x27;PROD风险&#x27;][&#x27;months&#x27;]
+    short=monthly[&#x27;breakdowns&#x27;][&#x27;流失天数&#x27;][&#x27;months&#x27;]
+    middle_offer=monthly[&#x27;breakdowns&#x27;][&#x27;策略 × PROD风险&#x27;][&#x27;months&#x27;]
+    audit=cohort_periods(row[&#x27;monthly&#x27;])
+    assert audit[&#x27;all&#x27;][&#x27;over90&#x27;][&#x27;recalled&#x27;]==audit[&#x27;all&#x27;][&#x27;91_179&#x27;][&#x27;recalled&#x27;]+audit[&#x27;all&#x27;][&#x27;180plus&#x27;][&#x27;recalled&#x27;]
+    assert audit[&#x27;all&#x27;][&#x27;over90&#x27;][&#x27;due_orders&#x27;]==audit[&#x27;all&#x27;][&#x27;91_179&#x27;][&#x27;due_orders&#x27;]+audit[&#x27;all&#x27;][&#x27;180plus&#x27;][&#x27;due_orders&#x27;]
+    assert sum(audit[&#x27;all&#x27;][k][&#x27;recalled&#x27;] for k in (&#x27;upto180&#x27;,&#x27;over180&#x27;))==row[&#x27;quality&#x27;][0][&#x27;memberships&#x27;]-row[&#x27;quality&#x27;][0][&#x27;missing_churn_memberships&#x27;]
+
+    combos={}
+    for f in review[&#x27;action_matches&#x27;]:
+        if f[&#x27;conditions&#x27;]!={&#x27;family&#x27;:&#x27;活跃&#x27;}:
+            continue
+        pair=f[&#x27;a_strategy&#x27;]+&#x27;→&#x27;+f[&#x27;b_strategy&#x27;]; m=f[&#x27;matched&#x27;]
+        combos[pair]={k:m.get(k) for k in (&#x27;adjusted_submit_a&#x27;,&#x27;adjusted_submit_b&#x27;,&#x27;profit_a&#x27;,&#x27;profit_b&#x27;,&#x27;finance_note&#x27;)}
+        combos[pair].update(n_before=m[&#x27;a&#x27;][&#x27;recall_users&#x27;],n_after=m[&#x27;b&#x27;][&#x27;recall_users&#x27;],
+                            due_before=m[&#x27;a&#x27;][&#x27;matured_orders&#x27;],due_after=m[&#x27;b&#x27;][&#x27;matured_orders&#x27;])
+    frozen=read(args.offline)
+    coverage={}
+    for f in frozen[&#x27;results&#x27;]:
+        coverage[f[&#x27;version&#x27;]]={&#x27;count&#x27;:f[&#x27;total&#x27;],&#x27;has_both&#x27;:f[&#x27;valid_both&#x27;],&#x27;latest_both&#x27;:f[&#x27;latest_both&#x27;],
+                                &#x27;history_rate&#x27;:share(f[&#x27;valid_both&#x27;],f[&#x27;total&#x27;]),
+                                &#x27;latest_rate&#x27;:share(f[&#x27;latest_both&#x27;],f[&#x27;total&#x27;])}
+    signals={x[&#x27;intent&#x27;]:x for x in historic_long[&#x27;history&#x27;][&#x27;intent&#x27;] if x[&#x27;band&#x27;]==&#x27;121–179&#x27;}
+    provision={&#x27;regular&#x27;:4700,&#x27;long&#x27;:20300,&#x27;total&#x27;:25000,&#x27;approved&#x27;:35000,&#x27;regular_candidates&#x27;:15000,&#x27;regular_expected&#x27;:10000,&#x27;long_candidates_approx&#x27;:20000}
+    assert provision[&#x27;regular&#x27;]+provision[&#x27;long&#x27;]==provision[&#x27;total&#x27;]
+    result={&#x27;periods&#x27;:audit,&#x27;warehouse&#x27;:{&#x27;snapshot&#x27;:row[&#x27;snapshot_belize&#x27;],&#x27;through&#x27;:row[&#x27;due_through&#x27;],&#x27;quality&#x27;:row[&#x27;quality&#x27;][0]},
+            &#x27;scope&#x27;:provision,&#x27;guard&#x27;:{&#x27;hit&#x27;:guard[&#x27;selected&#x27;],&#x27;clear&#x27;:guard[&#x27;other&#x27;],&#x27;low_capture&#x27;:guard[&#x27;low_coverage&#x27;],
+                                      &#x27;selected_share&#x27;:guard[&#x27;selected_share&#x27;],&#x27;benchmark&#x27;:.4467058292274023},
+            &#x27;risk_nov&#x27;:{n:market_metrics(product[&#x27;2026-11&#x27;][n]) for n in (&#x27;middle&#x27;,&#x27;low&#x27;,&#x27;low1&#x27;)},
+            &#x27;middle_oct&#x27;:market_metrics(product[&#x27;2026-10&#x27;][&#x27;middle&#x27;]),
+            &#x27;middle_bundle&#x27;:{m:market_metrics(middle_offer[m][&#x27;20d+10r · middle&#x27;]) for m in (&#x27;2026-10&#x27;,&#x27;2026-11&#x27;)},
+            &#x27;short_nov&#x27;:{n:market_metrics(short[&#x27;2026-11&#x27;][n]) for n in (&#x27;&lt;14&#x27;,&#x27;14–20&#x27;)},
+            &#x27;profile&#x27;:historical_profiles(prior/&#x27;full_review&#x27;/&#x27;analysis_wide.parquet&#x27;),
+            &#x27;matches&#x27;:{k:combos[k] for k in (&#x27;10d→20d&#x27;,&#x27;10d+10r→20d+10r&#x27;,&#x27;20d→30d&#x27;,&#x27;30d→40d&#x27;,&#x27;20d+10r→30d+10r&#x27;)},
+            &#x27;offline&#x27;:{&#x27;coverage&#x27;:coverage,&#x27;latest&#x27;:frozen[&#x27;latest&#x27;]},
+            &#x27;cre_auc&#x27;:risk_model[&#x27;auc&#x27;],&#x27;cre_orders&#x27;:risk_model[&#x27;n&#x27;],
+            &#x27;long_intent&#x27;:{k:{&#x27;n&#x27;:signals[k][&#x27;n&#x27;],&#x27;conversion&#x27;:signals[k][&#x27;conversion&#x27;],&#x27;matured&#x27;:signals[k][&#x27;matured&#x27;]} for k in (&#x27;历史高分档&#x27;,&#x27;历史中分档&#x27;,&#x27;历史低分档&#x27;)}}
+    args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+&#x27;\n&#x27;,encoding=&#x27;utf-8&#x27;)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<details class="code-group"><summary>Python · 网页与代码附录生成</summary><pre><code>&quot;&quot;&quot;Render the same self-contained HTML to the workspace and private Site.&quot;&quot;&quot;
+from pathlib import Path
+from html import escape
+import argparse
+import json
+import re
+
+
+def pct(v,digits=2):
+    return &#x27;—&#x27; if v is None else f&#x27;{100*v:.{digits}f}%&#x27;
+
+
+def count(v):
+    return f&#x27;{int(v):,}&#x27;
+
+
+def table(label,headers,rows):
+    head=&#x27;&#x27;.join(f&#x27;&lt;th scope=&quot;col&quot;&gt;{escape(h)}&lt;/th&gt;&#x27; for h in headers)
+    body=[]
+    for row in rows:
+        items=[f&#x27;&lt;th scope=&quot;row&quot;&gt;{escape(str(row[0]))}&lt;/th&gt;&#x27;]
+        items.extend(f&#x27;&lt;td&gt;{escape(str(v))}&lt;/td&gt;&#x27; for v in row[1:])
+        body.append(&#x27;&lt;tr&gt;&#x27;+&#x27;&#x27;.join(items)+&#x27;&lt;/tr&gt;&#x27;)
+    return f&#x27;&lt;table aria-label=&quot;{escape(label)}&quot;&gt;&lt;thead&gt;&lt;tr&gt;{head}&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;{&quot;&quot;.join(body)}&lt;/tbody&gt;&lt;/table&gt;&#x27;
+
+
+def bullets(entries):
+    return &#x27;&lt;ul class=&quot;bullets&quot;&gt;&#x27;+&#x27;&#x27;.join(&#x27;&lt;li&gt;&#x27;+e+&#x27;&lt;/li&gt;&#x27; for e in entries)+&#x27;&lt;/ul&gt;&#x27;
+
+
+def main():
+    root=Path(__file__).resolve().parent
+    p=argparse.ArgumentParser()
+    p.add_argument(&#x27;--out&#x27;,required=True,type=Path,nargs=&#x27;+&#x27;)
+    p.add_argument(&#x27;--data&#x27;,type=Path,default=root/&#x27;evidence_data.json&#x27;)
+    args=p.parse_args()
+    d=json.loads(args.data.read_text(encoding=&#x27;utf-8&#x27;))
+    w=d[&#x27;warehouse&#x27;]; periods=d[&#x27;periods&#x27;]; g=d[&#x27;guard&#x27;]; hs=d[&#x27;short_nov&#x27;]; risk=d[&#x27;risk_nov&#x27;]; mid=risk[&#x27;middle&#x27;]
+    h=g[&#x27;hit&#x27;]; clear=g[&#x27;clear&#x27;]; scope=d[&#x27;scope&#x27;]; profile=d[&#x27;profile&#x27;]; rank=d[&#x27;long_intent&#x27;]
+    a=periods[&#x27;all&#x27;]; regular_age=a[&#x27;upto180&#x27;]; long_age=a[&#x27;over180&#x27;]
+    assert scope[&#x27;regular&#x27;]+scope[&#x27;long&#x27;]==scope[&#x27;total&#x27;]
+    assert regular_age[&#x27;recalled&#x27;]+long_age[&#x27;recalled&#x27;]==w[&#x27;quality&#x27;][&#x27;memberships&#x27;]-w[&#x27;quality&#x27;][&#x27;missing_churn_memberships&#x27;]
+    assert w[&#x27;quality&#x27;][&#x27;sources&#x27;]==29
+
+    guard_chart=[]
+    for key,label in ((&#x27;low_rate&#x27;,&#x27;低回款发生率&#x27;),(&#x27;overdue_rate&#x27;,&#x27;到期逾期率&#x27;),(&#x27;profit_rate&#x27;,&#x27;到期盈利率&#x27;)):
+        lines=[]
+        for source,author,cl in ((h,&#x27;命中&#x27;,&#x27;hit&#x27;),(clear,&#x27;未命中&#x27;,&#x27;clear&#x27;)):
+            v=source[key]
+            lines.append(f&#x27;&lt;div class=&quot;meterline&quot;&gt;&lt;span&gt;{author}&lt;/span&gt;&lt;span class=&quot;track&quot; aria-hidden=&quot;true&quot;&gt;&lt;i class=&quot;{cl}&quot; style=&quot;--v:{100*v:.3f}%&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;b&gt;{pct(v)}&lt;/b&gt;&lt;/div&gt;&#x27;)
+        guard_chart.append(f&#x27;&lt;div&gt;&lt;h3&gt;{label}&lt;/h3&gt;{&quot;&quot;.join(lines)}&lt;/div&gt;&#x27;)
+    guard_chart=&#x27;&lt;div class=&quot;pairgrid&quot;&gt;&#x27;+&#x27;&#x27;.join(guard_chart)+&#x27;&lt;/div&gt;&#x27;
+    guard_caption=(f&#x27;11–12 月时间外样本，命中 {count(h[&quot;n&quot;])} 笔，未命中 {count(clear[&quot;n&quot;])} 笔。&#x27;
+                   f&#x27;低回款指已逾期且累计回款／本金低于 {pct(g[&quot;benchmark&quot;])}。&#x27;)
+    labels={&#x27;10d&#x27;:&#x27;10% 降息&#x27;,&#x27;10d+10r&#x27;:&#x27;10% 降息＋10% 提额&#x27;,&#x27;20d&#x27;:&#x27;20% 降息&#x27;,&#x27;20d+10r&#x27;:&#x27;20% 降息＋10% 提额&#x27;,
+            &#x27;30d&#x27;:&#x27;30% 降息&#x27;,&#x27;30d+10r&#x27;:&#x27;30% 降息＋10% 提额&#x27;,&#x27;40d&#x27;:&#x27;40% 降息&#x27;}
+    offers=profile[&#x27;low_strat&#x27;]
+    offer_table=table(&#x27;9–11 月低风险流失至少14天的历史优惠表现&#x27;,
+                      (&#x27;9–11 月 low／low1 实际档&#x27;,&#x27;召回人次&#x27;,&#x27;首提率&#x27;,&#x27;到期单&#x27;,&#x27;盈利率&#x27;,&#x27;逾期率&#x27;),
+                      [(name,count(offers[k][&#x27;recalled&#x27;]),pct(offers[k][&#x27;submit&#x27;]),count(offers[k][&#x27;due&#x27;]),pct(offers[k][&#x27;profit&#x27;]),pct(offers[k][&#x27;overdue&#x27;]))
+                       for k,name in labels.items()])
+    first=d[&#x27;matches&#x27;][&#x27;10d→20d&#x27;]; comb=d[&#x27;matches&#x27;][&#x27;10d+10r→20d+10r&#x27;]; upgrade=d[&#x27;matches&#x27;][&#x27;20d→30d&#x27;]
+    reg=bullets([
+        f&#x27;&lt;strong&gt;14 天起单独优化。&lt;/strong&gt; 11 月低于 14 天的首提率为 {pct(hs[&quot;&lt;14&quot;][&quot;submit_rate&quot;])}，14–20 天为 {pct(hs[&quot;14–20&quot;][&quot;submit_rate&quot;])}。&#x27;,
+        f&#x27;&lt;strong&gt;先筛掉低回款风险。&lt;/strong&gt; 兜底命中组低回款率 {pct(h[&quot;low_rate&quot;])}，未命中组 {pct(clear[&quot;low_rate&quot;])}。&#x27;
+        f&#x27;未命中组盈利率 {pct(clear[&quot;profit_rate&quot;])}，命中组 {pct(h[&quot;profit_rate&quot;])}。&#x27;,
+        f&#x27;&lt;strong&gt;基础档维持原优惠。&lt;/strong&gt; 同批可比活跃客群中，10% 对 20% 的首提率为 {pct(first[&quot;adjusted_submit_a&quot;])} 和 {pct(first[&quot;adjusted_submit_b&quot;])}。&#x27;
+        f&#x27;带提额基础档对升级档为 {pct(comb[&quot;adjusted_submit_a&quot;])} 和 {pct(comb[&quot;adjusted_submit_b&quot;])}。&#x27;,
+        f&#x27;&lt;strong&gt;中高档小步调整。&lt;/strong&gt; 活跃客群 20% 对 30% 的调整后盈利率为 {pct(upgrade[&quot;profit_a&quot;])} 和 {pct(upgrade[&quot;profit_b&quot;])}，首提率为 &#x27;
+        f&#x27;{pct(upgrade[&quot;adjusted_submit_a&quot;])} 和 {pct(upgrade[&quot;adjusted_submit_b&quot;])}。历史 40% 档和 30%＋10% 提额档盈利低于各自下一级。&#x27;,
+        f&#x27;&lt;strong&gt;middle 按原优惠档。&lt;/strong&gt; 11 月盈利率从 10 月的 {pct(d[&quot;middle_oct&quot;][&quot;profit&quot;])} 回升到 {pct(mid[&quot;profit&quot;])}。&#x27;
+        f&#x27;0 回款本金占比仍为 {pct(mid[&quot;zero_principal_share&quot;])}，高于 low 的 {pct(risk[&quot;low&quot;][&quot;zero_principal_share&quot;])} 和 low1 的 {pct(risk[&quot;low1&quot;][&quot;zero_principal_share&quot;])}。&#x27;,
+    ])
+
+    v4=d[&#x27;offline&#x27;][&#x27;coverage&#x27;][&#x27;V4&#x27;];v5=d[&#x27;offline&#x27;][&#x27;coverage&#x27;][&#x27;V5&#x27;];u=profile[&#x27;long_usage_score&#x27;][&#x27;双高≥90%&#x27;]
+    high=rank[&#x27;历史高分档&#x27;][&#x27;conversion&#x27;];middle=rank[&#x27;历史中分档&#x27;][&#x27;conversion&#x27;];low=rank[&#x27;历史低分档&#x27;][&#x27;conversion&#x27;]
+    long=bullets([
+        f&#x27;&lt;strong&gt;180 天分档依据。&lt;/strong&gt; 180 天及以内首提率 {pct(regular_age[&quot;submit_rate&quot;])}、盈利率 {pct(regular_age[&quot;profit_rate&quot;])}、逾期率 {pct(regular_age[&quot;overdue_rate&quot;])}。&#x27;
+        f&#x27;超过 180 天分别为 {pct(long_age[&quot;submit_rate&quot;])}、{pct(long_age[&quot;profit_rate&quot;])}、{pct(long_age[&quot;overdue_rate&quot;])}。&#x27;,
+        f&#x27;&lt;strong&gt;历史提单意愿和额度使用率。&lt;/strong&gt; 121–179 天历史高、中、低意愿档首提率分别为 {pct(high)}、{pct(middle)}、{pct(low)}。&#x27;
+        f&#x27;超过 90 天的历史额度双高组中，低意愿档盈利率 {pct(u[&quot;低&quot;][&quot;profit&quot;])}，支持收紧叠加优惠。&#x27;,
+        f&#x27;&lt;strong&gt;缺分用户执行保守档。&lt;/strong&gt; 两份冻结候选名单的 300／301 离线风险模型历史双分覆盖为 {pct(v4[&quot;history_rate&quot;])} 和 {pct(v5[&quot;history_rate&quot;])}。&#x27;
+        f&#x27;只取最新分日时为 {pct(v4[&quot;latest_rate&quot;])} 和 {pct(v5[&quot;latest_rate&quot;])}。&#x27;,
+        f&#x27;&lt;strong&gt;核对成熟度。&lt;/strong&gt; 超过 180 天仅看已到期满 14 天的订单，盈利率为 {pct(long_age[&quot;aged_profit_rate&quot;])}。&#x27;
+        f&#x27;12 月该组只有 {count(periods[&quot;12&quot;][&quot;over180&quot;][&quot;due_orders&quot;])} 笔到期。&#x27;,
+    ])
+
+    month_rows=[]
+    for m in (&#x27;9&#x27;,&#x27;10&#x27;,&#x27;11&#x27;,&#x27;12&#x27;,&#x27;all&#x27;):
+        shorter=periods[m][&#x27;upto180&#x27;]; longer=periods[m][&#x27;over180&#x27;]
+        row=[f&#x27;{m} 月&#x27; if m!=&#x27;all&#x27; else &#x27;合计&#x27;]
+        for record in (shorter,longer):
+            row.extend([f&#x27;{count(record[&quot;submitted&quot;])}/{count(record[&quot;recalled&quot;])}（{pct(record[&quot;submit_rate&quot;])}）&#x27;,
+                        count(record[&#x27;due_orders&#x27;]),pct(record[&#x27;profit_rate&#x27;]),pct(record[&#x27;overdue_rate&#x27;])])
+        month_rows.append(row)
+    mheads=(&#x27;召回月&#x27;,&#x27;≤180 天首提／召回&#x27;,&#x27;到期单&#x27;,&#x27;盈利率&#x27;,&#x27;逾期率&#x27;,&#x27;&gt;180 天首提／召回&#x27;,&#x27;到期单&#x27;,&#x27;盈利率&#x27;,&#x27;逾期率&#x27;)
+    months=table(&#x27;各月两组首提经营表现&#x27;,mheads,month_rows).replace(&#x27;&lt;table &#x27;,&#x27;&lt;table class=&quot;monthly&quot; &#x27;,1)
+    dist=table(&#x27;本周流失超过90天候选分布&#x27;,(&#x27;召回分组&#x27;,&#x27;流失超过90天&#x27;,&#x27;占该类用户&#x27;),
+               [(&#x27;常规召回&#x27;,count(scope[&#x27;regular&#x27;]),pct(scope[&#x27;regular&#x27;]/scope[&#x27;total&#x27;],1)),
+                (&#x27;长流失召回&#x27;,count(scope[&#x27;long&#x27;]),pct(scope[&#x27;long&#x27;]/scope[&#x27;total&#x27;],1)),(&#x27;合计&#x27;,count(scope[&#x27;total&#x27;]),&#x27;100%&#x27;)])
+    method_items=(
+        &#x27;&lt;strong&gt;统计范围&lt;/strong&gt;　2026 年 9–12 月的 29 批召回，名单截至 12 月 19 日。业务日按 Belize 当地时间计算。&#x27;,
+        &#x27;&lt;strong&gt;三日首提&lt;/strong&gt;　按召回日起 3 个自然日取首笔提单。召回与首提按批次计人次，首提订单全局去重。首提率为首提人次除以召回人次。&#x27;,
+        &#x27;&lt;strong&gt;流失分组&lt;/strong&gt;　第 180 天归入 180 天及以内组。0903 活跃批次用结清日回算流失天数，缺失的 1 人次从分组比较中剔除。&#x27;,
+        &#x27;&lt;strong&gt;到期经营指标&lt;/strong&gt;　仅计首提成功放款且截至 12 月 23 日已到期的订单。盈利率为（实还合计减本金合计）除以本金合计。逾期率为状态码 8 的到期订单数除以到期订单数。&#x27;,
+        f&#x27;&lt;strong&gt;回款快照&lt;/strong&gt;　实还额和逾期状态取 {escape(w[&quot;snapshot&quot;][:16])} 的 Belize 业务快照。&#x27;,
+        &#x27;&lt;strong&gt;历史依据与策略参数&lt;/strong&gt;　历史数据来自六维客群复盘、9–11 月盈利复盘、三模型低回款验证和离线风险模型分覆盖快照。有分用户按本周分位及优惠规则执行，缺分用户按额度使用率执行固定档。&#x27;,
+    )
+    methods=&#x27;&lt;ol class=&quot;method-list&quot;&gt;&#x27;+&#x27;&#x27;.join(f&#x27;&lt;li&gt;{item}&lt;/li&gt;&#x27; for item in method_items)+&#x27;&lt;/ol&gt;&#x27;
+
+    appendix_files=(
+        (&#x27;完整实际执行 PGSQL&#x27;,&#x27;executed_parameterized.sql&#x27;),
+        (&#x27;SQL 组装基础与订单去重&#x27;,&#x27;recall_order_base.sql&#x27;),
+        (&#x27;月度首提到期指标 SQL&#x27;,&#x27;monthly_first_order.sql&#x27;),
+        (&#x27;召回源清单&#x27;,&#x27;recall_sources.json&#x27;),
+        (&#x27;Python · 只读取数与核验&#x27;,&#x27;extract.py&#x27;),
+        (&#x27;Python · 经营指标分析与历史证据归集&#x27;,&#x27;analyze.py&#x27;),
+        (&#x27;Python · 网页与代码附录生成&#x27;,&#x27;render.py&#x27;),
+        (&#x27;HTML／CSS／JavaScript · 完整网页模板&#x27;,&#x27;report_template.html&#x27;),
+        (&#x27;本次查询的完整聚合结果&#x27;,&#x27;monthly_first_order.json&#x27;),
+        (&#x27;图表及汇总指标数据&#x27;,&#x27;evidence_data.json&#x27;),
+    )
+    snippets=[]
+    for label,name in appendix_files:
+        code=(root/name).read_text(encoding=&#x27;utf-8&#x27;)
+        snippets.append(f&#x27;&lt;details class=&quot;code-group&quot;&gt;&lt;summary&gt;{escape(label)}&lt;/summary&gt;&lt;pre&gt;&lt;code&gt;{escape(code)}&lt;/code&gt;&lt;/pre&gt;&lt;/details&gt;&#x27;)
+    trend={m:{k:{field:periods[m][k][field] for field in (&#x27;submit_rate&#x27;,&#x27;profit_rate&#x27;,&#x27;overdue_rate&#x27;)}
+                for k in (&#x27;upto180&#x27;,&#x27;over180&#x27;)} for m in (&#x27;9&#x27;,&#x27;10&#x27;,&#x27;11&#x27;,&#x27;12&#x27;)}
+    values={&#x27;REGULAR_EVIDENCE&#x27;:reg,&#x27;GUARD_CHART&#x27;:guard_chart,&#x27;GUARD_CAPTION&#x27;:escape(guard_caption),
+            &#x27;OFFER_TABLE&#x27;:offer_table,&#x27;LONG_EVIDENCE&#x27;:long,&#x27;MONTH_TABLE&#x27;:months,&#x27;DISTRIBUTION_TABLE&#x27;:dist,
+            &#x27;METHOD&#x27;:methods,&#x27;APPENDIX&#x27;:&#x27;\n&#x27;.join(snippets),
+            &#x27;TREND_JSON&#x27;:json.dumps(trend,ensure_ascii=False,separators=(&#x27;,&#x27;,&#x27;:&#x27;)).replace(&#x27;&lt;&#x27;,&#x27;\\u003c&#x27;)}
+    template=(root/&#x27;report_template.html&#x27;).read_text(encoding=&#x27;utf-8&#x27;)
+    keys=set(re.findall(r&#x27;\{\{([A-Z_]+)\}\}&#x27;,template))
+    assert keys==set(values), (keys,set(values))
+    html=re.sub(r&#x27;\{\{([A-Z_]+)\}\}&#x27;,lambda m:values[m[1]],template)
+    for path in args.out:
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(html,encoding=&#x27;utf-8&#x27;)
+
+
+if __name__==&#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<details class="code-group"><summary>HTML／CSS／JavaScript · 完整网页模板</summary><pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;
+&lt;title&gt;本周召回策略 · 数据依据版&lt;/title&gt;
+&lt;style&gt;
+:root{color-scheme:dark;--bg:#0d1722;--panel:#152333;--deep:#101c29;--border:#30465a;--ink:#eef5fa;--muted:#b9cad9;--teal:#8ee1ce;--blue:#b8d3ff;--rose:#ffb7ae;--head:#21374b;font-family:&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,&quot;Noto Sans CJK SC&quot;,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+main{width:min(1160px,calc(100% - 56px));margin:auto;padding:35px 0 31px}h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(2rem,4vw,3.25rem);line-height:1.15;letter-spacing:-.04em}h2{font-size:1.24rem;line-height:1.4}h3{font-size:1rem;line-height:1.35}
+header{display:flex;align-items:end;justify-content:space-between;gap:17px;margin-bottom:14px}header p{color:var(--muted);margin-top:4px}
+.meta{color:var(--teal);font-size:.88rem;white-space:nowrap}
+.rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);gap:10px;margin:0 0 12px;padding:0}
+.rail div,.card,details.appendix{border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.rail div{padding:8px 14px}.rail dt{color:var(--muted);font-size:.875rem}.rail dd{margin:0;font-size:1.36rem;font-weight:750;font-variant-numeric:tabular-nums}
+.card{margin:11px 0;padding:16px 18px}.card&gt;h2{margin-bottom:5px}.lede{color:var(--muted);font-size:.94rem}
+.split{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:14px;margin-top:10px}
+.split&gt;div{min-width:0}.split h3{margin-bottom:5px;color:var(--blue)}
+.grid-table{overflow:auto;border:1px solid var(--border);border-radius:8px;background:var(--deep)}table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;line-height:1.38;text-align:left;vertical-align:top}thead th{background:var(--head);font-weight:650}tbody td,tbody th{border-top:1px solid var(--border)}
+.num{text-align:right;white-space:nowrap}.gain{color:var(--teal);font-weight:700}.loss{color:var(--rose);font-weight:700}
+.bullets{padding-left:1.15rem;margin:0;color:var(--muted);font-size:.94rem}.bullets li{padding:0 0 4px}.bullets strong,.lede strong{color:var(--ink)}
+.split .inline-note{color:var(--muted);font-size:.88rem;margin-top:6px}
+.card details,.appendix details{margin-top:9px;border:1px solid var(--border);background:var(--deep);border-radius:8px}
+summary{cursor:pointer;color:var(--blue);padding:7px 10px;font-size:.93rem;font-weight:650}summary:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.details-body{padding:1px 10px 10px}.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.875rem;color:var(--muted)}.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--teal)}.legend .risk{background:var(--rose)}
+select{background:var(--head);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font:inherit;font-size:.88rem}
+canvas{display:block;width:100%;height:230px}figcaption{color:var(--muted);font-size:.85rem;margin:3px 0 8px}
+.pairgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:6px 0 2px}
+.pairgrid h3{font-size:.92rem;margin-bottom:4px}.meterline{display:grid;grid-template-columns:4.25rem 1fr 3.5rem;align-items:center;gap:4px;color:var(--muted);font-size:.81rem;margin:4px 0}
+.meterline b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.track{background:#213244;border-radius:4px;height:9px;overflow:hidden}.track i{display:block;width:var(--v);background:var(--teal);height:100%}.track .hit{background:var(--rose)}
+.method{margin:9px 0 11px;border:1px solid var(--border);border-radius:12px;background:var(--panel);padding:2px 8px}.method-list{margin:0;padding:0 8px 8px 1.35rem;color:var(--muted);font-size:.88rem}.method-list li+li{margin-top:4px}.method-list strong{color:var(--ink)}
+.appendix{padding:2px 8px 8px}.appendix&gt;summary{font-size:.97rem}.appendix .code-group{margin:0 6px 6px}
+pre{max-height:450px;margin:0;overflow:auto;padding:11px;color:var(--ink);background:#0c1622;font-size:.79rem;line-height:1.5;tab-size:4;border-top:1px solid var(--border)}
+@media(max-width:760px){main{width:calc(100% - 28px);padding-top:24px}.card{padding:12px}.split{grid-template-columns:1fr;gap:9px}.pairgrid{grid-template-columns:1fr;gap:7px}header{align-items:start}.meta{font-size:.8rem}.rail div{padding:7px 8px}.rail dd{font-size:1.12rem}.rail dt{font-size:.78rem}th,td{padding:5px 6px}.monthly{min-width:610px}}
+@media(max-width:440px){.rail{grid-template-columns:1fr;gap:6px}}
+@media print{:root{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%;padding:6px}header{margin-bottom:9px}.card{break-inside:avoid}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main&gt;
+&lt;header&gt;&lt;div&gt;&lt;h1&gt;本周召回策略&lt;/h1&gt;&lt;p&gt;执行规则与历史经营数据&lt;/p&gt;&lt;/div&gt;&lt;span class=&quot;meta&quot;&gt;数据依据版&lt;/span&gt;&lt;/header&gt;
+&lt;dl class=&quot;rail&quot; aria-label=&quot;召回规模&quot;&gt;
+  &lt;div&gt;&lt;dt&gt;获额通过&lt;/dt&gt;&lt;dd&gt;约 3.5 万人&lt;/dd&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;dt&gt;常规候选 · 预计召回&lt;/dt&gt;&lt;dd&gt;约 1.5 万（高风险约5000） · 发券约1 万&lt;/dd&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;dt&gt;长流失召回候选&lt;/dt&gt;&lt;dd&gt;约 2 万人&lt;/dd&gt;&lt;/div&gt;
+&lt;/dl&gt;
+&lt;section class=&quot;card&quot; aria-labelledby=&quot;regular-title&quot;&gt;
+  &lt;h2 id=&quot;regular-title&quot;&gt;一、常规召回 · 过筛后分档升级&lt;/h2&gt;
+  &lt;p class=&quot;lede&quot;&gt;&lt;strong&gt;流失 14 天及以上&lt;/strong&gt;的 &lt;strong&gt;LOW、LOW1&lt;/strong&gt;，经离线 300、301 和 410 CRE 做风险兜底后，在相应风险档内按下表调整优惠。&lt;/p&gt;
+  &lt;div class=&quot;split&quot;&gt;
+  &lt;div&gt;&lt;h3&gt;本周档位&lt;/h3&gt;&lt;div class=&quot;grid-table&quot;&gt;&lt;table aria-label=&quot;常规召回档位&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;原优惠档&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;本周优惠档&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+  &lt;tr&gt;&lt;td&gt;10% 降息&lt;/td&gt;&lt;td&gt;10% 降息&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;20% 降息&lt;/td&gt;&lt;td class=&quot;gain&quot;&gt;30% 降息&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;30% 降息&lt;/td&gt;&lt;td class=&quot;gain&quot;&gt;40% 降息&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;10% 降息＋10% 提额&lt;/td&gt;&lt;td&gt;10% 降息＋10% 提额&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;20% 降息＋10% 提额&lt;/td&gt;&lt;td class=&quot;gain&quot;&gt;30% 降息＋10% 提额&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;p class=&quot;inline-note&quot;&gt;基础档面向高意愿用户。单独降息封顶 40%，高额度使用率组合封顶 30% 降息＋10% 提额。&lt;/p&gt;
+  &lt;p class=&quot;inline-note&quot;&gt;风险分层沿用现行评级。在整体优惠框架内适度微调&lt;strong&gt;提单意愿分的分档切点&lt;/strong&gt;，用于细化策略分配。&lt;/p&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;h3&gt;调整依据&lt;/h3&gt;{{REGULAR_EVIDENCE}}&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;details class=&quot;chart&quot;&gt;&lt;summary&gt;展开三分兜底效果与优惠梯度证据&lt;/summary&gt;&lt;div class=&quot;details-body&quot;&gt;
+    &lt;figure aria-label=&quot;风险命中和未命中组对比&quot;&gt;{{GUARD_CHART}}&lt;figcaption&gt;{{GUARD_CAPTION}}&lt;/figcaption&gt;&lt;/figure&gt;
+    &lt;div class=&quot;grid-table&quot;&gt;{{OFFER_TABLE}}&lt;/div&gt;&lt;p class=&quot;inline-note&quot;&gt;历史优惠由不同客群实际领取。表中表现用于定档参考。优惠增量用同客群留组验证。&lt;/p&gt;
+  &lt;/div&gt;&lt;/details&gt;
+&lt;/section&gt;
+&lt;section class=&quot;card&quot; aria-labelledby=&quot;long-title&quot;&gt;
+  &lt;h2 id=&quot;long-title&quot;&gt;二、长流失召回 · 有分分档，缺分固定档&lt;/h2&gt;
+  &lt;p class=&quot;lede&quot;&gt;约 2 万候选人，其中超过 180 天约 17,200 人。约三分之二具备两套离线风险模型分，先过风险筛选。&lt;strong&gt;第 180 天及不足 90 天的池内用户均归入 180 天及以内组。&lt;/strong&gt;&lt;/p&gt;
+  &lt;div class=&quot;split&quot;&gt;
+  &lt;div&gt;&lt;h3&gt;有离线风险模型分的优惠档位&lt;/h3&gt;&lt;div class=&quot;grid-table&quot;&gt;&lt;table aria-label=&quot;长流失有分客群优惠档位&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;流失天数&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;离线风险模型分排名&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;低额度使用率&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;高额度使用率&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+  &lt;tr&gt;&lt;td rowspan=&quot;3&quot;&gt;180 天及以内&lt;/td&gt;&lt;td&gt;前 20%&lt;/td&gt;&lt;td class=&quot;gain&quot;&gt;30% 降息&lt;/td&gt;&lt;td&gt;20% 降息＋10% 提额&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;20%–50% 档&lt;/td&gt;&lt;td&gt;20% 降息&lt;/td&gt;&lt;td&gt;10% 降息＋10% 提额&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;后 50%&lt;/td&gt;&lt;td&gt;10% 降息&lt;/td&gt;&lt;td&gt;10% 降息&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td rowspan=&quot;2&quot;&gt;超过 180 天&lt;/td&gt;&lt;td&gt;前 20%&lt;/td&gt;&lt;td&gt;20% 降息&lt;/td&gt;&lt;td&gt;10% 降息＋10% 提额&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;后 80%&lt;/td&gt;&lt;td&gt;10% 降息&lt;/td&gt;&lt;td&gt;仅 10% 降息&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;p class=&quot;inline-note&quot;&gt;180 天及以内降息封顶 30%，超过 180 天封顶 20%。&lt;/p&gt;
+  &lt;p class=&quot;inline-note&quot;&gt;&lt;strong&gt;缺少离线风险模型分（约三分之一）&lt;/strong&gt;统一按额度使用率发券。低额度使用率给 &lt;strong&gt;10% 降息&lt;/strong&gt;，高额度使用率给 &lt;strong&gt;10% 降息＋10% 提额&lt;/strong&gt;。&lt;/p&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;h3&gt;调整依据&lt;/h3&gt;{{LONG_EVIDENCE}}&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;details class=&quot;chart&quot; id=&quot;trend-section&quot;&gt;&lt;summary&gt;展开月度趋势与首提订单明细&lt;/summary&gt;&lt;div class=&quot;details-body&quot;&gt;
+    &lt;figure&gt;&lt;div class=&quot;chart-head&quot;&gt;&lt;div class=&quot;legend&quot;&gt;&lt;span&gt;&lt;i&gt;&lt;/i&gt;180 天及以内&lt;/span&gt;&lt;span&gt;&lt;i class=&quot;risk&quot;&gt;&lt;/i&gt;超过 180 天&lt;/span&gt;&lt;/div&gt;
+    &lt;label&gt;指标 &lt;select id=&quot;trend-metric&quot;&gt;&lt;option value=&quot;submit_rate&quot;&gt;三日首提率&lt;/option&gt;&lt;option value=&quot;profit_rate&quot;&gt;到期盈利率&lt;/option&gt;&lt;option value=&quot;overdue_rate&quot;&gt;到期逾期率&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;
+    &lt;canvas id=&quot;trend&quot; aria-hidden=&quot;true&quot;&gt;&lt;/canvas&gt;&lt;figcaption id=&quot;trend-note&quot;&gt;图表口径和所有数值见下表。&lt;/figcaption&gt;&lt;/figure&gt;
+    &lt;div class=&quot;grid-table&quot;&gt;{{MONTH_TABLE}}&lt;/div&gt;
+    &lt;p class=&quot;inline-note&quot;&gt;历史比较按已知流失天数分组。12 月超过 180 天组的贷后分母很小。&lt;/p&gt;
+  &lt;/div&gt;&lt;/details&gt;
+&lt;/section&gt;
+&lt;section class=&quot;card&quot; aria-labelledby=&quot;scope-title&quot;&gt;
+  &lt;h2 id=&quot;scope-title&quot;&gt;三、两池的 90 天以上用户分布&lt;/h2&gt;
+  &lt;div class=&quot;grid-table&quot;&gt;{{DISTRIBUTION_TABLE}}&lt;/div&gt;
+  &lt;p class=&quot;lede&quot; style=&quot;margin-top:6px&quot;&gt;表中人数为两池的候选分布估算。常规池中的 4,700 人按常规规则执行，长流失池有离线风险模型分的用户按 180 天分档。&lt;/p&gt;
+&lt;/section&gt;
+&lt;details class=&quot;method&quot;&gt;&lt;summary&gt;统计口径&lt;/summary&gt;{{METHOD}}&lt;/details&gt;
+&lt;details class=&quot;appendix&quot;&gt;&lt;summary&gt;附录 · 完整查询、分析和可视化代码&lt;/summary&gt;
+  &lt;p class=&quot;lede&quot; style=&quot;padding:0 10px 6px&quot;&gt;收录本次实际执行的 PGSQL、Python、聚合结果和完整网页模板。连接认证沿用本机只读配置。&lt;/p&gt;
+  {{APPENDIX}}
+&lt;/details&gt;
+&lt;/main&gt;
+&lt;script type=&quot;application/json&quot; id=&quot;trend-data&quot;&gt;{{TREND_JSON}}&lt;/script&gt;
+&lt;script&gt;
+const data = JSON.parse(document.getElementById(&#x27;trend-data&#x27;).textContent);
+const canvas = document.getElementById(&#x27;trend&#x27;);
+const details = document.getElementById(&#x27;trend-section&#x27;);
+const select = document.getElementById(&#x27;trend-metric&#x27;);
+const note = document.getElementById(&#x27;trend-note&#x27;);
+const metrics = {
+  submit_rate:{min:0,max:6,ticks:[0,1,2,3,4,5,6],label:&#x27;三日首提率&#x27;},
+  profit_rate:{min:-110,max:40,ticks:[-100,-75,-50,-25,0,25],label:&#x27;到期盈利率&#x27;},
+  overdue_rate:{min:0,max:105,ticks:[0,20,40,60,80,100],label:&#x27;到期逾期率&#x27;},
+};
+const series = [{key:&#x27;upto180&#x27;,color:&#x27;#8ee1ce&#x27;,dash:[],label:&#x27;180天及以内&#x27;},
+                {key:&#x27;over180&#x27;,color:&#x27;#ffb7ae&#x27;,dash:[6,4],label:&#x27;超过180天&#x27;}];
+const months = [9,10,11,12];
+const pct = value =&gt; value===null ? &#x27;—&#x27; : `${(100*value).toFixed(2)}%`;
+let selectedMonth = null;
+function describe(month){
+  const key=select.value;
+  note.textContent=month === null ? &#x27;12 月到期样本较少。悬停可查看数值，完整明细见下表。&#x27; :
+    `${month} 月${metrics[key].label}　`+series.map(item=&gt;`${item.label} ${pct(data[month][item.key][key])}`).join(&#x27;　&#x27;);
+}
+function draw(){
+  if(!details.open)return;
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  const ratio=window.devicePixelRatio||1;
+  canvas.width=W*ratio;canvas.height=H*ratio;
+  const g=canvas.getContext(&#x27;2d&#x27;);g.scale(ratio,ratio);
+  const key=select.value,m=metrics[key],l=48,r=16,t=12,b=32;
+  const xs=i=&gt;l+(W-l-r)*i/(months.length-1);
+  const ys=v=&gt;t+(m.max-v)*(H-t-b)/(m.max-m.min);
+  g.font=&#x27;13px system-ui, sans-serif&#x27;;g.textBaseline=&#x27;middle&#x27;;
+  m.ticks.forEach(value=&gt;{
+    const y=ys(value);g.strokeStyle=value===0?&#x27;#547080&#x27;:&#x27;#293b4c&#x27;;g.lineWidth=1;
+    g.beginPath();g.moveTo(l,y);g.lineTo(W-r,y);g.stroke();
+    g.fillStyle=&#x27;#b9cad9&#x27;;g.textAlign=&#x27;right&#x27;;g.fillText(`${value}%`,l-7,y);
+  });
+  g.fillStyle=&#x27;#b9cad9&#x27;;g.textAlign=&#x27;center&#x27;;
+  months.forEach((month,i)=&gt;g.fillText(`${month} 月`,xs(i),H-13));
+  if(selectedMonth!==null){
+    const x=xs(months.indexOf(selectedMonth));g.strokeStyle=&#x27;#547080&#x27;;
+    g.beginPath();g.moveTo(x,t);g.lineTo(x,H-b);g.stroke();
+  }
+  for(const item of series){
+    const values=months.map(month=&gt;data[month][item.key][key]);
+    g.strokeStyle=item.color;g.fillStyle=item.color;g.lineWidth=2.4;g.setLineDash(item.dash);g.beginPath();
+    values.forEach((v,i)=&gt;{const x=xs(i),y=ys(100*v);if(i)g.lineTo(x,y);else g.moveTo(x,y);});
+    g.stroke();g.setLineDash([]);
+    values.forEach((v,i)=&gt;{g.beginPath();g.arc(xs(i),ys(100*v),selectedMonth===months[i]?5:3.2,0,2*Math.PI);g.fill();});
+  }
+}
+select.addEventListener(&#x27;change&#x27;,()=&gt;{describe(selectedMonth);draw();});
+details.addEventListener(&#x27;toggle&#x27;,()=&gt;window.requestAnimationFrame(draw));
+new ResizeObserver(draw).observe(canvas);
+canvas.addEventListener(&#x27;pointermove&#x27;,event=&gt;{
+  const box=canvas.getBoundingClientRect();
+  const index=Math.min(3,Math.max(0,Math.round((event.clientX-box.left-48)*3/(box.width-64))));
+  selectedMonth=months[index];describe(selectedMonth);draw();
+});
+canvas.addEventListener(&#x27;pointerleave&#x27;,()=&gt;{selectedMonth=null;describe(null);draw();});
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre></details>
+<details class="code-group"><summary>本次查询的完整聚合结果</summary><pre><code>{
+  &quot;monthly&quot;: [
+    {
+      &quot;month&quot;: 9,
+      &quot;age_band&quot;: &quot;180plus&quot;,
+      &quot;recalled&quot;: 3347,
+      &quot;submitted&quot;: 16,
+      &quot;unique_first_orders&quot;: 16,
+      &quot;funded_orders&quot;: 16,
+      &quot;due_orders&quot;: 16,
+      &quot;principal&quot;: &quot;68648.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;52856.000000000000000000&quot;,
+      &quot;overdue&quot;: 10,
+      &quot;zero_orders&quot;: 7,
+      &quot;zero_principal&quot;: &quot;27608.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 16,
+      &quot;due14_principal&quot;: &quot;68648.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;52856.000000000000000000&quot;,
+      &quot;due14_overdue&quot;: 10
+    },
+    {
+      &quot;month&quot;: 12,
+      &quot;age_band&quot;: &quot;180plus&quot;,
+      &quot;recalled&quot;: 3472,
+      &quot;submitted&quot;: 28,
+      &quot;unique_first_orders&quot;: 28,
+      &quot;funded_orders&quot;: 21,
+      &quot;due_orders&quot;: 2,
+      &quot;principal&quot;: &quot;1408.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;0E-18&quot;,
+      &quot;overdue&quot;: 2,
+      &quot;zero_orders&quot;: 2,
+      &quot;zero_principal&quot;: &quot;1408.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 0,
+      &quot;due14_principal&quot;: 0,
+      &quot;due14_repaid&quot;: 0,
+      &quot;due14_overdue&quot;: 0
+    },
+    {
+      &quot;month&quot;: 10,
+      &quot;age_band&quot;: &quot;180plus&quot;,
+      &quot;recalled&quot;: 5223,
+      &quot;submitted&quot;: 70,
+      &quot;unique_first_orders&quot;: 70,
+      &quot;funded_orders&quot;: 64,
+      &quot;due_orders&quot;: 63,
+      &quot;principal&quot;: &quot;276155.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;242335.000000000000000000&quot;,
+      &quot;overdue&quot;: 28,
+      &quot;zero_orders&quot;: 20,
+      &quot;zero_principal&quot;: &quot;96325.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 59,
+      &quot;due14_principal&quot;: &quot;236755.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;176771.000000000000000000&quot;,
+      &quot;due14_overdue&quot;: 28
+    },
+    {
+      &quot;month&quot;: 9,
+      &quot;age_band&quot;: &quot;15_90&quot;,
+      &quot;recalled&quot;: 18822,
+      &quot;submitted&quot;: 692,
+      &quot;unique_first_orders&quot;: 692,
+      &quot;funded_orders&quot;: 664,
+      &quot;due_orders&quot;: 664,
+      &quot;principal&quot;: &quot;2560631.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;3037749.010000000000000000&quot;,
+      &quot;overdue&quot;: 206,
+      &quot;zero_orders&quot;: 114,
+      &quot;zero_principal&quot;: &quot;322024.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 664,
+      &quot;due14_principal&quot;: &quot;2560631.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;3037749.010000000000000000&quot;,
+      &quot;due14_overdue&quot;: 206
+    },
+    {
+      &quot;month&quot;: 12,
+      &quot;age_band&quot;: &quot;91_179&quot;,
+      &quot;recalled&quot;: 9523,
+      &quot;submitted&quot;: 72,
+      &quot;unique_first_orders&quot;: 72,
+      &quot;funded_orders&quot;: 61,
+      &quot;due_orders&quot;: 5,
+      &quot;principal&quot;: &quot;7315.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;10021.000000000000000000&quot;,
+      &quot;overdue&quot;: 1,
+      &quot;zero_orders&quot;: 1,
+      &quot;zero_principal&quot;: &quot;260.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 0,
+      &quot;due14_principal&quot;: 0,
+      &quot;due14_repaid&quot;: 0,
+      &quot;due14_overdue&quot;: 0
+    },
+    {
+      &quot;month&quot;: 12,
+      &quot;age_band&quot;: &quot;under15&quot;,
+      &quot;recalled&quot;: 4638,
+      &quot;submitted&quot;: 348,
+      &quot;unique_first_orders&quot;: 348,
+      &quot;funded_orders&quot;: 325,
+      &quot;due_orders&quot;: 40,
+      &quot;principal&quot;: &quot;40153.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;39178.000000000000000000&quot;,
+      &quot;overdue&quot;: 12,
+      &quot;zero_orders&quot;: 12,
+      &quot;zero_principal&quot;: &quot;16186.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 0,
+      &quot;due14_principal&quot;: 0,
+      &quot;due14_repaid&quot;: 0,
+      &quot;due14_overdue&quot;: 0
+    },
+    {
+      &quot;month&quot;: 9,
+      &quot;age_band&quot;: &quot;91_179&quot;,
+      &quot;recalled&quot;: 5330,
+      &quot;submitted&quot;: 70,
+      &quot;unique_first_orders&quot;: 70,
+      &quot;funded_orders&quot;: 56,
+      &quot;due_orders&quot;: 56,
+      &quot;principal&quot;: &quot;230768.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;288455.180000000000000000&quot;,
+      &quot;overdue&quot;: 16,
+      &quot;zero_orders&quot;: 8,
+      &quot;zero_principal&quot;: &quot;11468.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 56,
+      &quot;due14_principal&quot;: &quot;230768.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;288455.180000000000000000&quot;,
+      &quot;due14_overdue&quot;: 16
+    },
+    {
+      &quot;month&quot;: 11,
+      &quot;age_band&quot;: &quot;180plus&quot;,
+      &quot;recalled&quot;: 3926,
+      &quot;submitted&quot;: 60,
+      &quot;unique_first_orders&quot;: 60,
+      &quot;funded_orders&quot;: 56,
+      &quot;due_orders&quot;: 42,
+      &quot;principal&quot;: &quot;112466.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;135737.000000000000000000&quot;,
+      &quot;overdue&quot;: 15,
+      &quot;zero_orders&quot;: 9,
+      &quot;zero_principal&quot;: &quot;17271.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 21,
+      &quot;due14_principal&quot;: &quot;48176.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;56538.000000000000000000&quot;,
+      &quot;due14_overdue&quot;: 6
+    },
+    {
+      &quot;month&quot;: 10,
+      &quot;age_band&quot;: &quot;91_179&quot;,
+      &quot;recalled&quot;: 11332,
+      &quot;submitted&quot;: 161,
+      &quot;unique_first_orders&quot;: 161,
+      &quot;funded_orders&quot;: 154,
+      &quot;due_orders&quot;: 151,
+      &quot;principal&quot;: &quot;630068.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;742125.820000000000000000&quot;,
+      &quot;overdue&quot;: 47,
+      &quot;zero_orders&quot;: 22,
+      &quot;zero_principal&quot;: &quot;74792.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 140,
+      &quot;due14_principal&quot;: &quot;570238.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;671694.820000000000000000&quot;,
+      &quot;due14_overdue&quot;: 44
+    },
+    {
+      &quot;month&quot;: 10,
+      &quot;age_band&quot;: &quot;15_90&quot;,
+      &quot;recalled&quot;: 31068,
+      &quot;submitted&quot;: 1037,
+      &quot;unique_first_orders&quot;: 1037,
+      &quot;funded_orders&quot;: 991,
+      &quot;due_orders&quot;: 974,
+      &quot;principal&quot;: &quot;3592033.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;4246175.710000000000000000&quot;,
+      &quot;overdue&quot;: 288,
+      &quot;zero_orders&quot;: 156,
+      &quot;zero_principal&quot;: &quot;499773.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 947,
+      &quot;due14_principal&quot;: &quot;3422593.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;4061450.710000000000000000&quot;,
+      &quot;due14_overdue&quot;: 278
+    },
+    {
+      &quot;month&quot;: 12,
+      &quot;age_band&quot;: &quot;15_90&quot;,
+      &quot;recalled&quot;: 26458,
+      &quot;submitted&quot;: 542,
+      &quot;unique_first_orders&quot;: 542,
+      &quot;funded_orders&quot;: 504,
+      &quot;due_orders&quot;: 38,
+      &quot;principal&quot;: &quot;25272.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;32632.000000000000000000&quot;,
+      &quot;overdue&quot;: 11,
+      &quot;zero_orders&quot;: 11,
+      &quot;zero_principal&quot;: &quot;4831.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 0,
+      &quot;due14_principal&quot;: 0,
+      &quot;due14_repaid&quot;: 0,
+      &quot;due14_overdue&quot;: 0
+    },
+    {
+      &quot;month&quot;: 11,
+      &quot;age_band&quot;: &quot;at180&quot;,
+      &quot;recalled&quot;: 62,
+      &quot;submitted&quot;: 0,
+      &quot;unique_first_orders&quot;: null,
+      &quot;funded_orders&quot;: null,
+      &quot;due_orders&quot;: null,
+      &quot;principal&quot;: null,
+      &quot;repaid&quot;: null,
+      &quot;overdue&quot;: null,
+      &quot;zero_orders&quot;: null,
+      &quot;zero_principal&quot;: null,
+      &quot;due14_orders&quot;: null,
+      &quot;due14_principal&quot;: null,
+      &quot;due14_repaid&quot;: null,
+      &quot;due14_overdue&quot;: null
+    },
+    {
+      &quot;month&quot;: 12,
+      &quot;age_band&quot;: &quot;at180&quot;,
+      &quot;recalled&quot;: 39,
+      &quot;submitted&quot;: 0,
+      &quot;unique_first_orders&quot;: null,
+      &quot;funded_orders&quot;: null,
+      &quot;due_orders&quot;: null,
+      &quot;principal&quot;: null,
+      &quot;repaid&quot;: null,
+      &quot;overdue&quot;: null,
+      &quot;zero_orders&quot;: null,
+      &quot;zero_principal&quot;: null,
+      &quot;due14_orders&quot;: null,
+      &quot;due14_principal&quot;: null,
+      &quot;due14_repaid&quot;: null,
+      &quot;due14_overdue&quot;: null
+    },
+    {
+      &quot;month&quot;: 11,
+      &quot;age_band&quot;: &quot;15_90&quot;,
+      &quot;recalled&quot;: 34272,
+      &quot;submitted&quot;: 1044,
+      &quot;unique_first_orders&quot;: 1044,
+      &quot;funded_orders&quot;: 960,
+      &quot;due_orders&quot;: 784,
+      &quot;principal&quot;: &quot;2671576.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;3177394.230000000000000000&quot;,
+      &quot;overdue&quot;: 226,
+      &quot;zero_orders&quot;: 127,
+      &quot;zero_principal&quot;: &quot;341542.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 364,
+      &quot;due14_principal&quot;: &quot;981886.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;1175304.020000000000000000&quot;,
+      &quot;due14_overdue&quot;: 110
+    },
+    {
+      &quot;month&quot;: 9,
+      &quot;age_band&quot;: &quot;under15&quot;,
+      &quot;recalled&quot;: 7441,
+      &quot;submitted&quot;: 695,
+      &quot;unique_first_orders&quot;: 695,
+      &quot;funded_orders&quot;: 652,
+      &quot;due_orders&quot;: 652,
+      &quot;principal&quot;: &quot;2350805.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;2881460.330000000000000000&quot;,
+      &quot;overdue&quot;: 177,
+      &quot;zero_orders&quot;: 94,
+      &quot;zero_principal&quot;: &quot;258801.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 652,
+      &quot;due14_principal&quot;: &quot;2350805.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;2881460.330000000000000000&quot;,
+      &quot;due14_overdue&quot;: 177
+    },
+    {
+      &quot;month&quot;: 11,
+      &quot;age_band&quot;: &quot;91_179&quot;,
+      &quot;recalled&quot;: 12806,
+      &quot;submitted&quot;: 195,
+      &quot;unique_first_orders&quot;: 195,
+      &quot;funded_orders&quot;: 175,
+      &quot;due_orders&quot;: 131,
+      &quot;principal&quot;: &quot;506868.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;670349.000000000000000000&quot;,
+      &quot;overdue&quot;: 37,
+      &quot;zero_orders&quot;: 18,
+      &quot;zero_principal&quot;: &quot;35104.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 56,
+      &quot;due14_principal&quot;: &quot;182278.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;242269.000000000000000000&quot;,
+      &quot;due14_overdue&quot;: 16
+    },
+    {
+      &quot;month&quot;: 11,
+      &quot;age_band&quot;: &quot;under15&quot;,
+      &quot;recalled&quot;: 5505,
+      &quot;submitted&quot;: 541,
+      &quot;unique_first_orders&quot;: 541,
+      &quot;funded_orders&quot;: 505,
+      &quot;due_orders&quot;: 377,
+      &quot;principal&quot;: &quot;1055383.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;1302174.000000000000000000&quot;,
+      &quot;overdue&quot;: 102,
+      &quot;zero_orders&quot;: 55,
+      &quot;zero_principal&quot;: &quot;118301.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 167,
+      &quot;due14_principal&quot;: &quot;353863.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;414902.000000000000000000&quot;,
+      &quot;due14_overdue&quot;: 42
+    },
+    {
+      &quot;month&quot;: 10,
+      &quot;age_band&quot;: &quot;under15&quot;,
+      &quot;recalled&quot;: 5439,
+      &quot;submitted&quot;: 572,
+      &quot;unique_first_orders&quot;: 572,
+      &quot;funded_orders&quot;: 543,
+      &quot;due_orders&quot;: 530,
+      &quot;principal&quot;: &quot;1811597.000000000000000000&quot;,
+      &quot;repaid&quot;: &quot;2233217.080000000000000000&quot;,
+      &quot;overdue&quot;: 151,
+      &quot;zero_orders&quot;: 82,
+      &quot;zero_principal&quot;: &quot;201619.000000000000000000&quot;,
+      &quot;due14_orders&quot;: 498,
+      &quot;due14_principal&quot;: &quot;1587637.000000000000000000&quot;,
+      &quot;due14_repaid&quot;: &quot;1989544.000000000000000000&quot;,
+      &quot;due14_overdue&quot;: 137
+    },
+    {
+      &quot;month&quot;: 9,
+      &quot;age_band&quot;: &quot;at180&quot;,
+      &quot;recalled&quot;: 24,
+      &quot;submitted&quot;: 0,
+      &quot;unique_first_orders&quot;: null,
+      &quot;funded_orders&quot;: null,
+      &quot;due_orders&quot;: null,
+      &quot;principal&quot;: null,
+      &quot;repaid&quot;: null,
+      &quot;overdue&quot;: null,
+      &quot;zero_orders&quot;: null,
+      &quot;zero_principal&quot;: null,
+      &quot;due14_orders&quot;: null,
+      &quot;due14_principal&quot;: null,
+      &quot;due14_repaid&quot;: null,
+      &quot;due14_overdue&quot;: null
+    },
+    {
+      &quot;month&quot;: 10,
+      &quot;age_band&quot;: &quot;at180&quot;,
+      &quot;recalled&quot;: 58,
+      &quot;submitted&quot;: 0,
+      &quot;unique_first_orders&quot;: null,
+      &quot;funded_orders&quot;: null,
+      &quot;due_orders&quot;: null,
+      &quot;principal&quot;: null,
+      &quot;repaid&quot;: null,
+      &quot;overdue&quot;: null,
+      &quot;zero_orders&quot;: null,
+      &quot;zero_principal&quot;: null,
+      &quot;due14_orders&quot;: null,
+      &quot;due14_principal&quot;: null,
+      &quot;due14_repaid&quot;: null,
+      &quot;due14_overdue&quot;: null
+    },
+    {
+      &quot;month&quot;: 9,
+      &quot;age_band&quot;: &quot;unknown&quot;,
+      &quot;recalled&quot;: 1,
+      &quot;submitted&quot;: 0,
+      &quot;unique_first_orders&quot;: null,
+      &quot;funded_orders&quot;: null,
+      &quot;due_orders&quot;: null,
+      &quot;principal&quot;: null,
+      &quot;repaid&quot;: null,
+      &quot;overdue&quot;: null,
+      &quot;zero_orders&quot;: null,
+      &quot;zero_principal&quot;: null,
+      &quot;due14_orders&quot;: null,
+      &quot;due14_principal&quot;: null,
+      &quot;due14_repaid&quot;: null,
+      &quot;due14_overdue&quot;: null
+    }
+  ],
+  &quot;quality&quot;: [
+    {
+      &quot;sources&quot;: 29,
+      &quot;memberships&quot;: 188786,
+      &quot;first_apply_memberships&quot;: 6143,
+      &quot;unique_first_orders&quot;: 6143,
+      &quot;roster_date_mismatches&quot;: 0,
+      &quot;duplicated_memberships&quot;: 0,
+      &quot;invalid_order_keys&quot;: 0,
+      &quot;conflicting_order_keys&quot;: 0,
+      &quot;invalid_funded_due_date&quot;: 0,
+      &quot;invalid_due_fields&quot;: 0,
+      &quot;missing_churn_memberships&quot;: 1
+    }
+  ],
+  &quot;snapshot_belize&quot;: &quot;2026-12-24 23:21:54.517304&quot;,
+  &quot;due_through&quot;: &quot;2026-12-23&quot;
+}
+</code></pre></details>
+<details class="code-group"><summary>图表及汇总指标数据</summary><pre><code>{
+  &quot;periods&quot;: {
+    &quot;9&quot;: {
+      &quot;15_90&quot;: {
+        &quot;recalled&quot;: 18822,
+        &quot;submitted&quot;: 692,
+        &quot;unique_first_orders&quot;: 692,
+        &quot;funded_orders&quot;: 664,
+        &quot;due_orders&quot;: 664,
+        &quot;principal&quot;: 2560631.0,
+        &quot;repaid&quot;: 3037749.01,
+        &quot;overdue&quot;: 206,
+        &quot;zero_orders&quot;: 114,
+        &quot;zero_principal&quot;: 322024.0,
+        &quot;due14_orders&quot;: 664,
+        &quot;due14_principal&quot;: 2560631.0,
+        &quot;due14_repaid&quot;: 3037749.01,
+        &quot;due14_overdue&quot;: 206,
+        &quot;submit_rate&quot;: 0.03676548719583466,
+        &quot;profit_amount&quot;: 477118.01,
+        &quot;profit_rate&quot;: 0.1863282956427537,
+        &quot;overdue_rate&quot;: 0.3102409638554217,
+        &quot;zero_principal_share&quot;: 0.12575962721688522,
+        &quot;aged_profit_rate&quot;: 0.1863282956427537
+      },
+      &quot;91_179&quot;: {
+        &quot;recalled&quot;: 5330,
+        &quot;submitted&quot;: 70,
+        &quot;unique_first_orders&quot;: 70,
+        &quot;funded_orders&quot;: 56,
+        &quot;due_orders&quot;: 56,
+        &quot;principal&quot;: 230768.0,
+        &quot;repaid&quot;: 288455.18,
+        &quot;overdue&quot;: 16,
+        &quot;zero_orders&quot;: 8,
+        &quot;zero_principal&quot;: 11468.0,
+        &quot;due14_orders&quot;: 56,
+        &quot;due14_principal&quot;: 230768.0,
+        &quot;due14_repaid&quot;: 288455.18,
+        &quot;due14_overdue&quot;: 16,
+        &quot;submit_rate&quot;: 0.013133208255159476,
+        &quot;profit_amount&quot;: 57687.18,
+        &quot;profit_rate&quot;: 0.2499791132219372,
+        &quot;overdue_rate&quot;: 0.2857142857142857,
+        &quot;zero_principal_share&quot;: 0.04969493170630243,
+        &quot;aged_profit_rate&quot;: 0.2499791132219372
+      },
+      &quot;over90&quot;: {
+        &quot;recalled&quot;: 8701,
+        &quot;submitted&quot;: 86,
+        &quot;unique_first_orders&quot;: 86,
+        &quot;funded_orders&quot;: 72,
+        &quot;due_orders&quot;: 72,
+        &quot;principal&quot;: 299416.0,
+        &quot;repaid&quot;: 341311.18,
+        &quot;overdue&quot;: 26,
+        &quot;zero_orders&quot;: 15,
+        &quot;zero_principal&quot;: 39076.0,
+        &quot;due14_orders&quot;: 72,
+        &quot;due14_principal&quot;: 299416.0,
+        &quot;due14_repaid&quot;: 341311.18,
+        &quot;due14_overdue&quot;: 26,
+        &quot;submit_rate&quot;: 0.009883921388346166,
+        &quot;profit_amount&quot;: 41895.18,
+        &quot;profit_rate&quot;: 0.13992298340770032,
+        &quot;overdue_rate&quot;: 0.3611111111111111,
+        &quot;zero_principal_share&quot;: 0.13050738771475137,
+        &quot;aged_profit_rate&quot;: 0.13992298340770032
+      },
+      &quot;180plus&quot;: {
+        &quot;recalled&quot;: 3371,
+        &quot;submitted&quot;: 16,
+        &quot;unique_first_orders&quot;: 16,
+        &quot;funded_orders&quot;: 16,
+        &quot;due_orders&quot;: 16,
+        &quot;principal&quot;: 68648.0,
+        &quot;repaid&quot;: 52856.0,
+        &quot;overdue&quot;: 10,
+        &quot;zero_orders&quot;: 7,
+        &quot;zero_principal&quot;: 27608.0,
+        &quot;due14_orders&quot;: 16,
+        &quot;due14_principal&quot;: 68648.0,
+        &quot;due14_repaid&quot;: 52856.0,
+        &quot;due14_overdue&quot;: 10,
+        &quot;submit_rate&quot;: 0.004746366063482646,
+        &quot;profit_amount&quot;: -15792.0,
+        &quot;profit_rate&quot;: -0.2300431185176553,
+        &quot;overdue_rate&quot;: 0.625,
+        &quot;zero_principal_share&quot;: 0.4021675795361846,
+        &quot;aged_profit_rate&quot;: -0.2300431185176553
+      },
+      &quot;upto180&quot;: {
+        &quot;recalled&quot;: 31617,
+        &quot;submitted&quot;: 1457,
+        &quot;unique_first_orders&quot;: 1457,
+        &quot;funded_orders&quot;: 1372,
+        &quot;due_orders&quot;: 1372,
+        &quot;principal&quot;: 5142204.0,
+        &quot;repaid&quot;: 6207664.52,
+        &quot;overdue&quot;: 399,
+        &quot;zero_orders&quot;: 216,
+        &quot;zero_principal&quot;: 592293.0,
+        &quot;due14_orders&quot;: 1372,
+        &quot;due14_principal&quot;: 5142204.0,
+        &quot;due14_repaid&quot;: 6207664.52,
+        &quot;due14_overdue&quot;: 399,
+        &quot;submit_rate&quot;: 0.0460828035550495,
+        &quot;profit_amount&quot;: 1065460.52,
+        &quot;profit_rate&quot;: 0.20719919318642357,
+        &quot;overdue_rate&quot;: 0.29081632653061223,
+        &quot;zero_principal_share&quot;: 0.11518271153769861,
+        &quot;aged_profit_rate&quot;: 0.20719919318642357
+      },
+      &quot;over180&quot;: {
+        &quot;recalled&quot;: 3347,
+        &quot;submitted&quot;: 16,
+        &quot;unique_first_orders&quot;: 16,
+        &quot;funded_orders&quot;: 16,
+        &quot;due_orders&quot;: 16,
+        &quot;principal&quot;: 68648.0,
+        &quot;repaid&quot;: 52856.0,
+        &quot;overdue&quot;: 10,
+        &quot;zero_orders&quot;: 7,
+        &quot;zero_principal&quot;: 27608.0,
+        &quot;due14_orders&quot;: 16,
+        &quot;due14_principal&quot;: 68648.0,
+        &quot;due14_repaid&quot;: 52856.0,
+        &quot;due14_overdue&quot;: 10,
+        &quot;submit_rate&quot;: 0.004780400358530027,
+        &quot;profit_amount&quot;: -15792.0,
+        &quot;profit_rate&quot;: -0.2300431185176553,
+        &quot;overdue_rate&quot;: 0.625,
+        &quot;zero_principal_share&quot;: 0.4021675795361846,
+        &quot;aged_profit_rate&quot;: -0.2300431185176553
+      }
+    },
+    &quot;10&quot;: {
+      &quot;15_90&quot;: {
+        &quot;recalled&quot;: 31068,
+        &quot;submitted&quot;: 1037,
+        &quot;unique_first_orders&quot;: 1037,
+        &quot;funded_orders&quot;: 991,
+        &quot;due_orders&quot;: 974,
+        &quot;principal&quot;: 3592033.0,
+        &quot;repaid&quot;: 4246175.71,
+        &quot;overdue&quot;: 288,
+        &quot;zero_orders&quot;: 156,
+        &quot;zero_principal&quot;: 499773.0,
+        &quot;due14_orders&quot;: 947,
+        &quot;due14_principal&quot;: 3422593.0,
+        &quot;due14_repaid&quot;: 4061450.71,
+        &quot;due14_overdue&quot;: 278,
+        &quot;submit_rate&quot;: 0.03337839577700528,
+        &quot;profit_amount&quot;: 654142.71,
+        &quot;profit_rate&quot;: 0.1821093263898188,
+        &quot;overdue_rate&quot;: 0.29568788501026694,
+        &quot;zero_principal_share&quot;: 0.1391337440385431,
+        &quot;aged_profit_rate&quot;: 0.186658977564671
+      },
+      &quot;91_179&quot;: {
+        &quot;recalled&quot;: 11332,
+        &quot;submitted&quot;: 161,
+        &quot;unique_first_orders&quot;: 161,
+        &quot;funded_orders&quot;: 154,
+        &quot;due_orders&quot;: 151,
+        &quot;principal&quot;: 630068.0,
+        &quot;repaid&quot;: 742125.82,
+        &quot;overdue&quot;: 47,
+        &quot;zero_orders&quot;: 22,
+        &quot;zero_principal&quot;: 74792.0,
+        &quot;due14_orders&quot;: 140,
+        &quot;due14_principal&quot;: 570238.0,
+        &quot;due14_repaid&quot;: 671694.82,
+        &quot;due14_overdue&quot;: 44,
+        &quot;submit_rate&quot;: 0.014207553829862336,
+        &quot;profit_amount&quot;: 112057.82,
+        &quot;profit_rate&quot;: 0.1778503590088689,
+        &quot;overdue_rate&quot;: 0.31125827814569534,
+        &quot;zero_principal_share&quot;: 0.1187046477523061,
+        &quot;aged_profit_rate&quot;: 0.17792013159417647
+      },
+      &quot;over90&quot;: {
+        &quot;recalled&quot;: 16613,
+        &quot;submitted&quot;: 231,
+        &quot;unique_first_orders&quot;: 231,
+        &quot;funded_orders&quot;: 218,
+        &quot;due_orders&quot;: 214,
+        &quot;principal&quot;: 906223.0,
+        &quot;repaid&quot;: 984460.82,
+        &quot;overdue&quot;: 75,
+        &quot;zero_orders&quot;: 42,
+        &quot;zero_principal&quot;: 171117.0,
+        &quot;due14_orders&quot;: 199,
+        &quot;due14_principal&quot;: 806993.0,
+        &quot;due14_repaid&quot;: 848465.82,
+        &quot;due14_overdue&quot;: 72,
+        &quot;submit_rate&quot;: 0.013904773370252211,
+        &quot;profit_amount&quot;: 78237.82,
+        &quot;profit_rate&quot;: 0.08633395974280061,
+        &quot;overdue_rate&quot;: 0.35046728971962615,
+        &quot;zero_principal_share&quot;: 0.18882438428510423,
+        &quot;aged_profit_rate&quot;: 0.05139179645920101
+      },
+      &quot;180plus&quot;: {
+        &quot;recalled&quot;: 5281,
+        &quot;submitted&quot;: 70,
+        &quot;unique_first_orders&quot;: 70,
+        &quot;funded_orders&quot;: 64,
+        &quot;due_orders&quot;: 63,
+        &quot;principal&quot;: 276155.0,
+        &quot;repaid&quot;: 242335.0,
+        &quot;overdue&quot;: 28,
+        &quot;zero_orders&quot;: 20,
+        &quot;zero_principal&quot;: 96325.0,
+        &quot;due14_orders&quot;: 59,
+        &quot;due14_principal&quot;: 236755.0,
+        &quot;due14_repaid&quot;: 176771.0,
+        &quot;due14_overdue&quot;: 28,
+        &quot;submit_rate&quot;: 0.013255065328536262,
+        &quot;profit_amount&quot;: -33820.0,
+        &quot;profit_rate&quot;: -0.12246745487135847,
+        &quot;overdue_rate&quot;: 0.4444444444444444,
+        &quot;zero_principal_share&quot;: 0.34880773478662347,
+        &quot;aged_profit_rate&quot;: -0.25335895757217375
+      },
+      &quot;upto180&quot;: {
+        &quot;recalled&quot;: 47897,
+        &quot;submitted&quot;: 1770,
+        &quot;unique_first_orders&quot;: 1770,
+        &quot;funded_orders&quot;: 1688,
+        &quot;due_orders&quot;: 1655,
+        &quot;principal&quot;: 6033698.0,
+        &quot;repaid&quot;: 7221518.61,
+        &quot;overdue&quot;: 486,
+        &quot;zero_orders&quot;: 260,
+        &quot;zero_principal&quot;: 776184.0,
+        &quot;due14_orders&quot;: 1585,
+        &quot;due14_principal&quot;: 5580468.0,
+        &quot;due14_repaid&quot;: 6722689.53,
+        &quot;due14_overdue&quot;: 459,
+        &quot;submit_rate&quot;: 0.036954297763951816,
+        &quot;profit_amount&quot;: 1187820.61,
+        &quot;profit_rate&quot;: 0.19686444532026628,
+        &quot;overdue_rate&quot;: 0.2936555891238671,
+        &quot;zero_principal_share&quot;: 0.12864150641944624,
+        &quot;aged_profit_rate&quot;: 0.2046820320446242
+      },
+      &quot;over180&quot;: {
+        &quot;recalled&quot;: 5223,
+        &quot;submitted&quot;: 70,
+        &quot;unique_first_orders&quot;: 70,
+        &quot;funded_orders&quot;: 64,
+        &quot;due_orders&quot;: 63,
+        &quot;principal&quot;: 276155.0,
+        &quot;repaid&quot;: 242335.0,
+        &quot;overdue&quot;: 28,
+        &quot;zero_orders&quot;: 20,
+        &quot;zero_principal&quot;: 96325.0,
+        &quot;due14_orders&quot;: 59,
+        &quot;due14_principal&quot;: 236755.0,
+        &quot;due14_repaid&quot;: 176771.0,
+        &quot;due14_overdue&quot;: 28,
+        &quot;submit_rate&quot;: 0.013402259237985832,
+        &quot;profit_amount&quot;: -33820.0,
+        &quot;profit_rate&quot;: -0.12246745487135847,
+        &quot;overdue_rate&quot;: 0.4444444444444444,
+        &quot;zero_principal_share&quot;: 0.34880773478662347,
+        &quot;aged_profit_rate&quot;: -0.25335895757217375
+      }
+    },
+    &quot;11&quot;: {
+      &quot;15_90&quot;: {
+        &quot;recalled&quot;: 34272,
+        &quot;submitted&quot;: 1044,
+        &quot;unique_first_orders&quot;: 1044,
+        &quot;funded_orders&quot;: 960,
+        &quot;due_orders&quot;: 784,
+        &quot;principal&quot;: 2671576.0,
+        &quot;repaid&quot;: 3177394.23,
+        &quot;overdue&quot;: 226,
+        &quot;zero_orders&quot;: 127,
+        &quot;zero_principal&quot;: 341542.0,
+        &quot;due14_orders&quot;: 364,
+        &quot;due14_principal&quot;: 981886.0,
+        &quot;due14_repaid&quot;: 1175304.02,
+        &quot;due14_overdue&quot;: 110,
+        &quot;submit_rate&quot;: 0.03046218487394958,
+        &quot;profit_amount&quot;: 505818.23,
+        &quot;profit_rate&quot;: 0.18933327369313094,
+        &quot;overdue_rate&quot;: 0.288265306122449,
+        &quot;zero_principal_share&quot;: 0.12784289123723225,
+        &quot;aged_profit_rate&quot;: 0.19698622854384318
+      },
+      &quot;91_179&quot;: {
+        &quot;recalled&quot;: 12806,
+        &quot;submitted&quot;: 195,
+        &quot;unique_first_orders&quot;: 195,
+        &quot;funded_orders&quot;: 175,
+        &quot;due_orders&quot;: 131,
+        &quot;principal&quot;: 506868.0,
+        &quot;repaid&quot;: 670349.0,
+        &quot;overdue&quot;: 37,
+        &quot;zero_orders&quot;: 18,
+        &quot;zero_principal&quot;: 35104.0,
+        &quot;due14_orders&quot;: 56,
+        &quot;due14_principal&quot;: 182278.0,
+        &quot;due14_repaid&quot;: 242269.0,
+        &quot;due14_overdue&quot;: 16,
+        &quot;submit_rate&quot;: 0.015227237232547243,
+        &quot;profit_amount&quot;: 163481.0,
+        &quot;profit_rate&quot;: 0.32253170450689334,
+        &quot;overdue_rate&quot;: 0.2824427480916031,
+        &quot;zero_principal_share&quot;: 0.06925669010472155,
+        &quot;aged_profit_rate&quot;: 0.32911816017292267
+      },
+      &quot;over90&quot;: {
+        &quot;recalled&quot;: 16794,
+        &quot;submitted&quot;: 255,
+        &quot;unique_first_orders&quot;: 255,
+        &quot;funded_orders&quot;: 231,
+        &quot;due_orders&quot;: 173,
+        &quot;principal&quot;: 619334.0,
+        &quot;repaid&quot;: 806086.0,
+        &quot;overdue&quot;: 52,
+        &quot;zero_orders&quot;: 27,
+        &quot;zero_principal&quot;: 52375.0,
+        &quot;due14_orders&quot;: 77,
+        &quot;due14_principal&quot;: 230454.0,
+        &quot;due14_repaid&quot;: 298807.0,
+        &quot;due14_overdue&quot;: 22,
+        &quot;submit_rate&quot;: 0.01518399428367274,
+        &quot;profit_amount&quot;: 186752.0,
+        &quot;profit_rate&quot;: 0.30153681212399125,
+        &quot;overdue_rate&quot;: 0.30057803468208094,
+        &quot;zero_principal_share&quot;: 0.08456664739865727,
+        &quot;aged_profit_rate&quot;: 0.2966014909699983
+      },
+      &quot;180plus&quot;: {
+        &quot;recalled&quot;: 3988,
+        &quot;submitted&quot;: 60,
+        &quot;unique_first_orders&quot;: 60,
+        &quot;funded_orders&quot;: 56,
+        &quot;due_orders&quot;: 42,
+        &quot;principal&quot;: 112466.0,
+        &quot;repaid&quot;: 135737.0,
+        &quot;overdue&quot;: 15,
+        &quot;zero_orders&quot;: 9,
+        &quot;zero_principal&quot;: 17271.0,
+        &quot;due14_orders&quot;: 21,
+        &quot;due14_principal&quot;: 48176.0,
+        &quot;due14_repaid&quot;: 56538.0,
+        &quot;due14_overdue&quot;: 6,
+        &quot;submit_rate&quot;: 0.015045135406218655,
+        &quot;profit_amount&quot;: 23271.0,
+        &quot;profit_rate&quot;: 0.20691586790674515,
+        &quot;overdue_rate&quot;: 0.35714285714285715,
+        &quot;zero_principal_share&quot;: 0.15356641118204614,
+        &quot;aged_profit_rate&quot;: 0.17357190302225176
+      },
+      &quot;upto180&quot;: {
+        &quot;recalled&quot;: 52645,
+        &quot;submitted&quot;: 1780,
+        &quot;unique_first_orders&quot;: 1780,
+        &quot;funded_orders&quot;: 1640,
+        &quot;due_orders&quot;: 1292,
+        &quot;principal&quot;: 4233827.0,
+        &quot;repaid&quot;: 5149917.23,
+        &quot;overdue&quot;: 365,
+        &quot;zero_orders&quot;: 200,
+        &quot;zero_principal&quot;: 494947.0,
+        &quot;due14_orders&quot;: 587,
+        &quot;due14_principal&quot;: 1518027.0,
+        &quot;due14_repaid&quot;: 1832475.02,
+        &quot;due14_overdue&quot;: 168,
+        &quot;submit_rate&quot;: 0.03381137809858486,
+        &quot;profit_amount&quot;: 916090.23,
+        &quot;profit_rate&quot;: 0.21637403464997507,
+        &quot;overdue_rate&quot;: 0.2825077399380805,
+        &quot;zero_principal_share&quot;: 0.1169029816286778,
+        &quot;aged_profit_rate&quot;: 0.20714257388043822
+      },
+      &quot;over180&quot;: {
+        &quot;recalled&quot;: 3926,
+        &quot;submitted&quot;: 60,
+        &quot;unique_first_orders&quot;: 60,
+        &quot;funded_orders&quot;: 56,
+        &quot;due_orders&quot;: 42,
+        &quot;principal&quot;: 112466.0,
+        &quot;repaid&quot;: 135737.0,
+        &quot;overdue&quot;: 15,
+        &quot;zero_orders&quot;: 9,
+        &quot;zero_principal&quot;: 17271.0,
+        &quot;due14_orders&quot;: 21,
+        &quot;due14_principal&quot;: 48176.0,
+        &quot;due14_repaid&quot;: 56538.0,
+        &quot;due14_overdue&quot;: 6,
+        &quot;submit_rate&quot;: 0.015282730514518594,
+        &quot;profit_amount&quot;: 23271.0,
+        &quot;profit_rate&quot;: 0.20691586790674515,
+        &quot;overdue_rate&quot;: 0.35714285714285715,
+        &quot;zero_principal_share&quot;: 0.15356641118204614,
+        &quot;aged_profit_rate&quot;: 0.17357190302225176
+      }
+    },
+    &quot;12&quot;: {
+      &quot;15_90&quot;: {
+        &quot;recalled&quot;: 26458,
+        &quot;submitted&quot;: 542,
+        &quot;unique_first_orders&quot;: 542,
+        &quot;funded_orders&quot;: 504,
+        &quot;due_orders&quot;: 38,
+        &quot;principal&quot;: 25272.0,
+        &quot;repaid&quot;: 32632.0,
+        &quot;overdue&quot;: 11,
+        &quot;zero_orders&quot;: 11,
+        &quot;zero_principal&quot;: 4831.0,
+        &quot;due14_orders&quot;: 0,
+        &quot;due14_principal&quot;: 0.0,
+        &quot;due14_repaid&quot;: 0.0,
+        &quot;due14_overdue&quot;: 0,
+        &quot;submit_rate&quot;: 0.02048529745256633,
+        &quot;profit_amount&quot;: 7360.0,
+        &quot;profit_rate&quot;: 0.29123140234251343,
+        &quot;overdue_rate&quot;: 0.2894736842105263,
+        &quot;zero_principal_share&quot;: 0.1911601772712884,
+        &quot;aged_profit_rate&quot;: null
+      },
+      &quot;91_179&quot;: {
+        &quot;recalled&quot;: 9523,
+        &quot;submitted&quot;: 72,
+        &quot;unique_first_orders&quot;: 72,
+        &quot;funded_orders&quot;: 61,
+        &quot;due_orders&quot;: 5,
+        &quot;principal&quot;: 7315.0,
+        &quot;repaid&quot;: 10021.0,
+        &quot;overdue&quot;: 1,
+        &quot;zero_orders&quot;: 1,
+        &quot;zero_principal&quot;: 260.0,
+        &quot;due14_orders&quot;: 0,
+        &quot;due14_principal&quot;: 0.0,
+        &quot;due14_repaid&quot;: 0.0,
+        &quot;due14_overdue&quot;: 0,
+        &quot;submit_rate&quot;: 0.007560642654625643,
+        &quot;profit_amount&quot;: 2706.0,
+        &quot;profit_rate&quot;: 0.3699248120300752,
+        &quot;overdue_rate&quot;: 0.2,
+        &quot;zero_principal_share&quot;: 0.0355434039644566,
+        &quot;aged_profit_rate&quot;: null
+      },
+      &quot;over90&quot;: {
+        &quot;recalled&quot;: 13034,
+        &quot;submitted&quot;: 100,
+        &quot;unique_first_orders&quot;: 100,
+        &quot;funded_orders&quot;: 82,
+        &quot;due_orders&quot;: 7,
+        &quot;principal&quot;: 8723.0,
+        &quot;repaid&quot;: 10021.0,
+        &quot;overdue&quot;: 3,
+        &quot;zero_orders&quot;: 3,
+        &quot;zero_principal&quot;: 1668.0,
+        &quot;due14_orders&quot;: 0,
+        &quot;due14_principal&quot;: 0.0,
+        &quot;due14_repaid&quot;: 0.0,
+        &quot;due14_overdue&quot;: 0,
+        &quot;submit_rate&quot;: 0.007672241829062452,
+        &quot;profit_amount&quot;: 1298.0,
+        &quot;profit_rate&quot;: 0.14880201765447668,
+        &quot;overdue_rate&quot;: 0.42857142857142855,
+        &quot;zero_principal_share&quot;: 0.19121861744812566,
+        &quot;aged_profit_rate&quot;: null
+      },
+      &quot;180plus&quot;: {
+        &quot;recalled&quot;: 3511,
+        &quot;submitted&quot;: 28,
+        &quot;unique_first_orders&quot;: 28,
+        &quot;funded_orders&quot;: 21,
+        &quot;due_orders&quot;: 2,
+        &quot;principal&quot;: 1408.0,
+        &quot;repaid&quot;: 0.0,
+        &quot;overdue&quot;: 2,
+        &quot;zero_orders&quot;: 2,
+        &quot;zero_principal&quot;: 1408.0,
+        &quot;due14_orders&quot;: 0,
+        &quot;due14_principal&quot;: 0.0,
+        &quot;due14_repaid&quot;: 0.0,
+        &quot;due14_overdue&quot;: 0,
+        &quot;submit_rate&quot;: 0.007974935915693534,
+        &quot;profit_amount&quot;: -1408.0,
+        &quot;profit_rate&quot;: -1.0,
+        &quot;overdue_rate&quot;: 1.0,
+        &quot;zero_principal_share&quot;: 1.0,
+        &quot;aged_profit_rate&quot;: null
+      },
+      &quot;upto180&quot;: {
+        &quot;recalled&quot;: 40658,
+        &quot;submitted&quot;: 962,
+        &quot;unique_first_orders&quot;: 962,
+        &quot;funded_orders&quot;: 890,
+        &quot;due_orders&quot;: 83,
+        &quot;principal&quot;: 72740.0,
+        &quot;repaid&quot;: 81831.0,
+        &quot;overdue&quot;: 24,
+        &quot;zero_orders&quot;: 24,
+        &quot;zero_principal&quot;: 21277.0,
+        &quot;due14_orders&quot;: 0,
+        &quot;due14_principal&quot;: 0.0,
+        &quot;due14_repaid&quot;: 0.0,
+        &quot;due14_overdue&quot;: 0,
+        &quot;submit_rate&quot;: 0.023660780166264942,
+        &quot;profit_amount&quot;: 9091.0,
+        &quot;profit_rate&quot;: 0.12497937860874347,
+        &quot;overdue_rate&quot;: 0.2891566265060241,
+        &quot;zero_principal_share&quot;: 0.29250756117679405,
+        &quot;aged_profit_rate&quot;: null
+      },
+      &quot;over180&quot;: {
+        &quot;recalled&quot;: 3472,
+        &quot;submitted&quot;: 28,
+        &quot;unique_first_orders&quot;: 28,
+        &quot;funded_orders&quot;: 21,
+        &quot;due_orders&quot;: 2,
+        &quot;principal&quot;: 1408.0,
+        &quot;repaid&quot;: 0.0,
+        &quot;overdue&quot;: 2,
+        &quot;zero_orders&quot;: 2,
+        &quot;zero_principal&quot;: 1408.0,
+        &quot;due14_orders&quot;: 0,
+        &quot;due14_principal&quot;: 0.0,
+        &quot;due14_repaid&quot;: 0.0,
+        &quot;due14_overdue&quot;: 0,
+        &quot;submit_rate&quot;: 0.008064516129032258,
+        &quot;profit_amount&quot;: -1408.0,
+        &quot;profit_rate&quot;: -1.0,
+        &quot;overdue_rate&quot;: 1.0,
+        &quot;zero_principal_share&quot;: 1.0,
+        &quot;aged_profit_rate&quot;: null
+      }
+    },
+    &quot;all&quot;: {
+      &quot;15_90&quot;: {
+        &quot;recalled&quot;: 110620,
+        &quot;submitted&quot;: 3315,
+        &quot;unique_first_orders&quot;: 3315,
+        &quot;funded_orders&quot;: 3119,
+        &quot;due_orders&quot;: 2460,
+        &quot;principal&quot;: 8849512.0,
+        &quot;repaid&quot;: 10493950.95,
+        &quot;overdue&quot;: 731,
+        &quot;zero_orders&quot;: 408,
+        &quot;zero_principal&quot;: 1168170.0,
+        &quot;due14_orders&quot;: 1975,
+        &quot;due14_principal&quot;: 6965110.0,
+        &quot;due14_repaid&quot;: 8274503.74,
+        &quot;due14_overdue&quot;: 594,
+        &quot;submit_rate&quot;: 0.02996745615621045,
+        &quot;profit_amount&quot;: 1644438.95,
+        &quot;profit_rate&quot;: 0.18582255722123434,
+        &quot;overdue_rate&quot;: 0.29715447154471547,
+        &quot;zero_principal_share&quot;: 0.13200388902800517,
+        &quot;aged_profit_rate&quot;: 0.18799326069509312
+      },
+      &quot;91_179&quot;: {
+        &quot;recalled&quot;: 38991,
+        &quot;submitted&quot;: 498,
+        &quot;unique_first_orders&quot;: 498,
+        &quot;funded_orders&quot;: 446,
+        &quot;due_orders&quot;: 343,
+        &quot;principal&quot;: 1375019.0,
+        &quot;repaid&quot;: 1710951.0,
+        &quot;overdue&quot;: 101,
+        &quot;zero_orders&quot;: 49,
+        &quot;zero_principal&quot;: 121624.0,
+        &quot;due14_orders&quot;: 252,
+        &quot;due14_principal&quot;: 983284.0,
+        &quot;due14_repaid&quot;: 1202419.0,
+        &quot;due14_overdue&quot;: 76,
+        &quot;submit_rate&quot;: 0.01277217819496807,
+        &quot;profit_amount&quot;: 335932.0,
+        &quot;profit_rate&quot;: 0.24431080588704593,
+        &quot;overdue_rate&quot;: 0.2944606413994169,
+        &quot;zero_principal_share&quot;: 0.08845259592776536,
+        &quot;aged_profit_rate&quot;: 0.22286033333197733
+      },
+      &quot;over90&quot;: {
+        &quot;recalled&quot;: 55142,
+        &quot;submitted&quot;: 672,
+        &quot;unique_first_orders&quot;: 672,
+        &quot;funded_orders&quot;: 603,
+        &quot;due_orders&quot;: 466,
+        &quot;principal&quot;: 1833696.0,
+        &quot;repaid&quot;: 2141879.0,
+        &quot;overdue&quot;: 156,
+        &quot;zero_orders&quot;: 87,
+        &quot;zero_principal&quot;: 264236.0,
+        &quot;due14_orders&quot;: 348,
+        &quot;due14_principal&quot;: 1336863.0,
+        &quot;due14_repaid&quot;: 1488584.0,
+        &quot;due14_overdue&quot;: 120,
+        &quot;submit_rate&quot;: 0.012186717928257953,
+        &quot;profit_amount&quot;: 308183.0,
+        &quot;profit_rate&quot;: 0.16806657155820812,
+        &quot;overdue_rate&quot;: 0.33476394849785407,
+        &quot;zero_principal_share&quot;: 0.14410022162888506,
+        &quot;aged_profit_rate&quot;: 0.11349031276952089
+      },
+      &quot;180plus&quot;: {
+        &quot;recalled&quot;: 16151,
+        &quot;submitted&quot;: 174,
+        &quot;unique_first_orders&quot;: 174,
+        &quot;funded_orders&quot;: 157,
+        &quot;due_orders&quot;: 123,
+        &quot;principal&quot;: 458677.0,
+        &quot;repaid&quot;: 430928.0,
+        &quot;overdue&quot;: 55,
+        &quot;zero_orders&quot;: 38,
+        &quot;zero_principal&quot;: 142612.0,
+        &quot;due14_orders&quot;: 96,
+        &quot;due14_principal&quot;: 353579.0,
+        &quot;due14_repaid&quot;: 286165.0,
+        &quot;due14_overdue&quot;: 44,
+        &quot;submit_rate&quot;: 0.010773326728995109,
+        &quot;profit_amount&quot;: -27749.0,
+        &quot;profit_rate&quot;: -0.060497910294172154,
+        &quot;overdue_rate&quot;: 0.44715447154471544,
+        &quot;zero_principal_share&quot;: 0.3109203208357951,
+        &quot;aged_profit_rate&quot;: -0.19066177572763088
+      },
+      &quot;upto180&quot;: {
+        &quot;recalled&quot;: 172817,
+        &quot;submitted&quot;: 5969,
+        &quot;unique_first_orders&quot;: 5969,
+        &quot;funded_orders&quot;: 5590,
+        &quot;due_orders&quot;: 4402,
+        &quot;principal&quot;: 15482469.0,
+        &quot;repaid&quot;: 18660931.36,
+        &quot;overdue&quot;: 1274,
+        &quot;zero_orders&quot;: 700,
+        &quot;zero_principal&quot;: 1884701.0,
+        &quot;due14_orders&quot;: 3544,
+        &quot;due14_principal&quot;: 12240699.0,
+        &quot;due14_repaid&quot;: 14762829.07,
+        &quot;due14_overdue&quot;: 1026,
+        &quot;submit_rate&quot;: 0.03453942609812692,
+        &quot;profit_amount&quot;: 3178462.36,
+        &quot;profit_rate&quot;: 0.20529428219749704,
+        &quot;overdue_rate&quot;: 0.2894139027714675,
+        &quot;zero_principal_share&quot;: 0.1217312949246015,
+        &quot;aged_profit_rate&quot;: 0.20604461150462078
+      },
+      &quot;over180&quot;: {
+        &quot;recalled&quot;: 15968,
+        &quot;submitted&quot;: 174,
+        &quot;unique_first_orders&quot;: 174,
+        &quot;funded_orders&quot;: 157,
+        &quot;due_orders&quot;: 123,
+        &quot;principal&quot;: 458677.0,
+        &quot;repaid&quot;: 430928.0,
+        &quot;overdue&quot;: 55,
+        &quot;zero_orders&quot;: 38,
+        &quot;zero_principal&quot;: 142612.0,
+        &quot;due14_orders&quot;: 96,
+        &quot;due14_principal&quot;: 353579.0,
+        &quot;due14_repaid&quot;: 286165.0,
+        &quot;due14_overdue&quot;: 44,
+        &quot;submit_rate&quot;: 0.01089679358717435,
+        &quot;profit_amount&quot;: -27749.0,
+        &quot;profit_rate&quot;: -0.060497910294172154,
+        &quot;overdue_rate&quot;: 0.44715447154471544,
+        &quot;zero_principal_share&quot;: 0.3109203208357951,
+        &quot;aged_profit_rate&quot;: -0.19066177572763088
+      }
+    }
+  },
+  &quot;warehouse&quot;: {
+    &quot;snapshot&quot;: &quot;2026-12-24 23:21:54.517304&quot;,
+    &quot;through&quot;: &quot;2026-12-23&quot;,
+    &quot;quality&quot;: {
+      &quot;sources&quot;: 29,
+      &quot;memberships&quot;: 188786,
+      &quot;first_apply_memberships&quot;: 6143,
+      &quot;unique_first_orders&quot;: 6143,
+      &quot;roster_date_mismatches&quot;: 0,
+      &quot;duplicated_memberships&quot;: 0,
+      &quot;invalid_order_keys&quot;: 0,
+      &quot;conflicting_order_keys&quot;: 0,
+      &quot;invalid_funded_due_date&quot;: 0,
+      &quot;invalid_due_fields&quot;: 0,
+      &quot;missing_churn_memberships&quot;: 1
+    }
+  },
+  &quot;scope&quot;: {
+    &quot;regular&quot;: 4700,
+    &quot;long&quot;: 20300,
+    &quot;total&quot;: 25000,
+    &quot;approved&quot;: 35000,
+    &quot;regular_candidates&quot;: 15000,
+    &quot;regular_expected&quot;: 10000,
+    &quot;long_candidates_approx&quot;: 20000
+  },
+  &quot;guard&quot;: {
+    &quot;hit&quot;: {
+      &quot;n&quot;: 149,
+      &quot;users&quot;: 148,
+      &quot;overdue_n&quot;: 42,
+      &quot;overdue_rate&quot;: 0.28187919463087246,
+      &quot;low_n&quot;: 28,
+      &quot;low_rate&quot;: 0.18791946308724833,
+      &quot;low_among_overdue&quot;: 0.6666666666666666,
+      &quot;zero_n&quot;: 18,
+      &quot;zero_rate&quot;: 0.12080536912751678,
+      &quot;principal&quot;: 453536.0,
+      &quot;repaid&quot;: 535657.0,
+      &quot;profit_rate&quot;: 0.18106831651732166,
+      &quot;overdue_principal&quot;: 136204.0,
+      &quot;overdue_repaid&quot;: 53362.0,
+      &quot;overdue_recovery&quot;: 0.39177997709318374,
+      &quot;low_principal&quot;: 93644.0,
+      &quot;low_repaid&quot;: 15549.0,
+      &quot;mean_due_age&quot;: 11.704697986577182
+    },
+    &quot;clear&quot;: {
+      &quot;n&quot;: 304,
+      &quot;users&quot;: 304,
+      &quot;overdue_n&quot;: 65,
+      &quot;overdue_rate&quot;: 0.2138157894736842,
+      &quot;low_n&quot;: 27,
+      &quot;low_rate&quot;: 0.08881578947368421,
+      &quot;low_among_overdue&quot;: 0.4153846153846154,
+      &quot;zero_n&quot;: 17,
+      &quot;zero_rate&quot;: 0.05592105263157895,
+      &quot;principal&quot;: 2020857.0,
+      &quot;repaid&quot;: 2522805.17,
+      &quot;profit_rate&quot;: 0.248383814391617,
+      &quot;overdue_principal&quot;: 461554.0,
+      &quot;overdue_repaid&quot;: 240705.0,
+      &quot;overdue_recovery&quot;: 0.5215099424986025,
+      &quot;low_principal&quot;: 202754.0,
+      &quot;low_repaid&quot;: 28770.0,
+      &quot;mean_due_age&quot;: 10.401315789473685
+    },
+    &quot;low_capture&quot;: 0.509090909090909,
+    &quot;selected_share&quot;: 0.32891832229580575,
+    &quot;benchmark&quot;: 0.4467058292274023
+  },
+  &quot;risk_nov&quot;: {
+    &quot;middle&quot;: {
+      &quot;due&quot;: 430,
+      &quot;recall&quot;: 17511,
+      &quot;first&quot;: 609,
+      &quot;submit_rate&quot;: 0.034778139455199586,
+      &quot;profit&quot;: 0.19850917506944057,
+      &quot;overdue&quot;: 0.28837209302325584,
+      &quot;zero_principal_share&quot;: 0.1669628142164035,
+      &quot;overdue_shortfall&quot;: 238979.15
+    },
+    &quot;low&quot;: {
+      &quot;due&quot;: 280,
+      &quot;recall&quot;: 14497,
+      &quot;first&quot;: 423,
+      &quot;submit_rate&quot;: 0.029178450713940814,
+      &quot;profit&quot;: 0.22835929824330226,
+      &quot;overdue&quot;: 0.2714285714285714,
+      &quot;zero_principal_share&quot;: 0.08549849415326283,
+      &quot;overdue_shortfall&quot;: 166596.0
+    },
+    &quot;low1&quot;: {
+      &quot;due&quot;: 119,
+      &quot;recall&quot;: 5472,
+      &quot;first&quot;: 255,
+      &quot;submit_rate&quot;: 0.046600877192982455,
+      &quot;profit&quot;: 0.23314275805818452,
+      &quot;overdue&quot;: 0.17647058823529413,
+      &quot;zero_principal_share&quot;: 0.07112884755808585,
+      &quot;overdue_shortfall&quot;: 119017.0
+    }
+  },
+  &quot;middle_oct&quot;: {
+    &quot;due&quot;: 608,
+    &quot;recall&quot;: 15875,
+    &quot;first&quot;: 643,
+    &quot;submit_rate&quot;: 0.04050393700787402,
+    &quot;profit&quot;: 0.16811420925154436,
+    &quot;overdue&quot;: 0.3338815789473684,
+    &quot;zero_principal_share&quot;: 0.15948658469461618,
+    &quot;overdue_shortfall&quot;: 334526.42000000004
+  },
+  &quot;middle_bundle&quot;: {
+    &quot;2026-10&quot;: {
+      &quot;due&quot;: 179,
+      &quot;recall&quot;: 4655,
+      &quot;first&quot;: 189,
+      &quot;submit_rate&quot;: 0.0406015037593985,
+      &quot;profit&quot;: 0.22521524354269373,
+      &quot;overdue&quot;: 0.3016759776536313,
+      &quot;zero_principal_share&quot;: 0.13992180234592963,
+      &quot;overdue_shortfall&quot;: 76137.0
+    },
+    &quot;2026-11&quot;: {
+      &quot;due&quot;: 73,
+      &quot;recall&quot;: 5828,
+      &quot;first&quot;: 91,
+      &quot;submit_rate&quot;: 0.015614275909402883,
+      &quot;profit&quot;: 0.17281060797788458,
+      &quot;overdue&quot;: 0.3424657534246575,
+      &quot;zero_principal_share&quot;: 0.12672532949169701,
+      &quot;overdue_shortfall&quot;: 39907.15
+    }
+  },
+  &quot;short_nov&quot;: {
+    &quot;&lt;14&quot;: {
+      &quot;due&quot;: 308,
+      &quot;recall&quot;: 4737,
+      &quot;first&quot;: 476,
+      &quot;submit_rate&quot;: 0.10048553937090986,
+      &quot;profit&quot;: 0.22365153832197196,
+      &quot;overdue&quot;: 0.2727272727272727,
+      &quot;zero_principal_share&quot;: 0.1207446670640989,
+      &quot;overdue_shortfall&quot;: 131980.0
+    },
+    &quot;14–20&quot;: {
+      &quot;due&quot;: 213,
+      &quot;recall&quot;: 4706,
+      &quot;first&quot;: 304,
+      &quot;submit_rate&quot;: 0.06459838504037399,
+      &quot;profit&quot;: 0.17527340685147208,
+      &quot;overdue&quot;: 0.29577464788732394,
+      &quot;zero_principal_share&quot;: 0.16580540780381695,
+      &quot;overdue_shortfall&quot;: 144549.0
+    }
+  },
+  &quot;profile&quot;: {
+    &quot;low_strat&quot;: {
+      &quot;10d&quot;: {
+        &quot;recalled&quot;: 739,
+        &quot;first&quot;: 55,
+        &quot;due&quot;: 38,
+        &quot;submit&quot;: 0.07442489851150202,
+        &quot;profit&quot;: 0.07170707482926302,
+        &quot;overdue&quot;: 0.3684210526315789
+      },
+      &quot;10d+10r&quot;: {
+        &quot;recalled&quot;: 1136,
+        &quot;first&quot;: 55,
+        &quot;due&quot;: 46,
+        &quot;submit&quot;: 0.04841549295774648,
+        &quot;profit&quot;: 0.10317989362044473,
+        &quot;overdue&quot;: 0.41304347826086957
+      },
+      &quot;20d&quot;: {
+        &quot;recalled&quot;: 4457,
+        &quot;first&quot;: 225,
+        &quot;due&quot;: 191,
+        &quot;submit&quot;: 0.05048238725600179,
+        &quot;profit&quot;: 0.12465779488600502,
+        &quot;overdue&quot;: 0.2513089005235602
+      },
+      &quot;20d+10r&quot;: {
+        &quot;recalled&quot;: 13482,
+        &quot;first&quot;: 356,
+        &quot;due&quot;: 304,
+        &quot;submit&quot;: 0.026405577807446966,
+        &quot;profit&quot;: 0.22365171441644896,
+        &quot;overdue&quot;: 0.2730263157894737
+      },
+      &quot;30d&quot;: {
+        &quot;recalled&quot;: 12865,
+        &quot;first&quot;: 408,
+        &quot;due&quot;: 334,
+        &quot;submit&quot;: 0.03171395258453168,
+        &quot;profit&quot;: 0.23508913500794063,
+        &quot;overdue&quot;: 0.2155688622754491
+      },
+      &quot;30d+10r&quot;: {
+        &quot;recalled&quot;: 3379,
+        &quot;first&quot;: 72,
+        &quot;due&quot;: 56,
+        &quot;submit&quot;: 0.021308079313406333,
+        &quot;profit&quot;: 0.1376220815693507,
+        &quot;overdue&quot;: 0.32142857142857145
+      },
+      &quot;40d&quot;: {
+        &quot;recalled&quot;: 3768,
+        &quot;first&quot;: 91,
+        &quot;due&quot;: 51,
+        &quot;submit&quot;: 0.024150743099787687,
+        &quot;profit&quot;: 0.09682477405874194,
+        &quot;overdue&quot;: 0.23529411764705882
+      }
+    },
+    &quot;long_usage&quot;: {
+      &quot;双高≥90%&quot;: {
+        &quot;recalled&quot;: 23941,
+        &quot;first&quot;: 271,
+        &quot;due&quot;: 212,
+        &quot;submit&quot;: 0.011319493755482227,
+        &quot;profit&quot;: 0.12847729999652785,
+        &quot;overdue&quot;: 0.33490566037735847
+      },
+      &quot;缺失&quot;: {
+        &quot;recalled&quot;: 935,
+        &quot;first&quot;: 15,
+        &quot;due&quot;: 14,
+        &quot;submit&quot;: 0.016042780748663103,
+        &quot;profit&quot;: 0.08862559429477021,
+        &quot;overdue&quot;: 0.2857142857142857
+      },
+      &quot;非双高&quot;: {
+        &quot;recalled&quot;: 13063,
+        &quot;first&quot;: 251,
+        &quot;due&quot;: 184,
+        &quot;submit&quot;: 0.019214575518640434,
+        &quot;profit&quot;: 0.16951953101285702,
+        &quot;overdue&quot;: 0.31521739130434784
+      }
+    },
+    &quot;long_usage_score&quot;: {
+      &quot;双高≥90%&quot;: {
+        &quot;中&quot;: {
+          &quot;recalled&quot;: 3853,
+          &quot;first&quot;: 50,
+          &quot;due&quot;: 36,
+          &quot;submit&quot;: 0.012976901116013496,
+          &quot;profit&quot;: 0.01690153924732431,
+          &quot;overdue&quot;: 0.3055555555555556
+        },
+        &quot;低&quot;: {
+          &quot;recalled&quot;: 17188,
+          &quot;first&quot;: 88,
+          &quot;due&quot;: 67,
+          &quot;submit&quot;: 0.005119851058878288,
+          &quot;profit&quot;: -0.07804437078609364,
+          &quot;overdue&quot;: 0.31343283582089554
+        },
+        &quot;高&quot;: {
+          &quot;recalled&quot;: 2900,
+          &quot;first&quot;: 133,
+          &quot;due&quot;: 109,
+          &quot;submit&quot;: 0.04586206896551724,
+          &quot;profit&quot;: 0.26580545648732684,
+          &quot;overdue&quot;: 0.3577981651376147
+        }
+      },
+      &quot;缺失&quot;: {
+        &quot;中&quot;: {
+          &quot;recalled&quot;: 111,
+          &quot;first&quot;: 3,
+          &quot;due&quot;: 2,
+          &quot;submit&quot;: 0.02702702702702703,
+          &quot;profit&quot;: -0.2411764705882353,
+          &quot;overdue&quot;: 0.5
+        },
+        &quot;低&quot;: {
+          &quot;recalled&quot;: 706,
+          &quot;first&quot;: 3,
+          &quot;due&quot;: 3,
+          &quot;submit&quot;: 0.00424929178470255,
+          &quot;profit&quot;: -0.49635243902439025,
+          &quot;overdue&quot;: 0.3333333333333333
+        },
+        &quot;高&quot;: {
+          &quot;recalled&quot;: 118,
+          &quot;first&quot;: 9,
+          &quot;due&quot;: 9,
+          &quot;submit&quot;: 0.07627118644067797,
+          &quot;profit&quot;: 0.4056193728655697,
+          &quot;overdue&quot;: 0.2222222222222222
+        }
+      },
+      &quot;非双高&quot;: {
+        &quot;中&quot;: {
+          &quot;recalled&quot;: 3032,
+          &quot;first&quot;: 46,
+          &quot;due&quot;: 32,
+          &quot;submit&quot;: 0.015171503957783642,
+          &quot;profit&quot;: 0.30381572995244094,
+          &quot;overdue&quot;: 0.25
+        },
+        &quot;低&quot;: {
+          &quot;recalled&quot;: 7557,
+          &quot;first&quot;: 62,
+          &quot;due&quot;: 51,
+          &quot;submit&quot;: 0.008204313881169776,
+          &quot;profit&quot;: 0.19865808043805191,
+          &quot;overdue&quot;: 0.29411764705882354
+        },
+        &quot;高&quot;: {
+          &quot;recalled&quot;: 2474,
+          &quot;first&quot;: 143,
+          &quot;due&quot;: 101,
+          &quot;submit&quot;: 0.05780113177041229,
+          &quot;profit&quot;: 0.1140856078042143,
+          &quot;overdue&quot;: 0.3465346534653465
+        }
+      }
+    }
+  },
+  &quot;matches&quot;: {
+    &quot;10d→20d&quot;: {
+      &quot;adjusted_submit_a&quot;: 0.046640187969676325,
+      &quot;adjusted_submit_b&quot;: 0.03113571457570304,
+      &quot;profit_a&quot;: 0.018543906704177788,
+      &quot;profit_b&quot;: 0.2718347172998933,
+      &quot;finance_note&quot;: &quot;成熟支持&quot;,
+      &quot;n_before&quot;: 1360,
+      &quot;n_after&quot;: 3749,
+      &quot;due_before&quot;: 39,
+      &quot;due_after&quot;: 112
+    },
+    &quot;10d+10r→20d+10r&quot;: {
+      &quot;adjusted_submit_a&quot;: 0.023721887861227784,
+      &quot;adjusted_submit_b&quot;: 0.024027422063671446,
+      &quot;profit_a&quot;: 0.073489616526324,
+      &quot;profit_b&quot;: 0.15661805625913877,
+      &quot;finance_note&quot;: &quot;成熟支持&quot;,
+      &quot;n_before&quot;: 6387,
+      &quot;n_after&quot;: 14134,
+      &quot;due_before&quot;: 105,
+      &quot;due_after&quot;: 286
+    },
+    &quot;20d→30d&quot;: {
+      &quot;adjusted_submit_a&quot;: 0.03680386729758032,
+      &quot;adjusted_submit_b&quot;: 0.0325056654377698,
+      &quot;profit_a&quot;: 0.03856035923772276,
+      &quot;profit_b&quot;: 0.3383504666433725,
+      &quot;finance_note&quot;: &quot;成熟支持&quot;,
+      &quot;n_before&quot;: 7631,
+      &quot;n_after&quot;: 8210,
+      &quot;due_before&quot;: 196,
+      &quot;due_after&quot;: 203
+    },
+    &quot;30d→40d&quot;: {
+      &quot;adjusted_submit_a&quot;: 0.03838887032146353,
+      &quot;adjusted_submit_b&quot;: 0.020679934329366174,
+      &quot;profit_a&quot;: 0.09829266508677091,
+      &quot;profit_b&quot;: 0.37352379488544124,
+      &quot;finance_note&quot;: &quot;到期样本有限&quot;,
+      &quot;n_before&quot;: 1933,
+      &quot;n_after&quot;: 2870,
+      &quot;due_before&quot;: 23,
+      &quot;due_after&quot;: 21
+    },
+    &quot;20d+10r→30d+10r&quot;: {
+      &quot;adjusted_submit_a&quot;: 0.021610054168883577,
+      &quot;adjusted_submit_b&quot;: 0.02019907072011008,
+      &quot;profit_a&quot;: 0.13389927144181482,
+      &quot;profit_b&quot;: 0.42694780268152255,
+      &quot;finance_note&quot;: &quot;到期样本有限&quot;,
+      &quot;n_before&quot;: 11054,
+      &quot;n_after&quot;: 3724,
+      &quot;due_before&quot;: 206,
+      &quot;due_after&quot;: 39
+    }
+  },
+  &quot;offline&quot;: {
+    &quot;coverage&quot;: {
+      &quot;V4&quot;: {
+        &quot;count&quot;: 20518,
+        &quot;has_both&quot;: 12564,
+        &quot;latest_both&quot;: 10568,
+        &quot;history_rate&quot;: 0.6123403840530266,
+        &quot;latest_rate&quot;: 0.5150599473632907
+      },
+      &quot;V5&quot;: {
+        &quot;count&quot;: 24510,
+        &quot;has_both&quot;: 16539,
+        &quot;latest_both&quot;: 14542,
+        &quot;history_rate&quot;: 0.6747858017135863,
+        &quot;latest_rate&quot;: 0.5933088535291717
+      }
+    },
+    &quot;latest&quot;: &quot;2026-12-22&quot;
+  },
+  &quot;cre_auc&quot;: 0.5446460188946618,
+  &quot;cre_orders&quot;: 96599,
+  &quot;long_intent&quot;: {
+    &quot;历史高分档&quot;: {
+      &quot;n&quot;: 1678,
+      &quot;conversion&quot;: 0.057210965435041714,
+      &quot;matured&quot;: 71
+    },
+    &quot;历史中分档&quot;: {
+      &quot;n&quot;: 2397,
+      &quot;conversion&quot;: 0.014601585314977055,
+      &quot;matured&quot;: 26
+    },
+    &quot;历史低分档&quot;: {
+      &quot;n&quot;: 8395,
+      &quot;conversion&quot;: 0.0055985705777248365,
+      &quot;matured&quot;: 30
+    }
+  }
+}
+</code></pre></details>
+</details>
+</main>
+<script type="application/json" id="trend-data">{"9":{"upto180":{"submit_rate":0.0460828035550495,"profit_rate":0.20719919318642357,"overdue_rate":0.29081632653061223},"over180":{"submit_rate":0.004780400358530027,"profit_rate":-0.2300431185176553,"overdue_rate":0.625}},"10":{"upto180":{"submit_rate":0.036954297763951816,"profit_rate":0.19686444532026628,"overdue_rate":0.2936555891238671},"over180":{"submit_rate":0.013402259237985832,"profit_rate":-0.12246745487135847,"overdue_rate":0.4444444444444444}},"11":{"upto180":{"submit_rate":0.03381137809858486,"profit_rate":0.21637403464997507,"overdue_rate":0.2825077399380805},"over180":{"submit_rate":0.015282730514518594,"profit_rate":0.20691586790674515,"overdue_rate":0.35714285714285715}},"12":{"upto180":{"submit_rate":0.023660780166264942,"profit_rate":0.12497937860874347,"overdue_rate":0.2891566265060241},"over180":{"submit_rate":0.008064516129032258,"profit_rate":-1.0,"overdue_rate":1.0}}}</script>
+<script>
+const data = JSON.parse(document.getElementById('trend-data').textContent);
+const canvas = document.getElementById('trend');
+const details = document.getElementById('trend-section');
+const select = document.getElementById('trend-metric');
+const note = document.getElementById('trend-note');
+const metrics = {
+  submit_rate:{min:0,max:6,ticks:[0,1,2,3,4,5,6],label:'三日首提率'},
+  profit_rate:{min:-110,max:40,ticks:[-100,-75,-50,-25,0,25],label:'到期盈利率'},
+  overdue_rate:{min:0,max:105,ticks:[0,20,40,60,80,100],label:'到期逾期率'},
+};
+const series = [{key:'upto180',color:'#8ee1ce',dash:[],label:'180天及以内'},
+                {key:'over180',color:'#ffb7ae',dash:[6,4],label:'超过180天'}];
+const months = [9,10,11,12];
+const pct = value => value===null ? '—' : `${(100*value).toFixed(2)}%`;
+let selectedMonth = null;
+function describe(month){
+  const key=select.value;
+  note.textContent=month === null ? '12 月到期样本较少。悬停可查看数值，完整明细见下表。' :
+    `${month} 月${metrics[key].label}　`+series.map(item=>`${item.label} ${pct(data[month][item.key][key])}`).join('　');
+}
+function draw(){
+  if(!details.open)return;
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  const ratio=window.devicePixelRatio||1;
+  canvas.width=W*ratio;canvas.height=H*ratio;
+  const g=canvas.getContext('2d');g.scale(ratio,ratio);
+  const key=select.value,m=metrics[key],l=48,r=16,t=12,b=32;
+  const xs=i=>l+(W-l-r)*i/(months.length-1);
+  const ys=v=>t+(m.max-v)*(H-t-b)/(m.max-m.min);
+  g.font='13px system-ui, sans-serif';g.textBaseline='middle';
+  m.ticks.forEach(value=>{
+    const y=ys(value);g.strokeStyle=value===0?'#547080':'#293b4c';g.lineWidth=1;
+    g.beginPath();g.moveTo(l,y);g.lineTo(W-r,y);g.stroke();
+    g.fillStyle='#b9cad9';g.textAlign='right';g.fillText(`${value}%`,l-7,y);
+  });
+  g.fillStyle='#b9cad9';g.textAlign='center';
+  months.forEach((month,i)=>g.fillText(`${month} 月`,xs(i),H-13));
+  if(selectedMonth!==null){
+    const x=xs(months.indexOf(selectedMonth));g.strokeStyle='#547080';
+    g.beginPath();g.moveTo(x,t);g.lineTo(x,H-b);g.stroke();
+  }
+  for(const item of series){
+    const values=months.map(month=>data[month][item.key][key]);
+    g.strokeStyle=item.color;g.fillStyle=item.color;g.lineWidth=2.4;g.setLineDash(item.dash);g.beginPath();
+    values.forEach((v,i)=>{const x=xs(i),y=ys(100*v);if(i)g.lineTo(x,y);else g.moveTo(x,y);});
+    g.stroke();g.setLineDash([]);
+    values.forEach((v,i)=>{g.beginPath();g.arc(xs(i),ys(100*v),selectedMonth===months[i]?5:3.2,0,2*Math.PI);g.fill();});
+  }
+}
+select.addEventListener('change',()=>{describe(selectedMonth);draw();});
+details.addEventListener('toggle',()=>window.requestAnimationFrame(draw));
+new ResizeObserver(draw).observe(canvas);
+canvas.addEventListener('pointermove',event=>{
+  const box=canvas.getBoundingClientRect();
+  const index=Math.min(3,Math.max(0,Math.round((event.clientX-box.left-48)*3/(box.width-64))));
+  selectedMonth=months[index];describe(selectedMonth);draw();
+});
+canvas.addEventListener('pointerleave',()=>{selectedMonth=null;describe(null);draw();});
+</script>
+</body>
+</html>
