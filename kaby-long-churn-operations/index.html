@@ -1,87 +1,100 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
-<title>Kaby 长流失用户经营看板</title>
-<link rel="stylesheet" href="/app.css?v=2">
-<script src="/app.js?v=2" defer></script>
+<title data-copy>Kaby 长流失用户经营看板</title>
+<link rel="stylesheet" href="./app.css?v=3">
+<script src="./app.js?v=3" defer></script>
 </head>
 <body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="#top"><span aria-hidden="true">K</span><span class="brand-name" data-copy>Kaby 经营</span></a>
+    <nav id="app-nav" aria-label="看板目录" data-copy-aria hidden><a href="#top" data-copy>效果总览</a><a href="#members" data-copy>用户明细</a></nav>
+    <div class="top-actions">
+      <span id="refresh-text" hidden data-copy>每日 17:30 北京时间</span>
+      <div class="preferences">
+        <select id="language-pref" aria-label="界面语言" data-copy-aria>
+          <option value="zh-CN" data-copy>中文</option>
+          <option value="en">English</option>
+        </select>
+        <select id="theme-pref" aria-label="页面主题" data-copy-aria>
+          <option value="dark" data-copy>深色</option>
+          <option value="light" data-copy>浅色</option>
+        </select>
+      </div>
+      <button id="share" type="button" hidden data-copy>复制共享链接</button>
+    </div>
+  </div>
+</header>
 <div id="access" class="access">
   <form id="access-form" class="gate">
     <span class="brand"><span aria-hidden="true">K</span> Kaby</span>
-    <h1>长流失用户经营看板</h1>
+    <h1 data-copy>长流失用户经营看板</h1>
     <p id="gate-status">使用经营团队分享的完整链接，或输入访问密钥。</p>
-    <label>访问密钥<input id="key" type="password" autocomplete="off" required></label>
-    <button class="primary" type="submit">打开看板</button>
+    <label><span data-copy>访问密钥</span><input id="key" type="password" autocomplete="off" required></label>
+    <button class="primary" type="submit" data-copy>打开看板</button>
     <p id="access-error" class="error" role="alert"></p>
   </form>
 </div>
 <div id="app" hidden>
-  <header class="topbar">
-    <div class="top-inner">
-      <a class="brand" href="#top"><span aria-hidden="true">K</span> Kaby 经营</a>
-      <nav aria-label="看板目录"><a href="#top">效果总览</a><a href="#members">用户明细</a></nav>
-      <div class="top-actions"><span id="refresh-text"></span><button id="share" type="button">复制共享链接</button></div>
-    </div>
-  </header>
   <main id="top">
     <div class="hero">
-      <div><h1>长流失用户经营看板</h1><p id="window"></p></div>
-      <label class="batch">召回批次<select id="batch"></select></label>
+      <div><h1 data-copy>长流失用户经营看板</h1><p id="window"></p></div>
+      <label class="batch"><span data-copy>召回批次</span><select id="batch"></select></label>
     </div>
     <div id="group-filter" class="group-filter" role="group" aria-labelledby="group-title">
-      <span id="group-title">实验分组</span>
+      <span id="group-title" data-copy>实验分组</span>
       <div class="group-options">
-        <button data-group="" type="button" aria-pressed="true">全部</button>
-        <button data-group="treatment" type="button" aria-pressed="false">实验组</button>
-        <button data-group="control" type="button" aria-pressed="false">对照组</button>
-        <button data-group="unassigned" type="button" aria-pressed="false" hidden>未分组</button>
+        <button data-group="" type="button" aria-pressed="true" data-copy>全部</button>
+        <button data-group="treatment" type="button" aria-pressed="false" data-copy>实验组</button>
+        <button data-group="control" type="button" aria-pressed="false" data-copy>对照组</button>
+        <button data-group="unassigned" type="button" aria-pressed="false" hidden data-copy>未分组</button>
       </div>
     </div>
-    <section class="summary" aria-label="效果总览" id="metrics"></section>
+    <section class="summary" aria-label="效果总览" data-copy-aria id="metrics"></section>
     <div class="analytical">
       <section class="panel">
-        <div class="section-head"><div><h2>观察窗口内的行为</h2><p>当前筛选用户，按各指标独立去重</p></div></div>
+        <div class="section-head"><div><h2 data-copy>观察窗口内的行为</h2><p data-copy>当前筛选用户，按各指标独立去重</p></div></div>
         <div id="behavior-bars" class="bars"></div>
       </section>
       <section class="panel">
-        <div class="section-head"><div><h2>第几次召回开始转化</h2><p>累计批次内同一用户的首次行为</p></div></div>
-        <div class="scroll small"><table class="attempts"><thead><tr><th>召回次数</th><th>召回用户</th><th>首次活跃</th><th>首次提单</th></tr></thead><tbody id="attempts"></tbody></table></div>
+        <div class="section-head"><div><h2 data-copy>第几次召回开始转化</h2><p data-copy>累计批次内同一用户的首次行为</p></div></div>
+        <div class="scroll small"><table class="attempts"><thead><tr><th data-copy>召回次数</th><th data-copy>召回用户</th><th data-copy>首次活跃</th><th data-copy>首次提单</th></tr></thead><tbody id="attempts"></tbody></table></div>
       </section>
     </div>
     <section class="panel filters" aria-labelledby="filter-title">
-      <div class="section-head"><div><h2 id="filter-title">经营筛选</h2><p>已选择的条件取交集</p></div><button id="reset" type="button">清空筛选</button></div>
-      <div class="segments" aria-label="常用筛选">
-        <button data-preset="all" class="selected" type="button">不限行为</button>
-        <button data-preset="active" type="button">已活跃 · 未提单</button>
-        <button data-preset="core" type="button">有核心行为 · 未提单</button>
-        <button data-preset="uncertain" type="button">点击确认 · 未提单</button>
-        <button data-preset="inactive" type="button">未活跃 · 待复召</button>
+      <div class="section-head"><div><h2 id="filter-title" data-copy>经营筛选</h2><p data-copy>已选择的条件取交集</p></div><button id="reset" type="button" data-copy>清空筛选</button></div>
+      <div class="segments" aria-label="常用筛选" data-copy-aria>
+        <button data-preset="all" class="selected" type="button" data-copy>不限行为</button>
+        <button data-preset="active" type="button" data-copy>已活跃 · 未提单</button>
+        <button data-preset="core" type="button" data-copy>有核心行为 · 未提单</button>
+        <button data-preset="uncertain" type="button" data-copy>点击确认 · 未提单</button>
+        <button data-preset="inactive" type="button" data-copy>未活跃 · 待复召</button>
       </div>
       <div class="filters-grid" id="primary-filters"></div>
-      <details class="more" id="advanced" open><summary>行为与获额筛选</summary><div class="filters-grid" id="behavior-filters"></div></details>
+      <details class="more" id="advanced" open><summary data-copy>行为与获额筛选</summary><div class="filters-grid" id="behavior-filters"></div></details>
       <div id="filter-chips" class="chips" aria-live="polite"></div>
     </section>
     <section class="panel member-panel" id="members">
-      <div class="section-head"><div><h2>用户明细</h2><p id="result-count"></p></div><button id="export" class="primary" type="button">导出筛选名单</button></div>
-      <div class="scroll table-scroll" tabindex="0" role="region" aria-label="用户明细表，可横向滚动">
+      <div class="section-head"><div><h2 data-copy>用户明细</h2><p id="result-count"></p></div><button id="export" class="primary" type="button" data-copy>导出筛选名单</button></div>
+      <div class="scroll table-scroll" tabindex="0" role="region" aria-label="用户明细表，可横向滚动" data-copy-aria>
         <table class="members"><thead><tr id="member-head"></tr></thead><tbody id="member-body"></tbody></table>
       </div>
-      <div class="table-footer"><span id="page-index"></span><div><button id="prev" type="button">上一页</button> <button id="next" type="button">下一页</button></div></div>
+      <div class="table-footer"><span id="page-index"></span><div><button id="prev" type="button" data-copy>上一页</button> <button id="next" type="button" data-copy>下一页</button></div></div>
     </section>
     <details class="panel definitions">
-      <summary>统计口径与数据进度</summary>
-      <p>首批自 2026 年 12 月 26 日 00:00 起，按 Kaby 业务时间观察。同一用户在同一批次只记一次，同一用户再次召回后开启新的观察窗口。不同筛选项取交集，任一核心行为为切换期次、调整金额、查看还款计划三项取并集。</p>
-      <p>APP 活跃天数按新旧埋点合并、按自然日去重。主动获额及获额通过来自获额表，通过按 is_pass1 = 1。提单来自订单表的提单时间，点击确认单独统计。触达名单匹配指已列入该批触达名单。</p>
+      <summary data-copy>统计口径与数据进度</summary>
+      <p data-copy>首批自 2026 年 12 月 26 日 00:00 起，按 Kaby 业务时间观察。同一用户在同一批次只记一次，同一用户再次召回后开启新的观察窗口。不同筛选项取交集，任一核心行为为切换期次、调整金额、查看还款计划三项取并集。</p>
+      <p data-copy>APP 活跃天数按新旧埋点合并、按自然日去重。主动获额及获额通过来自获额表，通过按 is_pass1 = 1。提单来自订单表的提单时间，点击确认单独统计。触达名单匹配指已列入该批触达名单。</p>
       <dl id="watermarks"></dl>
     </details>
   </main>
 </div>
-<dialog id="detail"><form method="dialog"><button type="submit" class="close" aria-label="关闭">关闭</button></form><div id="detail-content"></div></dialog>
+<dialog id="detail"><form method="dialog"><button type="submit" class="close" aria-label="关闭" data-copy-aria data-copy>关闭</button></form><div id="detail-content"></div></dialog>
 <div id="toast" class="toast" aria-live="polite" hidden></div>
 </body>
 </html>
