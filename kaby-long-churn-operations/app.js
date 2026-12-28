@@ -8,7 +8,7 @@ const core = (r) => r.term || r.amount || r.plan;
 const groupText = (v) => ({treatment:'实验组',control:'对照组',unassigned:'未分组'})[v] || '未分组';
 const positive = (r, prop) => prop === 'core' ? core(r) : prop === 'active_days' ? r.active_days > 0 : Boolean(r[prop]);
 const truth = (yes) => yes ? '<span class="check">是</span>' : '<span class="dash">—</span>';
-const state = {data:null,key:null,page:0,pageSize:25,sort:'priority',desc:true,preset:'all',visible:[]};
+const state = {data:null,key:null,group:'',page:0,pageSize:25,sort:'priority',desc:true,preset:'all',visible:[]};
 const outcomes = {
   active_days:'APP 活跃',entered:'进入提单页',term:'切换期次',amount:'调整借款金额',plan:'查看还款计划',core:'任一核心行为',
   clicked:'点击确认提单',first_credit:'主动获额',first_pass:'获额通过',first_apply:'实际提单',
@@ -19,7 +19,7 @@ const tableColumns = [
   ['clicked','确认点击'],['first_credit','主动获额'],['first_pass','获额通过'],['first_apply','实际提单'],
 ];
 const filters = [
-  ['uid','用户 ID','text'],['group_name','实验分组','group'],['loan_count','成功借款次数','range'],['churn_days','流失天数','range'],
+  ['uid','用户 ID','text'],['loan_count','成功借款次数','range'],['churn_days','流失天数','range'],
   ['recall_count','累计召回次数','number'],['strategy','本批召回策略','strategy'],
   ...Object.entries(outcomes).map(([prop,label])=>[prop,label,'boolean']),
 ];
@@ -31,6 +31,7 @@ const presets = {
   inactive:{active_days:'no'},
 };
 const labels = Object.fromEntries(filters.map(([field,name])=>[field,name]));
+labels.group_name='实验分组';
 const sortable = new Set(['uid','loan_count','churn_days','recall_count','active_days']);
 let feedbackTimer;
 
@@ -65,7 +66,6 @@ function createFilters() {
       label.append(control('input',id,{type:kind,placeholder:kind==='text'?'输入用户 ID':'任意次数',min:'1',inputmode:'numeric'}));
     } else {
       const choose=control('select',id);
-      if(kind==='group') setOptions(choose,[['','全部'],['treatment','实验组'],['control','对照组'],['unassigned','未分组']]);
       if(kind==='boolean') setOptions(choose,[['','不限'],['yes','是'],['no','否']]);
       label.append(choose);
     }
@@ -78,9 +78,12 @@ function syncStrategy() {
   const strats=[...new Set(visible.map((r)=>r.strategy).filter(Boolean))].sort();
   setOptions(get('f-strategy'),[['','全部策略'], ...strats.map((v)=>[v,v])]);
   if(strats.includes(previous)) get('f-strategy').value=previous;
+  const unassigned=get('group-filter').querySelector('[data-group="unassigned"]');
+  unassigned.hidden=!visible.some((r)=>r.group_name==='unassigned');
+  if(unassigned.hidden&&state.group==='unassigned') state.group='';
 }
 function conditions() {
-  const active={};
+  const active=state.group?{group_name:state.group}:{};
   for(const [prop,,kind] of filters) {
     const id='f-'+prop;
     if(kind==='range') {
@@ -175,9 +178,13 @@ function render() {
   state.visible=state.data.rows.filter((r)=>r.batch===batch&&matches(r,query)).sort(compare);
   get('window').textContent=`Kaby 业务时间 ${batch} 00:00 起 · 数据快照 ${stamp(state.data.cutoff)}`;
   topMetrics(state.visible); renderAttempts(state.visible); renderChips(query); tableRender();
+  get('group-filter').querySelectorAll('[data-group]').forEach((button)=>{
+    button.setAttribute('aria-pressed',String(button.dataset.group===state.group));
+  });
   document.querySelectorAll('[data-preset]').forEach((btn)=>btn.classList.toggle('selected',btn.dataset.preset===state.preset));
 }
 function clearFilter(field) {
+  if(field==='group_name') {state.group='';return;}
   const id='f-'+field;
   if(get(id)) get(id).value='';
   else {get(id+'-min').value='';get(id+'-max').value='';}
@@ -250,7 +257,12 @@ get('filter-chips').addEventListener('click',(e)=>{
   if(item){clearFilter(item.dataset.clear);state.preset=null;state.page=0;render();}
 });
 get('batch').addEventListener('change',()=>{state.page=0;syncStrategy();render();});
-get('reset').addEventListener('click',()=>reset());
+get('reset').addEventListener('click',()=>{state.group='';reset();});
+get('group-filter').addEventListener('click',(event)=>{
+  const button=event.target.closest('[data-group]');
+  if(!button) return;
+  state.group=button.dataset.group;state.page=0;render();
+});
 document.querySelector('.segments').addEventListener('click',(e)=>{
   const button=e.target.closest('[data-preset]');if(button) reset(button.dataset.preset);
 });
