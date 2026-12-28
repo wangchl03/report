@@ -6,7 +6,7 @@ const english = {
   '看板目录':'Dashboard navigation',
   '效果总览':'Overview',
   '用户明细':'Customer details',
-  '每日 17:30 北京时间':'Updates daily at 17:30 Beijing time',
+  '每日 16:30 北京时间':'Updates daily at 16:30 Beijing time',
   '界面语言':'Language',
   '页面主题':'Theme',
   '中文':'Chinese',
@@ -31,7 +31,10 @@ const english = {
   '首次活跃':'First activity',
   '首次提单':'First application',
   '经营筛选':'Filters',
-  '已选择的条件取交集':'Customers must match all selected filters.',
+  '选好条件后点「确定」，各项条件取交集。':'Select your filters, then click Apply. Customers must match every selected filter.',
+  '确定':'Apply',
+  '条件已修改，待确定':'Filter changes ready to apply',
+  '请先点「确定」再导出。':'Click Apply before exporting.',
   '清空筛选':'Clear filters',
   '常用筛选':'Quick filters',
   '不限行为':'Any activity',
@@ -47,6 +50,7 @@ const english = {
   '统计口径与数据进度':'Definitions and data coverage',
   '首批自 2026 年 12 月 26 日 00:00 起，按 Kaby 业务时间观察。同一用户在同一批次只记一次，同一用户再次召回后开启新的观察窗口。不同筛选项取交集，任一核心行为为切换期次、调整金额、查看还款计划三项取并集。':'The first observation window starts on Dec 26, 2026 at 00:00 Kaby time. Each customer is counted once per batch. A new recall starts a new observation window. Filters are combined with AND. Any key action means changing the term, adjusting the amount, or viewing the repayment plan.',
   'APP 活跃天数按新旧埋点合并、按自然日去重。主动获额及获额通过来自获额表，通过按 is_pass1 = 1。提单来自订单表的提单时间，点击确认单独统计。触达名单匹配指已列入该批触达名单。':'Active days combine legacy and current app events, with one count per calendar day. Credit requests and approvals come from the credit table, with approvals identified by is_pass1 = 1. Submitted applications use the application timestamp in the order table. Confirm taps are tracked separately. Outreach roster match means the customer was listed for outreach in that batch.',
+  '当前获额状态取用户从首次纳入看板的召回日零点到本次刷新时的最后一笔获额记录。没有记录显示「未获额」，末笔结果缺失或冲突显示「待确认」。':'Current credit status uses the customer’s latest credit record from midnight on their first tracked recall date through the refresh. Customers with no credit record are shown as No request. A missing or conflicting latest result is shown as Pending.',
   '关闭':'Close',
   'APP 活跃':'App activity',
   '进入提单页':'Opened application page',
@@ -57,6 +61,13 @@ const english = {
   '点击确认提单':'Tapped confirm',
   '主动获额':'Credit requested',
   '获额通过':'Credit approved',
+  '获额状态':'Credit status',
+  '末笔获额通过':'Latest credit approved',
+  '末笔获额时间':'Latest credit request time',
+  '通过':'Approved',
+  '未通过':'Not approved',
+  '未获额':'No request',
+  '待确认':'Pending',
   '实际提单':'Application submitted',
   '用户 ID':'Customer ID',
   '用户ID':'Customer ID',
@@ -143,22 +154,30 @@ const stamp = (value) => value ? value.replace('T', ' ').slice(0, 16) : '—';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const core = (r) => r.term || r.amount || r.plan;
 const groupText = (v) => t(({treatment:'实验组',control:'对照组'})[v] || '未分组');
-const positive = (r, prop) => prop === 'core' ? core(r) : prop === 'active_days' ? r.active_days > 0 : Boolean(r[prop]);
+const creditStatuses = {approved:'通过',not_approved:'未通过',no_request:'未获额',pending:'待确认'};
+const creditStatusText = (value) => t(creditStatuses[value]??creditStatuses.pending);
+const positive = (r, prop) => {
+  if(prop==='core') return core(r);
+  if(prop==='active_days') return r.active_days>0;
+  if(prop==='credit_status') return r.credit_status==='approved';
+  return Boolean(r[prop]);
+};
 const truth = (yes) => yes ? `<span class="check">${t('是')}</span>` : '<span class="dash">—</span>';
-const state = {data:null,key:null,group:'',page:0,pageSize:25,sort:'priority',desc:true,preset:'all',visible:[]};
+const state = {data:null,key:null,group:'',applied:null,page:0,pageSize:25,sort:'priority',desc:true,preset:'all',visible:[]};
 const outcomes = {
   active_days:'APP 活跃',entered:'进入提单页',term:'切换期次',amount:'调整借款金额',plan:'查看还款计划',core:'任一核心行为',
-  clicked:'点击确认提单',first_credit:'主动获额',first_pass:'获额通过',first_apply:'实际提单',
+  clicked:'点击确认提单',first_credit:'主动获额',first_apply:'实际提单',
 };
 const tableColumns = [
   ['uid','用户 ID'],['group_name','分组'],['loan_count','历史成功借款'],['churn_days','流失天数'],['recall_count','累计召回'],['active_days','活跃天数'],
   ['entered','进提单页'],['term','切换期次'],['amount','调整金额'],['plan','查看计划'],['core','核心行为'],
-  ['clicked','确认点击'],['first_credit','主动获额'],['first_pass','获额通过'],['first_apply','实际提单'],
+  ['clicked','确认点击'],['first_credit','主动获额'],['credit_status','获额状态'],['first_apply','实际提单'],
 ];
 const filters = [
   ['uid','用户 ID','text'],['loan_count','成功借款次数','range'],['churn_days','流失天数','range'],
   ['recall_count','累计召回次数','number'],['strategy','本批召回策略','strategy'],
   ...Object.entries(outcomes).map(([prop,label])=>[prop,label,'boolean']),
+  ['credit_status','获额通过','credit'],
 ];
 const presets = {
   all:{},
@@ -206,9 +225,10 @@ function createFilters() {
     } else {
       const choose=control('select',id);
       if(kind==='boolean') setOptions(choose,[['',t('不限')],['yes',t('是')],['no',t('否')]]);
+      if(kind==='credit') setOptions(choose,[['',t('不限')],...Object.keys(creditStatuses).map((key)=>[key,creditStatusText(key)])]);
       label.append(choose);
     }
-    get(kind==='boolean'?'behavior-filters':'primary-filters').append(label);
+    get(kind==='boolean'||kind==='credit'?'behavior-filters':'primary-filters').append(label);
   }
 }
 function syncStrategy() {
@@ -239,7 +259,7 @@ function matches(row, query) {
   return Object.entries(query).every(([k,v])=>{
     if(Array.isArray(v)) return row[k]!=null && (v[0]===null||row[k]>=v[0]) && (v[1]===null||row[k]<=v[1]);
     if(k==='uid') return row.uid.includes(v);
-    if(k==='group_name'||k==='strategy') return row[k]===v;
+    if(k==='group_name'||k==='strategy'||k==='credit_status') return row[k]===v;
     if(k==='recall_count') return row[k]===Number(v);
     return positive(row,k)===(v==='yes');
   });
@@ -259,7 +279,7 @@ function topMetrics(rows) {
   const hasReach=rows.some((r)=>r.reached!==null);
   const reach=rows.reduce((total,r)=>total+Number(r.reached===true),0);
   const top=[['名单用户',n,hasReach?t('触达名单 {0} 人',formatCount(reach)):t('触达名单待核对')],['APP 活跃',count(rows,'active_days')],['任一核心行为',count(rows,'core')],
-    ['主动获额',count(rows,'first_credit')],['获额通过',count(rows,'first_pass')],['实际首提',count(rows,'first_apply')]];
+    ['主动获额',count(rows,'first_credit')],['末笔获额通过',count(rows,'credit_status')],['实际首提',count(rows,'first_apply')]];
   get('metrics').innerHTML=top.map(([label,value,note],i)=>`<article class="metric ${i===5?'impact':''}"><span>${t(label)}</span><strong>${formatCount(value)}</strong><small>${note||t('{0} 占名单',percent(value,n))}</small></article>`).join('');
   const bars=[['APP 活跃','active_days'],['进入提单页','entered'],['任一核心','core'],['点击确认','clicked'],['实际提单','first_apply']]
     .map(([name,k])=>[name,count(rows,k)]);
@@ -270,7 +290,7 @@ function renderAttempts(rows) {
   const subset=new Set(rows.map((r)=>r.uid));
   const counts=Array.from({length:3},()=>({all:new Set(),active:new Set(),applied:new Set()}));
   for(const r of state.data.rows) {
-    if(!subset.has(r.uid) || r.batch>get('batch').value) continue;
+    if(!subset.has(r.uid) || r.batch>state.applied.batch) continue;
     const cursor=counts[Math.min(r.attempt,3)-1];
     cursor.all.add(r.uid);
     if(r.first_active && r.first_active_attempt===r.attempt) cursor.active.add(r.uid);
@@ -281,6 +301,7 @@ function renderAttempts(rows) {
 function chipText(k,v) {
   if(Array.isArray(v)) return t('{0} 至 {1}',v[0]??t('不限'),v[1]??t('不限'));
   if(k==='group_name') return groupText(v);
+  if(k==='credit_status') return creditStatusText(v);
   if(v==='yes'||v==='no') return t(v==='yes'?'是':'否');
   return v;
 }
@@ -290,6 +311,7 @@ function renderChips(query) {
 function cell(r,k) {
   if(k==='uid') return `<button class="uid" data-uid="${esc(r.uid)}" type="button">${esc(r.uid)}</button>`;
   if(k==='group_name') return `<span class="arm ${esc(r.group_name)}">${groupText(r.group_name)}</span>`;
+  if(k==='credit_status') return `<span class="credit-status ${esc(r.credit_status)}">${creditStatusText(r.credit_status)}</span>`;
   if(sortable.has(k)) return r[k]==null?'—':formatCount(r[k]);
   return truth(positive(r,k));
 }
@@ -311,18 +333,31 @@ function tableRender() {
   get('page-index').textContent=state.visible.length?`${formatCount(start+1)}–${formatCount(start+batch.length)} / ${total}`:total;
   get('prev').disabled=state.page===0;
   get('next').disabled=state.page+1>=pageCount;
-  get('export').disabled=!state.visible.length;
 }
-function render() {
-  const batch=get('batch').value;
-  const query=conditions();
-  state.visible=state.data.rows.filter((r)=>r.batch===batch&&matches(r,query)).sort(compare);
-  get('window').textContent=t('Kaby 业务时间 {0} 00:00 起 · 数据快照 {1}',batch,stamp(state.data.cutoff));
-  topMetrics(state.visible); renderAttempts(state.visible); renderChips(query); tableRender();
+function renderDraft() {
+  const draft=conditions();
+  const pending=get('batch').value!==state.applied.batch || JSON.stringify(draft)!==JSON.stringify(state.applied.query);
+  get('draft-summary').textContent=pending?t('条件已修改，待确定'):'';
+  get('export-note').textContent=pending?t('请先点「确定」再导出。'):'';
+  get('export-note').hidden=!pending;
+  get('export').disabled=pending||!state.visible.length;
+  document.querySelectorAll('[data-apply-filters]').forEach((button)=>button.disabled=!pending);
   get('group-filter').querySelectorAll('[data-group]').forEach((button)=>{
     button.setAttribute('aria-pressed',String(button.dataset.group===state.group));
   });
+  renderChips(draft);
   document.querySelectorAll('[data-preset]').forEach((btn)=>btn.classList.toggle('selected',btn.dataset.preset===state.preset));
+}
+function render() {
+  const {batch,query}=state.applied;
+  state.visible=state.data.rows.filter((r)=>r.batch===batch&&matches(r,query)).sort(compare);
+  get('window').textContent=t('Kaby 业务时间 {0} 00:00 起 · 数据快照 {1}',batch,stamp(state.data.cutoff));
+  topMetrics(state.visible); renderAttempts(state.visible); tableRender(); renderDraft();
+}
+function applyFilters() {
+  state.applied={batch:get('batch').value,query:conditions()};
+  state.page=0;
+  render();
 }
 function clearFilter(field) {
   if(field==='group_name') {state.group='';return;}
@@ -332,17 +367,18 @@ function clearFilter(field) {
 }
 function reset(key='all', clearAll=false) {
   for (const [field,,kind] of filters) {
-    if(clearAll||kind==='boolean') clearFilter(field);
+    if(clearAll||kind==='boolean'||kind==='credit') clearFilter(field);
   }
   for (const [field,value] of Object.entries(presets[key])) get('f-'+field).value=value;
-  state.preset=key; state.page=0; render();
+  state.preset=key; renderDraft();
 }
 function detail(r) {
   const attributes=[
     ['实验分组', groupText(r.group_name)],['本批策略',r.strategy||'—'],['匹配触达名单',t(r.reached==null?'暂未核对':r.reached?'是':'否')],
     ['历史成功借款次数',r.loan_count??'—'],['流失天数',r.churn_days??'—'],['本批为第几次召回',r.attempt],['累计召回',r.recall_count],
     ['APP 活跃天数',r.active_days],['首次活跃',stamp(r.first_active)],
-    ...Object.entries(outcomes).filter(([k])=>!['active_days','first_credit','first_pass','first_apply'].includes(k)).map(([k,n])=>[n,positive(r,k)?t('是'):'—']),
+    ...Object.entries(outcomes).filter(([k])=>!['active_days','first_credit','first_apply'].includes(k)).map(([k,n])=>[n,positive(r,k)?t('是'):'—']),
+    ['获额状态',creditStatusText(r.credit_status)],['末笔获额时间',stamp(r.latest_credit)],
     ['首次主动获额',stamp(r.first_credit)],['首次获额通过',stamp(r.first_pass)],['首次实际提单',stamp(r.first_apply)],
     ['第几次召回后首次活跃',r.first_active_attempt??'—'],['第几次召回后首次提单',r.first_apply_attempt??'—'],
   ];
@@ -350,16 +386,16 @@ function detail(r) {
   get('detail').showModal();
 }
 function exportCSV() {
-  const heads=['召回批次','用户ID','实验分组','本批策略','历史成功借款次数','流失天数','本批召回序号','累计召回次数','活跃天数','进提单页','切换期次','调整金额','查看还款计划','任一核心行为','点击确认','主动获额时间','获额通过时间','首提时间'];
+  const heads=['召回批次','用户ID','实验分组','本批策略','历史成功借款次数','流失天数','本批召回序号','累计召回次数','活跃天数','进提单页','切换期次','调整金额','查看还款计划','任一核心行为','点击确认','主动获额时间','获额通过时间','首提时间','获额状态','末笔获额时间'];
   const rows=state.visible.map((r)=>[r.batch,r.uid,groupText(r.group_name),r.strategy,r.loan_count,r.churn_days,r.attempt,r.recall_count,r.active_days,
-    r.entered,r.term,r.amount,r.plan,core(r),r.clicked,stamp(r.first_credit),stamp(r.first_pass),stamp(r.first_apply)]);
+    r.entered,r.term,r.amount,r.plan,core(r),r.clicked,stamp(r.first_credit),stamp(r.first_pass),stamp(r.first_apply),creditStatusText(r.credit_status),stamp(r.latest_credit)]);
   const q=(raw)=> {
     let v=typeof raw==='boolean'?t(raw?'是':'否'):String(raw??'');
     if(/^[=+\-@\t\r]/.test(v)) v="'"+v;
     return '"'+v.replaceAll('"','""')+'"';
   };
   const file=new Blob(['\uFEFF'+[heads.map((name)=>t(name)),...rows].map((r)=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=`${t('Kaby长流失_筛选名单')}_${get('batch').value}.csv`;link.click();
+  const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=`${t('Kaby长流失_筛选名单')}_${state.applied.batch}.csv`;link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),2000);
 }
 function bytes(text) {return Uint8Array.from(atob(text),c=>c.charCodeAt(0));}
@@ -394,7 +430,7 @@ async function unlock(key) {
   renderWatermarks();
   for(const id of ['app-nav','refresh-text','share']) get(id).hidden=false;
   get('access').hidden=true;get('app').hidden=false;
-  render();
+  applyFilters();
 }
 const markupText=[...document.querySelectorAll('[data-copy]')].map((element)=>[element,element.textContent]);
 const ariaLabels=[...document.querySelectorAll('[data-copy-aria]')].map((element)=>[element,element.getAttribute('aria-label')]);
@@ -442,21 +478,24 @@ setTheme(preference('theme'));
 setLocale(preference('language'));
 get('theme-pref').addEventListener('change',(e)=>setTheme(e.target.value));
 get('language-pref').addEventListener('change',(e)=>setLocale(e.target.value));
-document.querySelector('.filters').addEventListener('change',(e)=>{
-  if(!e.target.id.startsWith('f-')) return;
-  state.preset=null;state.page=0;render();
-});
-get('f-uid').addEventListener('input',()=>{state.preset=null;state.page=0;render();});
+const filterPanel=document.querySelector('.filters');
+function onDraftChange(event) {
+  if(!event.target.id.startsWith('f-')) return;
+  state.preset=null;renderDraft();
+}
+filterPanel.addEventListener('input',onDraftChange);
+filterPanel.addEventListener('change',onDraftChange);
+document.querySelectorAll('[data-apply-filters]').forEach((button)=>button.addEventListener('click',applyFilters));
 get('filter-chips').addEventListener('click',(e)=>{
   const item=e.target.closest('[data-clear]');
-  if(item){clearFilter(item.dataset.clear);state.preset=null;state.page=0;render();}
+  if(item){clearFilter(item.dataset.clear);state.preset=null;renderDraft();}
 });
-get('batch').addEventListener('change',()=>{state.page=0;syncStrategy();render();});
+get('batch').addEventListener('change',()=>{syncStrategy();renderDraft();});
 get('reset').addEventListener('click',()=>{state.group='';reset('all',true);});
 get('group-filter').addEventListener('click',(event)=>{
   const button=event.target.closest('[data-group]');
   if(!button) return;
-  state.group=button.dataset.group;state.page=0;render();
+  state.group=button.dataset.group;renderDraft();
 });
 document.querySelector('.segments').addEventListener('click',(e)=>{
   const button=e.target.closest('[data-preset]');if(button) reset(button.dataset.preset);
