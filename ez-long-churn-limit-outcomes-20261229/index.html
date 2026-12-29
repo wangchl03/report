@@ -55,6 +55,7 @@ table{border-collapse:collapse;width:100%;min-width:810px;text-align:left;font-s
   <div class="panel">
     <h3>可比事件的额度变化构成</h3>
     <div class="legend"><span><i class="up"></i>提额</span><span><i class="down"></i>降额</span><span><i class="flat"></i>额度不变</span></div><div class="bar-row"><div class="bar-label">总体</div><div class="stack" role="img" aria-label="提额 17,651 件（42.69%），降额 11,700 件（28.30%），额度不变 11,997 件（29.01%）"><span class="up" style="width:42.688885%" title="提额 17,651 件 · 42.69%">42.7%</span><span class="down" style="width:28.296411%" title="降额 11,700 件 · 28.30%">28.3%</span><span class="flat" style="width:29.014704%" title="额度不变 11,997 件 · 29.01%">29.0%</span></div><span class="volume">41,348 件</span></div>
+    <div class="outcome-cards"><div class="outcome-card up-outcome" data-direction="提额"><div class="outcome-title"><strong class="up-text">提额</strong><small>到期 17,372 笔</small></div><dl class="outcome-metrics"><div><dt>订单占比</dt><dd>42.69%</dd></div><div><dt>盈利率</dt><dd>12.60%</dd></div><div><dt>逾期率</dt><dd>15.04%</dd></div></dl></div><div class="outcome-card down-outcome" data-direction="降额"><div class="outcome-title"><strong class="down-text">降额</strong><small>到期 11,522 笔</small></div><dl class="outcome-metrics"><div><dt>订单占比</dt><dd>28.30%</dd></div><div><dt>盈利率</dt><dd>12.16%</dd></div><div><dt>逾期率</dt><dd>13.48%</dd></div></dl></div><div class="outcome-card flat-outcome" data-direction="额度不变"><div class="outcome-title"><strong class="flat-text">额度不变</strong><small>到期 11,790 笔</small></div><dl class="outcome-metrics"><div><dt>订单占比</dt><dd>29.01%</dd></div><div><dt>盈利率</dt><dd>14.61%</dd></div><div><dt>逾期率</dt><dd>11.65%</dd></div></dl></div></div>
     <p class="insight">提额比降额多 <strong>5,951 件</strong>，占比相差 <strong>14.39 个百分点</strong>。</p>
   </div>
 </section>
@@ -28765,6 +28766,19 @@ def outcome_card(direction, css, row, total):
     )
 
 
+def overall_outcomes_html(grouped):
+    fields = (&#x27;events&#x27;, &#x27;matured&#x27;, &#x27;overdue&#x27;, &#x27;due_principal&#x27;, &#x27;cash_profit&#x27;)
+    by_direction = {
+        direction: {field: sum(grouped[band, direction][field] for band in BANDS)
+                    for field in fields}
+        for direction in DIRECTIONS
+    }
+    orders = sum(row[&#x27;events&#x27;] for row in by_direction.values())
+    cards = &#x27;&#x27;.join(outcome_card(direction, css, by_direction[direction], orders)
+                    for direction, css in DIRECTIONS.items())
+    return f&#x27;    &lt;div class=&quot;outcome-cards&quot;&gt;{cards}&lt;/div&gt;\n&#x27;
+
+
 def distribution_html(frozen, grouped, maturity_day):
     blocks = []
     for band, label in BANDS.items():
@@ -28874,6 +28888,9 @@ def render(original, payload, sql, runner, builder):
     last_due, notes = scope_notes(payload, grouped)
     html = replace_section(original, &#x27;  &lt;div class=&quot;panel distribution&quot;&gt;&#x27;, &#x27;  &lt;div class=&quot;observations&quot;&gt;&#x27;,
                            distribution_html(frozen, grouped, last_due))
+    overall_title = html.index(&#x27;&lt;h3&gt;可比事件的额度变化构成&lt;/h3&gt;&#x27;)
+    overall_end = html.index(&#x27;    &lt;p class=&quot;insight&quot;&gt;&#x27;, overall_title)
+    html = html[:overall_end] + overall_outcomes_html(grouped) + html[overall_end:]
     scope_marker = &#x27;&lt;/section&gt;\n&lt;section id=&quot;scope&quot;&gt;&#x27;
     html = html.replace(scope_marker, outcome_table(frozen, grouped)+scope_marker, 1)
     html = html.replace(&#x27;    &lt;/ol&gt;&#x27;, notes.lstrip(&#x27;\n&#x27;)+&#x27;    &lt;/ol&gt;&#x27;, 1)
