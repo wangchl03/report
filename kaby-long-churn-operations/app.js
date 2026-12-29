@@ -9,6 +9,10 @@ const english = {
   '每日 16:30 北京时间':'Updates daily at 16:30 Beijing time',
   '界面语言':'Language',
   '页面主题':'Theme',
+  '字体大小':'Text size',
+  '字号 小':'Small text',
+  '字号 标准':'Standard text',
+  '字号 大':'Large text',
   '中文':'Chinese',
   '深色':'Dark',
   '浅色':'Light',
@@ -187,7 +191,6 @@ const presets = {
   inactive:{active_days:'no'},
 };
 const labels = Object.fromEntries(filters.map(([field,name])=>[field,name]));
-labels.group_name='实验分组';
 const sortable = new Set(['uid','loan_count','churn_days','recall_count','active_days']);
 let feedbackTimer;
 let gateStatus='使用经营团队分享的完整链接，或输入访问密钥。';
@@ -237,12 +240,18 @@ function syncStrategy() {
   const strats=[...new Set(visible.map((r)=>r.strategy).filter(Boolean))].sort();
   setOptions(get('f-strategy'),[['',t('全部策略')], ...strats.map((v)=>[v,v])]);
   if(strats.includes(previous)) get('f-strategy').value=previous;
+}
+function syncGroupOptions() {
+  const batch=state.applied.batch;
   const unassigned=get('group-filter').querySelector('[data-group="unassigned"]');
-  unassigned.hidden=!visible.some((r)=>r.group_name==='unassigned');
+  unassigned.hidden=!state.data.rows.some((r)=>r.batch===batch&&r.group_name==='unassigned');
   if(unassigned.hidden&&state.group==='unassigned') state.group='';
+  get('group-filter').querySelectorAll('[data-group]').forEach((button)=>{
+    button.setAttribute('aria-pressed',String(button.dataset.group===state.group));
+  });
 }
 function conditions() {
-  const active=state.group?{group_name:state.group}:{};
+  const active={};
   for(const [prop,,kind] of filters) {
     const id='f-'+prop;
     if(kind==='range') {
@@ -259,7 +268,7 @@ function matches(row, query) {
   return Object.entries(query).every(([k,v])=>{
     if(Array.isArray(v)) return row[k]!=null && (v[0]===null||row[k]>=v[0]) && (v[1]===null||row[k]<=v[1]);
     if(k==='uid') return row.uid.includes(v);
-    if(k==='group_name'||k==='strategy'||k==='credit_status') return row[k]===v;
+    if(k==='strategy'||k==='credit_status') return row[k]===v;
     if(k==='recall_count') return row[k]===Number(v);
     return positive(row,k)===(v==='yes');
   });
@@ -300,7 +309,6 @@ function renderAttempts(rows) {
 }
 function chipText(k,v) {
   if(Array.isArray(v)) return t('{0} 至 {1}',v[0]??t('不限'),v[1]??t('不限'));
-  if(k==='group_name') return groupText(v);
   if(k==='credit_status') return creditStatusText(v);
   if(v==='yes'||v==='no') return t(v==='yes'?'是':'否');
   return v;
@@ -341,16 +349,14 @@ function renderDraft() {
   get('export-note').textContent=pending?t('请先点「确定」再导出。'):'';
   get('export-note').hidden=!pending;
   get('export').disabled=pending||!state.visible.length;
-  document.querySelectorAll('[data-apply-filters]').forEach((button)=>button.disabled=!pending);
-  get('group-filter').querySelectorAll('[data-group]').forEach((button)=>{
-    button.setAttribute('aria-pressed',String(button.dataset.group===state.group));
-  });
+  get('apply-filters').disabled=!pending;
   renderChips(draft);
   document.querySelectorAll('[data-preset]').forEach((btn)=>btn.classList.toggle('selected',btn.dataset.preset===state.preset));
 }
 function render() {
   const {batch,query}=state.applied;
-  state.visible=state.data.rows.filter((r)=>r.batch===batch&&matches(r,query)).sort(compare);
+  syncGroupOptions();
+  state.visible=state.data.rows.filter((r)=>r.batch===batch&&(!state.group||r.group_name===state.group)&&matches(r,query)).sort(compare);
   get('window').textContent=t('Kaby 业务时间 {0} 00:00 起 · 数据快照 {1}',batch,stamp(state.data.cutoff));
   topMetrics(state.visible); renderAttempts(state.visible); tableRender(); renderDraft();
 }
@@ -360,7 +366,6 @@ function applyFilters() {
   render();
 }
 function clearFilter(field) {
-  if(field==='group_name') {state.group='';return;}
   const id='f-'+field;
   if(get(id)) get(id).value='';
   else {get(id+'-min').value='';get(id+'-max').value='';}
@@ -446,6 +451,12 @@ function setTheme(value) {
   get('theme-pref').value=theme;
   preference('theme',theme);
 }
+function setFontSize(value) {
+  const size=value==='small'||value==='large'?value:'standard';
+  document.documentElement.dataset.fontSize=size;
+  get('font-pref').value=size;
+  preference('font-size',size);
+}
 function setLocale(value) {
   const saved=get('f-uid')?conditions():{};
   locale=value==='en'?'en':'zh-CN';
@@ -462,7 +473,6 @@ function setLocale(value) {
   if(!state.data) return;
   syncStrategy();
   for(const [field,value] of Object.entries(saved)) {
-    if(field==='group_name') continue;
     const id='f-'+field;
     if(Array.isArray(value)) {
       get(id+'-min').value=value[0]??'';
@@ -475,8 +485,10 @@ function setLocale(value) {
   render();
 }
 setTheme(preference('theme'));
+setFontSize(preference('font-size'));
 setLocale(preference('language'));
 get('theme-pref').addEventListener('change',(e)=>setTheme(e.target.value));
+get('font-pref').addEventListener('change',(e)=>setFontSize(e.target.value));
 get('language-pref').addEventListener('change',(e)=>setLocale(e.target.value));
 const filterPanel=document.querySelector('.filters');
 function onDraftChange(event) {
@@ -485,17 +497,17 @@ function onDraftChange(event) {
 }
 filterPanel.addEventListener('input',onDraftChange);
 filterPanel.addEventListener('change',onDraftChange);
-document.querySelectorAll('[data-apply-filters]').forEach((button)=>button.addEventListener('click',applyFilters));
+get('apply-filters').addEventListener('click',applyFilters);
 get('filter-chips').addEventListener('click',(e)=>{
   const item=e.target.closest('[data-clear]');
   if(item){clearFilter(item.dataset.clear);state.preset=null;renderDraft();}
 });
 get('batch').addEventListener('change',()=>{syncStrategy();renderDraft();});
-get('reset').addEventListener('click',()=>{state.group='';reset('all',true);});
+get('reset').addEventListener('click',()=>reset('all',true));
 get('group-filter').addEventListener('click',(event)=>{
   const button=event.target.closest('[data-group]');
   if(!button) return;
-  state.group=button.dataset.group;renderDraft();
+  state.group=button.dataset.group;state.page=0;render();
 });
 document.querySelector('.segments').addEventListener('click',(e)=>{
   const button=e.target.closest('[data-preset]');if(button) reset(button.dataset.preset);
