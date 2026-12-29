@@ -456,10 +456,9 @@ function preference(name,value) {
   } catch {}
 }
 function setTheme(value) {
-  const theme=value==='light'?'light':'dark';
+  const theme=value==='dark'?'dark':'light';
   document.documentElement.dataset.theme=theme;
   get('theme-pref').value=theme;
-  preference('theme',theme);
 }
 function announceFontSize() {
   get('font-status').textContent=t('字号 {0}%',fontSize/16*100);
@@ -503,10 +502,13 @@ function setLocale(value) {
   renderWatermarks();
   render();
 }
-setTheme(preference('theme'));
+setTheme(preference('theme-choice'));
 setFontSize(Number(preference('font-size'))||FONT_SIZE.default);
 setLocale(preference('language'));
-get('theme-pref').addEventListener('change',(e)=>setTheme(e.target.value));
+get('theme-pref').addEventListener('change',(e)=>{
+  setTheme(e.target.value);
+  preference('theme-choice',e.target.value);
+});
 get('font-decrease').addEventListener('click',()=>setFontSize(fontSize-1));
 get('font-increase').addEventListener('click',()=>setFontSize(fontSize+1));
 get('language-pref').addEventListener('change',(e)=>setLocale(e.target.value));
