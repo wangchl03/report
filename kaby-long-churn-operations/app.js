@@ -73,6 +73,8 @@ const english = {
   '未获额':'No request',
   '待确认':'Pending',
   '实际提单':'Application submitted',
+  '是否放款':'Funded',
+  '是否放款按该批首提订单截至刷新时的实际放款结果统计。未提单显示「—」。':'Funding is based on whether the first application in the batch was funded by the snapshot time. Customers with no application are shown as —.',
   '用户 ID':'Customer ID',
   '用户ID':'Customer ID',
   '分组':'Group',
@@ -175,7 +177,7 @@ const outcomes = {
 const tableColumns = [
   ['uid','用户 ID'],['group_name','分组'],['loan_count','历史成功借款'],['churn_days','流失天数'],['recall_count','累计召回'],['active_days','活跃天数'],
   ['entered','进提单页'],['term','切换期次'],['amount','调整金额'],['plan','查看计划'],['core','核心行为'],
-  ['clicked','确认点击'],['first_credit','主动获额'],['credit_status','获额状态'],['first_apply','实际提单'],
+  ['clicked','确认点击'],['first_credit','主动获额'],['credit_status','获额状态'],['first_apply','实际提单'],['first_remit','是否放款'],
 ];
 const filters = [
   ['uid','用户 ID','text'],['loan_count','成功借款次数','range'],['churn_days','流失天数','range'],
@@ -316,10 +318,15 @@ function chipText(k,v) {
 function renderChips(query) {
   get('filter-chips').innerHTML=Object.entries(query).map(([k,v])=>`<button data-clear="${k}" type="button">${t(labels[k])} ${esc(chipText(k,v))} ×</button>`).join('');
 }
+function fundingStatus(row) {
+  if(!row.first_apply||row.first_remit===undefined) return '—';
+  return t(row.first_remit?'是':'否');
+}
 function cell(r,k) {
   if(k==='uid') return `<button class="uid" data-uid="${esc(r.uid)}" type="button">${esc(r.uid)}</button>`;
   if(k==='group_name') return `<span class="arm ${esc(r.group_name)}">${groupText(r.group_name)}</span>`;
   if(k==='credit_status') return `<span class="credit-status ${esc(r.credit_status)}">${creditStatusText(r.credit_status)}</span>`;
+  if(k==='first_remit') return fundingStatus(r);
   if(sortable.has(k)) return r[k]==null?'—':formatCount(r[k]);
   return truth(positive(r,k));
 }
@@ -335,7 +342,7 @@ function tableRender() {
     return `<th scope="col">${action}</th>`;
   }).join('');
   get('member-body').innerHTML=batch.length?batch.map((r)=>'<tr>'+tableColumns.map(([k])=>`<td>${cell(r,k)}</td>`).join('')+'</tr>').join(''):
-    `<tr><td colspan="15">${t('当前条件下没有匹配的用户。')}</td></tr>`;
+    `<tr><td colspan="${tableColumns.length}">${t('当前条件下没有匹配的用户。')}</td></tr>`;
   get('result-count').textContent=t('符合筛选 {0} 人',formatCount(state.visible.length));
   const total=t('{0} 人',formatCount(state.visible.length));
   get('page-index').textContent=state.visible.length?`${formatCount(start+1)}–${formatCount(start+batch.length)} / ${total}`:total;
@@ -385,15 +392,16 @@ function detail(r) {
     ...Object.entries(outcomes).filter(([k])=>!['active_days','first_credit','first_apply'].includes(k)).map(([k,n])=>[n,positive(r,k)?t('是'):'—']),
     ['获额状态',creditStatusText(r.credit_status)],['末笔获额时间',stamp(r.latest_credit)],
     ['首次主动获额',stamp(r.first_credit)],['首次获额通过',stamp(r.first_pass)],['首次实际提单',stamp(r.first_apply)],
+    ['是否放款',fundingStatus(r)],
     ['第几次召回后首次活跃',r.first_active_attempt??'—'],['第几次召回后首次提单',r.first_apply_attempt??'—'],
   ];
   get('detail-content').innerHTML=`<h2>${t('用户 {0}',esc(r.uid))}</h2><p>${t('批次 {0}',esc(r.batch))}</p><dl>${attributes.map(([k,v])=>`<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
   get('detail').showModal();
 }
 function exportCSV() {
-  const heads=['召回批次','用户ID','实验分组','本批策略','历史成功借款次数','流失天数','本批召回序号','累计召回次数','活跃天数','进提单页','切换期次','调整金额','查看还款计划','任一核心行为','点击确认','主动获额时间','获额通过时间','首提时间','获额状态','末笔获额时间'];
+  const heads=['召回批次','用户ID','实验分组','本批策略','历史成功借款次数','流失天数','本批召回序号','累计召回次数','活跃天数','进提单页','切换期次','调整金额','查看还款计划','任一核心行为','点击确认','主动获额时间','获额通过时间','首提时间','是否放款','获额状态','末笔获额时间'];
   const rows=state.visible.map((r)=>[r.batch,r.uid,groupText(r.group_name),r.strategy,r.loan_count,r.churn_days,r.attempt,r.recall_count,r.active_days,
-    r.entered,r.term,r.amount,r.plan,core(r),r.clicked,stamp(r.first_credit),stamp(r.first_pass),stamp(r.first_apply),creditStatusText(r.credit_status),stamp(r.latest_credit)]);
+    r.entered,r.term,r.amount,r.plan,core(r),r.clicked,stamp(r.first_credit),stamp(r.first_pass),stamp(r.first_apply),fundingStatus(r),creditStatusText(r.credit_status),stamp(r.latest_credit)]);
   const q=(raw)=> {
     let v=typeof raw==='boolean'?t(raw?'是':'否'):String(raw??'');
     if(/^[=+\-@\t\r]/.test(v)) v="'"+v;
