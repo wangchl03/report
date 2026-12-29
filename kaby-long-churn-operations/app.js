@@ -10,9 +10,9 @@ const english = {
   '界面语言':'Language',
   '页面主题':'Theme',
   '字体大小':'Text size',
-  '字号 小':'Small text',
-  '字号 标准':'Standard text',
-  '字号 大':'Large text',
+  '缩小字号':'Decrease text size',
+  '放大字号':'Increase text size',
+  '字号 {0}%':'Text size {0}%',
   '中文':'Chinese',
   '深色':'Dark',
   '浅色':'Light',
@@ -447,6 +447,8 @@ async function unlock(key) {
 }
 const markupText=[...document.querySelectorAll('[data-copy]')].map((element)=>[element,element.textContent]);
 const ariaLabels=[...document.querySelectorAll('[data-copy-aria]')].map((element)=>[element,element.getAttribute('aria-label')]);
+const FONT_SIZE={default:14,min:10,max:24};
+let fontSize=FONT_SIZE.default;
 function preference(name,value) {
   try {
     if(value===undefined) return localStorage.getItem('kaby-dashboard-'+name);
@@ -459,11 +461,16 @@ function setTheme(value) {
   get('theme-pref').value=theme;
   preference('theme',theme);
 }
+function announceFontSize() {
+  get('font-status').textContent=t('字号 {0}%',fontSize/16*100);
+}
 function setFontSize(value) {
-  const size=value==='small'||value==='large'?value:'standard';
-  document.documentElement.dataset.fontSize=size;
-  get('font-pref').value=size;
-  preference('font-size',size);
+  fontSize=Math.min(FONT_SIZE.max,Math.max(FONT_SIZE.min,value));
+  document.documentElement.style.setProperty('--font-scale',String(fontSize/16));
+  get('font-decrease').disabled=fontSize===FONT_SIZE.min;
+  get('font-increase').disabled=fontSize===FONT_SIZE.max;
+  preference('font-size',fontSize);
+  announceFontSize();
 }
 function setLocale(value) {
   const saved=get('f-uid')?conditions():{};
@@ -472,7 +479,11 @@ function setLocale(value) {
   get('language-pref').value=locale;
   preference('language',locale);
   for(const [el,key] of markupText) el.textContent=t(key);
-  for(const [el,key] of ariaLabels) el.setAttribute('aria-label',t(key));
+  for(const [el,key] of ariaLabels) {
+    el.setAttribute('aria-label',t(key));
+    if(el.hasAttribute('title')) el.title=t(key);
+  }
+  announceFontSize();
   showAccessStatus();
   get('toast').hidden=true;
   get('primary-filters').replaceChildren();
@@ -493,10 +504,11 @@ function setLocale(value) {
   render();
 }
 setTheme(preference('theme'));
-setFontSize(preference('font-size'));
+setFontSize(Number(preference('font-size'))||FONT_SIZE.default);
 setLocale(preference('language'));
 get('theme-pref').addEventListener('change',(e)=>setTheme(e.target.value));
-get('font-pref').addEventListener('change',(e)=>setFontSize(e.target.value));
+get('font-decrease').addEventListener('click',()=>setFontSize(fontSize-1));
+get('font-increase').addEventListener('click',()=>setFontSize(fontSize+1));
 get('language-pref').addEventListener('change',(e)=>setLocale(e.target.value));
 const filterPanel=document.querySelector('.filters');
 function onDraftChange(event) {
