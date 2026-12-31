@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 T7+ 召回看板 · 后端
-默认跑十四个召回批次及累计召回。
+默认刷新配置中的召回批次及累计召回。
 
   export PGPASSWORD='...'
   python3 appendix_t7_0818_dashboard.py
@@ -24,9 +24,10 @@ HERE = Path(__file__).resolve().parent
 BATCHES = [
     {
         "slug": "0818",
-        "table": "wangchuanliang.t7recalllist_0818_0819",
+        "table": "wangchuanliang.t7recalllist_0818",
         "recall_date": "2026-08-18",
         "filter_recall_date": True,
+        "observation_days": 7,
     },
     {
         "slug": "0902",
@@ -107,8 +108,26 @@ BATCHES = [
         "filter_recall_date": False,
     },
     {
+        "slug": "1212",
+        "table": "wangchuanliang.t7recalllist_1212",
+        "recall_date": "2026-12-12",
+        "filter_recall_date": True,
+    },
+    {
+        "slug": "1219",
+        "table": "wangchuanliang.t7recalllist_1219",
+        "recall_date": "2026-12-19",
+        "filter_recall_date": True,
+    },
+    {
+        "slug": "1226",
+        "table": "wangchuanliang.t7recalllist_1226",
+        "recall_date": "2026-12-26",
+        "filter_recall_date": True,
+    },
+    {
         "slug": "cumulative",
-        "table": "十四批召回名单合并（跨批次按用户去重）",
+        "table": "全部有效召回批次名单（跨批次按用户去重）",
         "recall_date": "2026-08-18",
         "filter_recall_date": False,
         "cumulative": True,
@@ -118,21 +137,25 @@ BATCHES = [
 
 def cumulative_list_parts():
     return [
-        "SELECT d.*, '" + b["slug"] + "'::text AS source_batch FROM (" + raw_list_cte(b) + ") d"
+        (f"SELECT d.*, '{b['slug']}'::text AS source_batch, "
+         f"d.recall_dt + {b.get('observation_days', 3)} AS window_end FROM ({raw_list_cte(b)}) d")
         for b in BATCHES if not b.get("cumulative")
     ]
 
 
-def list_cte(batch) -> str:
+def list_cte(batch, recall_membership="all_recall_lists") -> str:
     if batch.get("cumulative"):
-        return """WITH all_recall_lists AS (""" + "\nUNION ALL\n".join(cumulative_list_parts()) + """), ranked_users AS (
+        return f"""WITH ranked_users AS (
             SELECT user_id,strat,churn_days,recall_dt,
                    ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY recall_dt,source_batch,strat,churn_days) AS rn
-            FROM all_recall_lists WHERE recall_dt<=CURRENT_DATE-1
+            FROM {recall_membership} WHERE recall_dt<=CURRENT_DATE-1
         )
         SELECT user_id,strat,churn_days,recall_dt FROM ranked_users WHERE rn=1"""
     selected = raw_list_cte(batch)
-    later = [b for b in BATCHES if not b.get("cumulative") and b["recall_date"] > batch["recall_date"]]
+    window_end = (date.fromisoformat(batch["recall_date"])
+                  + timedelta(days=batch.get("observation_days", 3))).isoformat()
+    later = [b for b in BATCHES if not b.get("cumulative")
+             and batch["recall_date"] < b["recall_date"] < window_end]
     if not later:
         return "SELECT s.*, NULL::date AS next_recall_dt FROM (" + selected + ") s"
     # A later valid recall ends this user's current recall episode. Orders keep
@@ -169,16 +192,30 @@ WHERE churn_user_id IS NOT NULL
 """
 
 
-def order_scope(batch) -> str:
-    """Assign an order by its application date; a boundary day belongs to the new recall."""
-    clause = "o.apply_date >= u.recall_dt"
+def with_population(batch) -> str:
     if not batch.get("cumulative"):
-        clause += " AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt)"
-    return clause
+        return f"WITH u AS ({list_cte(batch)})"
+    membership = "\nUNION ALL\n".join(cumulative_list_parts())
+    return f"WITH all_recall_lists AS ({membership}), u AS ({list_cte(batch)})"
+
+
+def order_scope(batch, recall_membership="all_recall_lists") -> str:
+    """Keep the application window attached to the order at funding and maturity."""
+    clause = "o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1"
+    if batch.get("cumulative"):
+        return clause + f""" AND EXISTS (
+            SELECT 1 FROM {recall_membership} r
+            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
+              AND o.apply_date < r.window_end
+        )"""
+    return (clause + f" AND o.apply_date < u.recall_dt + {batch.get('observation_days', 3)}"
+            " AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt)")
 
 
 def cohort_note(batch) -> str:
-    return ""
+    if batch.get("cumulative"):
+        return "0818 用独立名单，观察召回日起 7 个自然日。其余批次观察 3 个自然日。"
+    return f"提单观察期为召回日起 {batch.get('observation_days', 3)} 个自然日，含召回当天。"
 
 
 def md_label(recall_date: str) -> str:
@@ -321,7 +358,7 @@ def one(cur, sql):
 
 
 def fetch(batch):
-    U = list_cte(batch)
+    U = with_population(batch)
     APPLY_SCOPE = order_scope(batch)
     RECALL_DATE = batch["recall_date"]
     conn = connect()
@@ -340,7 +377,7 @@ def fetch(batch):
     kpi = one(
         cur,
         f"""
-        WITH u AS ({U}),
+        {U},
         params AS (
             SELECT DATE '{RECALL_DATE}' AS recall_dt,
                    DATE_TRUNC('week', CURRENT_DATE - 1)::date AS week_start,
@@ -454,7 +491,7 @@ def fetch(batch):
     first_daily = rows(
         cur,
         f"""
-        WITH u AS ({U}),
+        {U},
         fa AS (
           SELECT o.user_id, MIN(o.apply_date) AS first_apply
           FROM u
@@ -476,7 +513,7 @@ def fetch(batch):
     apply_daily = rows(
         cur,
         f"""
-        WITH u AS ({U})
+        {U}
         SELECT o.apply_date::text AS d,
                COUNT(*) AS n_order,
                COUNT(DISTINCT o.user_id) AS n_user
@@ -493,7 +530,7 @@ def fetch(batch):
     remit_daily = rows(
         cur,
         f"""
-        WITH u AS ({U})
+        {U}
         SELECT {remit_day}::text AS d, COUNT(*) AS n
         FROM u
         INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
@@ -513,7 +550,7 @@ def fetch(batch):
     due_daily = rows(
         cur,
         f"""
-        WITH u AS ({U})
+        {U}
         SELECT o.due_date::text AS d,
                COUNT(*) AS n_due,
                SUM(CASE WHEN o.loan_status_code = 8 THEN 1 ELSE 0 END) AS n_od,
@@ -533,7 +570,7 @@ def fetch(batch):
     strat = rows(
         cur,
         f"""
-        WITH u AS ({U})
+        {U}
         SELECT CASE WHEN NULLIF(TRIM(u.strat), '') IS NULL OR LOWER(TRIM(u.strat)) IN ('na', 'null') THEN 'NA' ELSE u.strat END AS strat, COUNT(*) AS n_user, COUNT(a.user_id) AS n_apply
         FROM u
         LEFT JOIN (
@@ -553,7 +590,7 @@ def fetch(batch):
     churn_raw = rows(
         cur,
         f"""
-        WITH u AS ({U})
+        {U}
         SELECT
           CASE
             WHEN churn_days <= 15 THEN '7-15d'
@@ -592,7 +629,8 @@ def fetch(batch):
         **({"attribution": {
             "mode": "latest_valid_recall_before_apply",
             "user_count_unit": "recall_occurrence",
-            "interval": "recall_dt <= apply_date < next_recall_dt",
+            "observation_days": batch.get("observation_days", 3),
+            "interval": "recall_dt <= apply_date < min(recall_dt + observation_days, next_recall_dt)",
         }} if not batch.get("cumulative") else {}),
         "kpi": kpi_out,
         "first_daily": first_daily,
@@ -607,12 +645,17 @@ def fetch(batch):
 def build_sql(batch, remit_day: str) -> str:
     LIST_TABLE = batch["table"]
     RECALL_DATE = batch["recall_date"]
-    u_body = list_cte(batch).strip()
-    APPLY_SCOPE = order_scope(batch)
+    membership_sql = ""
+    if batch.get("cumulative"):
+        parts = "\nUNION ALL\n".join(cumulative_list_parts())
+        membership_sql = ("DROP TABLE IF EXISTS tmp_t7_recall_windows;\n"
+                          f"CREATE TEMP TABLE tmp_t7_recall_windows AS\n{parts};\n")
+    u_body = list_cte(batch, "tmp_t7_recall_windows").strip()
+    APPLY_SCOPE = order_scope(batch, "tmp_t7_recall_windows")
     scope_description = (
-        "订单按名单中的用户级 recall_dt 起算，累计名单取各用户首次入选日期"
+        "累计名单跨批次按用户去重，订单须落在任一有效召回窗口内（0818 七日，其余三日）"
         if batch.get("cumulative")
-        else "订单按提单前最近一次有效召回归属，窗口为 recall_dt <= apply_date < next_recall_dt；放款及到期跟随原提单归属"
+        else f"提单归属召回日起 {batch.get('observation_days', 3)} 个自然日内，且早于下一次有效召回。放款及到期跟随原提单"
     )
     first_scope = "召回后首次" if batch.get("cumulative") else "本批归属首次"
     return f"""-- T7 召回看板 · 可复现 PGSQL
@@ -640,7 +683,7 @@ WHERE table_schema = 'wangchuanliang'
 -- ---------------------------------------------------------------------------
 -- 1) 召回名单（去重用户）
 -- ---------------------------------------------------------------------------
-DROP TABLE IF EXISTS tmp_t7_u;
+{membership_sql}DROP TABLE IF EXISTS tmp_t7_u;
 CREATE TEMP TABLE tmp_t7_u AS
 {u_body};
 
@@ -858,16 +901,16 @@ def write_html(data, batch):
     md = md_label(RECALL_DATE)
     due_note = (f"到期 {k['n_due']:,} 单" if k['n_due'] else "尚无到期订单") if batch['slug'] in ('1010','1016') else "到期订单"
     list_note = ""
-    period_label = "首次召回后" if batch.get("cumulative") else md + "批次"
+    period_label = "有效召回窗口内" if batch.get("cumulative") else md + "批次"
     scope_note = f'<p class="meta">{cohort_note(batch)}</p>' if cohort_note(batch) else ""
     if not batch.get("cumulative"):
         scope_note += '<p class="meta">按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。</p>'
     apply_window = (
-        f'<code>apply_date</code> 在 <code>{RECALL_DATE}</code> 至 <code>CURRENT_DATE-1</code>。'
+        '<code>apply_date</code> 落在用户任一有效召回窗口内，且不超过 <code>CURRENT_DATE-1</code>。'
         if batch.get("cumulative")
-        else '<code>apply_date</code> 自本批召回日起，早于该用户下一次有效召回日，且不超过 <code>CURRENT_DATE-1</code>。'
+        else f'<code>apply_date</code> 落在召回日起 {batch.get("observation_days", 3)} 个自然日内，且早于下一次有效召回日。'
     )
-    total_apply_note = "召回后任意提单用户去重" if batch.get("cumulative") else "本批归属提单用户去重"
+    total_apply_note = "有效窗口内提单用户去重" if batch.get("cumulative") else "本批归属提单用户去重"
     first_apply_note = "召回后首次提单" if batch.get("cumulative") else "本批归属首次提单"
     due_order_note = "召回后提单" if batch.get("cumulative") else "提单归属本批"
     HTML_PATH = HERE / f"t7-{batch['slug']}.html"
@@ -1179,6 +1222,9 @@ TAB_LABEL = {
     "1123": "11月23日批次",
     "1130": "11月30日批次",
     "1205": "12月5日批次",
+    "1212": "12月12日批次",
+    "1219": "12月19日批次",
+    "1226": "12月26日批次",
     "cumulative": "累计召回",
 }
 
@@ -1197,7 +1243,7 @@ def panel_body(data, batch, pfx):
     rd = batch["recall_date"]
     due_note = (f"到期 {k['n_due']:,} 单" if k['n_due'] else "尚无到期订单") if batch['slug'] in ('1010','1016') else "到期订单"
     list_note = ""
-    period_label = "首次召回后" if batch.get("cumulative") else md + "至今"
+    period_label = "有效召回窗口内" if batch.get("cumulative") else md + "批次"
     scope_note = f'<p class="meta">{cohort_note(batch)}</p>' if cohort_note(batch) else ""
     return f"""
 <div class="top">
