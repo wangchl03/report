@@ -112,18 +112,21 @@ BATCHES = [
         "table": "wangchuanliang.t7recalllist_1212",
         "recall_date": "2026-12-12",
         "filter_recall_date": True,
+        "new_recall_only": True,
     },
     {
         "slug": "1219",
         "table": "wangchuanliang.t7recalllist_1219",
         "recall_date": "2026-12-19",
         "filter_recall_date": True,
+        "new_recall_only": True,
     },
     {
         "slug": "1226",
         "table": "wangchuanliang.t7recalllist_1226",
         "recall_date": "2026-12-26",
         "filter_recall_date": True,
+        "new_recall_only": True,
     },
     {
         "slug": "cumulative",
@@ -215,7 +218,10 @@ def order_scope(batch, recall_membership="all_recall_lists") -> str:
 def cohort_note(batch) -> str:
     if batch.get("cumulative"):
         return "0818 用独立名单，观察召回日起 7 个自然日。其余批次观察 3 个自然日。"
-    return f"提单观察期为召回日起 {batch.get('observation_days', 3)} 个自然日，含召回当天。"
+    observation = f"提单观察期为召回日起 {batch.get('observation_days', 3)} 个自然日，含召回当天。"
+    if batch.get("new_recall_only"):
+        return "仅统计本批新增召回名单，实验组与对照组合并汇总。" + observation
+    return observation
 
 
 def md_label(recall_date: str) -> str:
@@ -913,6 +919,10 @@ def write_html(data, batch):
     total_apply_note = "有效窗口内提单用户去重" if batch.get("cumulative") else "本批归属提单用户去重"
     first_apply_note = "召回后首次提单" if batch.get("cumulative") else "本批归属首次提单"
     due_order_note = "召回后提单" if batch.get("cumulative") else "提单归属本批"
+    strategy_card = "" if batch.get("new_recall_only") else (
+        '  <div class="card chart"><h3>分层 strat 提单率</h3><p>人数柱 + 提单率折线</p>'
+        '<div class="box"><canvas id="c9"></canvas></div></div>'
+    )
     HTML_PATH = HERE / f"t7-{batch['slug']}.html"
     json_name = f"t7_{batch['slug']}_dashboard_data.json"
 
@@ -994,7 +1004,7 @@ details.code pre{{overflow:auto;max-height:520px;font-size:11px;line-height:1.45
   <div class="card chart"><h3>本周 vs 累计</h3><p>本周新增提单用户 / 本周提单用户 / 本周放款单量</p><div class="box"><canvas id="c8"></canvas></div></div>
 </div>
 <div class="grid" style="margin-top:14px">
-  <div class="card chart"><h3>分层 strat 提单率</h3><p>人数柱 + 提单率折线</p><div class="box"><canvas id="c9"></canvas></div></div>
+{strategy_card}
   <div class="card chart"><h3>流失天数提单率</h3><p>7–15 / 16–30 / 31–60 / 61–90 / 91–180 / 180d+</p><div class="box"><canvas id="c10"></canvas></div></div>
 </div>
 """
@@ -1145,7 +1155,8 @@ new Chart(document.getElementById('c8'), {type:'bar', data:{labels:['本周新�
     meta.data.forEach((pt,j)=>{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById('c9'), {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
+const strategyChart = document.getElementById('c9');
+if (strategyChart) new Chart(strategyChart, {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
   {label:'名单人数', data:stratDisplay.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
   {label:'提单率%', data:stratDisplay.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
@@ -1172,7 +1183,7 @@ new Chart(document.getElementById('c10'), {type:'bar', data:{labels:D.churn.map(
         "<ul>\n"
         f"<li>名单：<code>{LIST_TABLE}</code>，批次日 <code>{RECALL_DATE}</code>，按 <code>churn_user_id</code> 去重。"
         + (
-            "仅 <code>recall_date = 2026-08-18</code>，不含同表 2026-08-19 批次。"
+            f"仅统计 <code>recall_date = {RECALL_DATE}</code>。"
             if batch.get("filter_recall_date")
             else ("合并各批次合格名单后，每位用户取首次入选日期。" if batch.get("cumulative") else "以整表为该批次名单。")
         )
@@ -1182,7 +1193,9 @@ new Chart(document.getElementById('c10'), {type:'bar', data:{labels:D.churn.map(
         + html_lib.escape(str(k["remit_day"]))
         + "</code>）落在本周的订单数。</li>\n"
         f"<li>到期盈利 / 逾期：{due_order_note}且 <code>is_due = 1</code>、<code>is_remit = 1</code>、<code>remit_amt &gt; 0</code>，且 <code>due_date &lt; CURRENT_DATE</code>。盈利率 = <code>(repaid_amt − remit_amt) / remit_amt</code>；逾期率 = <code>loan_status_code = 8</code> 占到期放款单。</li>\n"
-        "<li>转化结构：已提单 vs 名单中尚未提单。分层 / 流失天数：名单人数与对应提单率。</li>\n"
+        "<li>转化结构：已提单 vs 名单中尚未提单。"
+        + ("流失天数" if batch.get("new_recall_only") else "分层 / 流失天数")
+        + "：名单人数与对应提单率。</li>\n"
         "</ul>\n"
         "<h2>附录：</h2>\n"
         '<details class="code"><summary>1. PGSQL（名单 + KPI + 全部图数据）</summary><pre>'
@@ -1350,7 +1363,7 @@ new Chart(document.getElementById('__P__c8'), {type:'bar', data:{labels:['本周
     meta.data.forEach((pt,j)=>{ const v=chart.data.datasets[0].data[j]; if(v==null) return; ctx.fillText(Number(v).toLocaleString(), pt.x, pt.y-4); });
     ctx.restore();
   }}]});
-new Chart(document.getElementById('__P__c9'), {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
+if (!D.hide_strategy_chart) new Chart(document.getElementById('__P__c9'), {type:'bar', data:{labels:stratDisplay.map(x=>x.strat), datasets:[
   {label:'名单人数', data:stratDisplay.map(x=>x.n_user), backgroundColor:'rgba(67,199,231,.35)', yAxisID:'y'},
   {label:'提单率%', data:stratDisplay.map(x=>x.pct), type:'line', borderColor:col.pk, yAxisID:'y2', tension:.2, pointStyle:'circle', pointRadius:3, pointHoverRadius:5, pointHitRadius:18, pointBackgroundColor:col.pk, pointBorderColor:col.pk, clip:false}
 ]}, options:Object.assign(base(true), {layout:{padding:{top:0,right:8}}}),
@@ -1369,6 +1382,7 @@ def monthly_panel_body():
     return """
 <div class="empty-state" id="selection-empty" role="status" hidden>尚未选择批次，请点击上方批次胶囊，或选择“全选”。</div>
 <div id="selection-data">
+<p class="meta" id="selection-cohort-note" hidden>标注「新增」的批次仅统计当批新增召回名单，实验组与对照组合并汇总。</p>
 <section class="kpis" aria-label="已选批次汇总指标">
   <article class="card"><div class="label">提单率</div><div class="num a" data-metric="apply_rate"></div><div class="sub" id="selection-rate-note"></div></article>
   <article class="card"><div class="label">总提单人次</div><div class="num g" data-metric="n_apply"></div><div class="sub">每批次内去重，跨批次累计</div></article>
@@ -1396,7 +1410,7 @@ def monthly_panel_body():
   <div class="card chart"><h3>本周 vs 累计</h3><p>已选批次的提单人次与放款单量</p><div class="box"><canvas id="selection_c8"></canvas></div></div>
 </div>
 <div class="grid" style="margin-top:14px">
-  <div class="card chart"><h3>分层 strat 提单率</h3><p>召回人次柱 + 提单率折线</p><div class="box"><canvas id="selection_c9"></canvas></div></div>
+  <div class="card chart" id="selection-strategy-card"><h3>分层 strat 提单率</h3><p>召回人次柱 + 提单率折线</p><div class="box"><canvas id="selection_c9"></canvas></div></div>
   <div class="card chart"><h3>流失天数提单率</h3><p>7–15 / 16–30 / 31–60 / 61–90 / 91–180 / 180d+</p><div class="box"><canvas id="selection_c10"></canvas></div></div>
 </div>
 </div>
@@ -1464,9 +1478,11 @@ function aggregateBatches(slugs) {
     return rows;
   }
   const churnOrder=['7-15d','16-30d','31-60d','61-90d','91-180d','180d+'];
+  const hideStrategyChart = slugs.some(slug=>BATCH_META[slug].new_recall_only);
   return {kpi:k,first_daily:first,apply_daily:mergeDaily('apply_daily',['n_user','n_order']),
     remit_daily:remit,due_daily:due,
-    strat:mergeGroups('strat','strat').sort((a,b)=>b.n_user-a.n_user || a.strat.localeCompare(b.strat)),
+    hide_strategy_chart:hideStrategyChart,
+    strat:hideStrategyChart ? [] : mergeGroups('strat','strat').sort((a,b)=>b.n_user-a.n_user || a.strat.localeCompare(b.strat)),
     churn:mergeGroups('churn','bin').sort((a,b)=>churnOrder.indexOf(a.bin)-churnOrder.indexOf(b.bin))};
 }
 const monthSelections = new Map(MONTHS.map(month => [month.key,new Set(month.slugs)]));
@@ -1501,6 +1517,8 @@ function renderSelection() {
   try { selectionData=aggregateBatches(slugs); }
   catch(error) { content.hidden=true;empty.hidden=false;empty.textContent=error.message;return; }
   const k=selectionData.kpi;
+  document.getElementById('selection-cohort-note').hidden=!selectionData.hide_strategy_chart;
+  document.getElementById('selection-strategy-card').hidden=selectionData.hide_strategy_chart;
   document.querySelectorAll('#p-selection [data-metric]').forEach(element=>{
     const key=element.dataset.metric;element.textContent=key.endsWith('_pct') || key==='apply_rate' ? percentText(k[key]) : numberText(k[key]);
   });
@@ -1553,7 +1571,11 @@ def write_hub(items):
     payload = {batch["slug"]: data for batch, data in items}
     generated_at = max((data["kpi"].get("generated_at_beijing", "") for _, data in items), default="")
     cumulative_batch, cumulative_data = next(item for item in items if item[0].get("cumulative"))
-    batch_meta = {batch["slug"]: {"label": TAB_LABEL[batch["slug"]], "recall_date": batch["recall_date"]}
+    batch_meta = {batch["slug"]: {
+                      "label": TAB_LABEL[batch["slug"]] + (" · 新增" if batch.get("new_recall_only") else ""),
+                      "recall_date": batch["recall_date"],
+                      "new_recall_only": batch.get("new_recall_only", False),
+                  }
                   for batch, _ in items if not batch.get("cumulative")}
     months = []
     for batch, _ in items:
