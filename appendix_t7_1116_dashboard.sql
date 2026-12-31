@@ -2,7 +2,8 @@
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：wangchuanliang.t7recalllist_1116
 -- 名单补充：纳入全部有效用户标识，strat 为 NULL、空字符串或纯空格均不剔除。
--- 日历起点：2026-11-16；提单归属召回日起 3 个自然日内，且早于下一次有效召回。放款及到期跟随原提单
+-- 日历起点：2026-11-16。使用本批新增召回名单，提单自召回日（含当天）累计至统计截止日。
+-- 放款和到期使用统计区间内提单对应的订单。
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：o.remit_date::date
 -- 本周：DATE_TRUNC('week', CURRENT_DATE - 1)::date（周一）
@@ -25,15 +26,13 @@ WHERE table_schema = 'wangchuanliang'
 -- ---------------------------------------------------------------------------
 DROP TABLE IF EXISTS tmp_t7_u;
 CREATE TEMP TABLE tmp_t7_u AS
-SELECT s.*, NULL::date AS next_recall_dt FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
        DATE '2026-11-16' AS recall_dt
 FROM wangchuanliang.t7recalllist_1116
 WHERE churn_user_id IS NOT NULL
-  AND churn_user_id <> 5101518
-) s;
+  AND churn_user_id <> 5101518;
 
 -- ---------------------------------------------------------------------------
 -- 2) KPI（提单率、本周提单/新增提单、放款、到期盈利与逾期）
@@ -47,15 +46,13 @@ apply_u AS (
     SELECT DISTINCT o.user_id
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-    CROSS JOIN params p
-    WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of
+    WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-    CROSS JOIN params p
-    WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of
+    WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
     GROUP BY 1
 )
 SELECT
@@ -67,51 +64,47 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date >= p.week_start AND o.apply_date <= p.as_of) AS n_apply_week,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.apply_date >= p.week_start) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt >= p.week_start AND f.first_dt <= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.remit_date::date <= p.as_of) AS n_remit,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.remit_date::date <= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of AND o.is_remit = 1
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) > 0
        AND o.remit_date::date >= p.week_start AND o.remit_date::date <= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS n_due,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
-               AND o.due_date < CURRENT_DATE) AS n_due_od,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
+       AND o.due_date < CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS due_repaid,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS due_remit,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
     (SELECT as_of FROM params) AS as_of;
 
@@ -119,13 +112,13 @@ SELECT
 -- 逾期率 = n_due_od / n_due
 
 -- ---------------------------------------------------------------------------
--- 3) 本批归属首次提单日分布（累计人数、累计提单率）
+-- 3) 召回后首次提单日分布（累计人数、累计提单率）
 -- ---------------------------------------------------------------------------
 WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -141,7 +134,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 GROUP BY 1
 ORDER BY 1;
 
@@ -151,7 +144,7 @@ ORDER BY 1;
 SELECT o.remit_date::date::text AS d, COUNT(*) AS n
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt)
+WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
   AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) > 0
   AND o.remit_date::date IS NOT NULL
   AND o.remit_date::date <= (CURRENT_DATE - 1)
@@ -168,7 +161,7 @@ SELECT o.due_date::text AS d,
        SUM(o.remit_amt) AS remit
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt)
+WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
   AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) > 0
   AND o.due_date IS NOT NULL
   AND o.due_date < CURRENT_DATE
@@ -186,7 +179,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -210,6 +203,6 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND o.apply_date < u.recall_dt + 3 AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt) AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 ) a ON a.user_id = u.user_id
 GROUP BY 1;

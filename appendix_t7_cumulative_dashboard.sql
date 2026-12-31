@@ -2,7 +2,8 @@
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：全部有效召回批次名单（跨批次按用户去重）
 -- 名单补充：纳入全部有效用户标识，strat 为 NULL、空字符串或纯空格均不剔除。
--- 日历起点：2026-08-18；累计名单跨批次按用户去重，订单须落在任一有效召回窗口内（0818 七日，其余三日）
+-- 日历起点：2026-08-18。仅统计各批次的新增召回名单。同一用户按首次入选的召回日起累计，累计人数按用户去重。
+-- 放款和到期使用统计区间内提单对应的订单。
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：o.remit_date::date
 -- 本周：DATE_TRUNC('week', CURRENT_DATE - 1)::date（周一）
@@ -23,9 +24,9 @@ WHERE table_schema = 'wangchuanliang'
 -- ---------------------------------------------------------------------------
 -- 1) 召回名单（去重用户）
 -- ---------------------------------------------------------------------------
-DROP TABLE IF EXISTS tmp_t7_recall_windows;
-CREATE TEMP TABLE tmp_t7_recall_windows AS
-SELECT d.*, '0818'::text AS source_batch, d.recall_dt + 7 AS window_end FROM (
+DROP TABLE IF EXISTS tmp_t7_u;
+CREATE TEMP TABLE tmp_t7_u AS
+WITH all_recall_lists AS (SELECT d.*, '0818'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -37,7 +38,7 @@ WHERE churn_user_id IS NOT NULL
   AND recall_date <> DATE '2026-08-19'
 ) d
 UNION ALL
-SELECT d.*, '0902'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '0902'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -47,7 +48,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '0910'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '0910'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -57,7 +58,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '0917'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '0917'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -67,7 +68,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '0930'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '0930'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -77,7 +78,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1010'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1010'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -87,7 +88,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1016'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1016'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -97,7 +98,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1023'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1023'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -107,7 +108,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1030'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1030'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -117,7 +118,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1106'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1106'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -127,7 +128,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1116'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1116'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -137,7 +138,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1123'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1123'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -147,7 +148,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1130'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1130'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -157,7 +158,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1205'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1205'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -167,7 +168,7 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
 ) d
 UNION ALL
-SELECT d.*, '1212'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1212'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -179,7 +180,7 @@ WHERE churn_user_id IS NOT NULL
   AND recall_date <> DATE '2026-08-19'
 ) d
 UNION ALL
-SELECT d.*, '1219'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1219'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -191,7 +192,7 @@ WHERE churn_user_id IS NOT NULL
   AND recall_date <> DATE '2026-08-19'
 ) d
 UNION ALL
-SELECT d.*, '1226'::text AS source_batch, d.recall_dt + 3 AS window_end FROM (
+SELECT d.*, '1226'::text AS source_batch FROM (
 SELECT DISTINCT churn_user_id::bigint AS user_id,
        COALESCE(strat, 'NA') AS strat,
        churn_days,
@@ -201,13 +202,10 @@ WHERE churn_user_id IS NOT NULL
   AND churn_user_id <> 5101518
   AND recall_date = DATE '2026-12-26'
   AND recall_date <> DATE '2026-08-19'
-) d;
-DROP TABLE IF EXISTS tmp_t7_u;
-CREATE TEMP TABLE tmp_t7_u AS
-WITH ranked_users AS (
+) d), ranked_users AS (
             SELECT user_id,strat,churn_days,recall_dt,
                    ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY recall_dt,source_batch,strat,churn_days) AS rn
-            FROM tmp_t7_recall_windows WHERE recall_dt<=CURRENT_DATE-1
+            FROM all_recall_lists WHERE recall_dt < CURRENT_DATE
         )
         SELECT user_id,strat,churn_days,recall_dt FROM ranked_users WHERE rn=1;
 
@@ -223,23 +221,13 @@ apply_u AS (
     SELECT DISTINCT o.user_id
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-    CROSS JOIN params p
-    WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of
+    WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-    CROSS JOIN params p
-    WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of
+    WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
     GROUP BY 1
 )
 SELECT
@@ -251,79 +239,47 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date >= p.week_start AND o.apply_date <= p.as_of) AS n_apply_week,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.apply_date >= p.week_start) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt >= p.week_start AND f.first_dt <= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.remit_date::date <= p.as_of) AS n_remit,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.remit_date::date <= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of AND o.is_remit = 1
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) > 0
        AND o.remit_date::date >= p.week_start AND o.remit_date::date <= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS n_due,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
-               AND o.due_date < CURRENT_DATE) AS n_due_od,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
+       AND o.due_date < CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS due_repaid,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS due_remit,
+     WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
     (SELECT as_of FROM params) AS as_of;
 
@@ -337,11 +293,7 @@ WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -357,11 +309,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 GROUP BY 1
 ORDER BY 1;
 
@@ -371,11 +319,7 @@ ORDER BY 1;
 SELECT o.remit_date::date::text AS d, COUNT(*) AS n
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        )
+WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
   AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) > 0
   AND o.remit_date::date IS NOT NULL
   AND o.remit_date::date <= (CURRENT_DATE - 1)
@@ -392,11 +336,7 @@ SELECT o.due_date::text AS d,
        SUM(o.remit_amt) AS remit
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-WHERE o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        )
+WHERE o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
   AND o.is_due = 1 AND o.is_remit = 1 AND COALESCE(o.remit_amt, 0) > 0
   AND o.due_date IS NOT NULL
   AND o.due_date < CURRENT_DATE
@@ -414,11 +354,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -442,10 +378,6 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1 AND EXISTS (
-            SELECT 1 FROM tmp_t7_recall_windows r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        ) AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE
 ) a ON a.user_id = u.user_id
 GROUP BY 1;

@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+APPLY_SCOPE = "o.apply_date >= u.recall_dt AND o.apply_date < CURRENT_DATE"
 
 BATCHES = [
     {
@@ -27,7 +28,6 @@ BATCHES = [
         "table": "wangchuanliang.t7recalllist_0818",
         "recall_date": "2026-08-18",
         "filter_recall_date": True,
-        "observation_days": 7,
     },
     {
         "slug": "0902",
@@ -135,42 +135,21 @@ BATCHES = [
 ]
 
 
-def cumulative_list_parts():
-    return [
-        (f"SELECT d.*, '{b['slug']}'::text AS source_batch, "
-         f"d.recall_dt + {b.get('observation_days', 3)} AS window_end FROM ({raw_list_cte(b)}) d")
+def list_cte(batch) -> str:
+    if not batch.get("cumulative"):
+        return raw_list_cte(batch)
+
+    parts = [
+        f"SELECT d.*, '{b['slug']}'::text AS source_batch FROM ({raw_list_cte(b)}) d"
         for b in BATCHES if not b.get("cumulative")
     ]
-
-
-def list_cte(batch, recall_membership="all_recall_lists") -> str:
-    if batch.get("cumulative"):
-        return f"""WITH ranked_users AS (
+    membership = "\nUNION ALL\n".join(parts)
+    return f"""WITH all_recall_lists AS ({membership}), ranked_users AS (
             SELECT user_id,strat,churn_days,recall_dt,
                    ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY recall_dt,source_batch,strat,churn_days) AS rn
-            FROM {recall_membership} WHERE recall_dt<=CURRENT_DATE-1
+            FROM all_recall_lists WHERE recall_dt < CURRENT_DATE
         )
         SELECT user_id,strat,churn_days,recall_dt FROM ranked_users WHERE rn=1"""
-    selected = raw_list_cte(batch)
-    window_end = (date.fromisoformat(batch["recall_date"])
-                  + timedelta(days=batch.get("observation_days", 3))).isoformat()
-    later = [b for b in BATCHES if not b.get("cumulative")
-             and batch["recall_date"] < b["recall_date"] < window_end]
-    if not later:
-        return "SELECT s.*, NULL::date AS next_recall_dt FROM (" + selected + ") s"
-    # A later valid recall ends this user's current recall episode. Orders keep
-    # this attribution after funding/maturity, using their original apply_date.
-    future_lists = "\nUNION ALL\n".join(raw_list_cte(b) for b in later)
-    return f"""WITH selected_batch AS ({selected}), later_recall_lists AS (
-{future_lists}
-), next_recalls AS (
-    SELECT user_id, MIN(recall_dt) AS next_recall_dt
-    FROM later_recall_lists
-    GROUP BY user_id
-)
-SELECT s.*, n.next_recall_dt
-FROM selected_batch s
-LEFT JOIN next_recalls n ON n.user_id=s.user_id"""
 
 
 def raw_list_cte(batch) -> str:
@@ -192,30 +171,10 @@ WHERE churn_user_id IS NOT NULL
 """
 
 
-def with_population(batch) -> str:
-    if not batch.get("cumulative"):
-        return f"WITH u AS ({list_cte(batch)})"
-    membership = "\nUNION ALL\n".join(cumulative_list_parts())
-    return f"WITH all_recall_lists AS ({membership}), u AS ({list_cte(batch)})"
-
-
-def order_scope(batch, recall_membership="all_recall_lists") -> str:
-    """Keep the application window attached to the order at funding and maturity."""
-    clause = "o.apply_date >= u.recall_dt AND o.apply_date <= CURRENT_DATE - 1"
-    if batch.get("cumulative"):
-        return clause + f""" AND EXISTS (
-            SELECT 1 FROM {recall_membership} r
-            WHERE r.user_id = u.user_id AND r.recall_dt <= o.apply_date
-              AND o.apply_date < r.window_end
-        )"""
-    return (clause + f" AND o.apply_date < u.recall_dt + {batch.get('observation_days', 3)}"
-            " AND (u.next_recall_dt IS NULL OR o.apply_date < u.next_recall_dt)")
-
-
 def cohort_note(batch) -> str:
     if batch.get("cumulative"):
-        return "0818 用独立名单，观察召回日起 7 个自然日。其余批次观察 3 个自然日。"
-    return f"提单观察期为召回日起 {batch.get('observation_days', 3)} 个自然日，含召回当天。"
+        return "仅统计各批次的新增召回名单。同一用户按首次入选的召回日起累计，累计人数按用户去重。"
+    return "使用本批新增召回名单，提单自召回日（含当天）累计至统计截止日。"
 
 
 def md_label(recall_date: str) -> str:
@@ -358,8 +317,7 @@ def one(cur, sql):
 
 
 def fetch(batch):
-    U = with_population(batch)
-    APPLY_SCOPE = order_scope(batch)
+    U = f"WITH u AS ({list_cte(batch)})"
     RECALL_DATE = batch["recall_date"]
     conn = connect()
     cur = conn.cursor()
@@ -387,15 +345,13 @@ def fetch(batch):
             SELECT DISTINCT o.user_id
             FROM u
             INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-            CROSS JOIN params p
-            WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of
+            WHERE {APPLY_SCOPE}
         ),
         first_apply AS (
             SELECT o.user_id, MIN(o.apply_date) AS first_dt
             FROM u
             INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-            CROSS JOIN params p
-            WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of
+            WHERE {APPLY_SCOPE}
             GROUP BY 1
         )
         SELECT
@@ -405,49 +361,45 @@ def fetch(batch):
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date >= p.week_start AND o.apply_date <= p.as_of) AS n_apply_week,
+             WHERE {APPLY_SCOPE} AND o.apply_date >= p.week_start) AS n_apply_week,
             (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
              WHERE f.first_dt >= p.week_start AND f.first_dt <= p.as_of) AS n_first_week,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) > 0
                AND {remit_day} <= p.as_of) AS n_remit,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
              CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) > 0
                AND {remit_day} >= p.week_start AND {remit_day} <= p.as_of) AS n_remit_week,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-             CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) > 0
                AND o.due_date < CURRENT_DATE) AS n_due,
             (SELECT COUNT(*)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-             CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
                AND o.due_date < CURRENT_DATE) AS n_due_od,
             (SELECT SUM(COALESCE(o.repaid_amt, 0))
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-             CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) > 0
                AND o.due_date < CURRENT_DATE) AS due_repaid,
             (SELECT SUM(o.remit_amt)
              FROM u
              INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-             CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
+             WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
                AND COALESCE(o.remit_amt, 0) > 0
                AND o.due_date < CURRENT_DATE) AS due_remit,
             (SELECT week_start FROM params) AS week_start,
@@ -496,7 +448,7 @@ def fetch(batch):
           SELECT o.user_id, MIN(o.apply_date) AS first_apply
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE}
           GROUP BY 1
         )
         SELECT first_apply::text AS d, COUNT(*) AS n
@@ -519,7 +471,7 @@ def fetch(batch):
                COUNT(DISTINCT o.user_id) AS n_user
         FROM u
         INNER JOIN order_loan_f_v2_copy o
-          ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+          ON o.user_id = u.user_id AND {APPLY_SCOPE}
         GROUP BY 1 ORDER BY 1
         """,
     )
@@ -577,7 +529,7 @@ def fetch(batch):
           SELECT DISTINCT o.user_id
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE}
         ) a ON a.user_id = u.user_id
         GROUP BY 1 ORDER BY n_user DESC
         """,
@@ -607,7 +559,7 @@ def fetch(batch):
           SELECT DISTINCT o.user_id
           FROM u
           INNER JOIN order_loan_f_v2_copy o
-            ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+            ON o.user_id = u.user_id AND {APPLY_SCOPE}
         ) a ON a.user_id = u.user_id
         GROUP BY 1
         """,
@@ -626,12 +578,11 @@ def fetch(batch):
 
     conn.close()
     return {
-        **({"attribution": {
-            "mode": "latest_valid_recall_before_apply",
-            "user_count_unit": "recall_occurrence",
-            "observation_days": batch.get("observation_days", 3),
-            "interval": "recall_dt <= apply_date < min(recall_dt + observation_days, next_recall_dt)",
-        }} if not batch.get("cumulative") else {}),
+        "attribution": {
+            "mode": "first_recall_through_cutoff" if batch.get("cumulative") else "batch_recall_through_cutoff",
+            "user_count_unit": "unique_user" if batch.get("cumulative") else "recall_occurrence",
+            "interval": "recall_dt <= apply_date <= as_of",
+        },
         "kpi": kpi_out,
         "first_daily": first_daily,
         "apply_daily": apply_daily,
@@ -645,24 +596,13 @@ def fetch(batch):
 def build_sql(batch, remit_day: str) -> str:
     LIST_TABLE = batch["table"]
     RECALL_DATE = batch["recall_date"]
-    membership_sql = ""
-    if batch.get("cumulative"):
-        parts = "\nUNION ALL\n".join(cumulative_list_parts())
-        membership_sql = ("DROP TABLE IF EXISTS tmp_t7_recall_windows;\n"
-                          f"CREATE TEMP TABLE tmp_t7_recall_windows AS\n{parts};\n")
-    u_body = list_cte(batch, "tmp_t7_recall_windows").strip()
-    APPLY_SCOPE = order_scope(batch, "tmp_t7_recall_windows")
-    scope_description = (
-        "累计名单跨批次按用户去重，订单须落在任一有效召回窗口内（0818 七日，其余三日）"
-        if batch.get("cumulative")
-        else f"提单归属召回日起 {batch.get('observation_days', 3)} 个自然日内，且早于下一次有效召回。放款及到期跟随原提单"
-    )
-    first_scope = "召回后首次" if batch.get("cumulative") else "本批归属首次"
+    u_body = list_cte(batch).strip()
     return f"""-- T7 召回看板 · 可复现 PGSQL
 -- 库：kaby_dw · schema：wangchuanliang
 -- 名单：{LIST_TABLE}
 -- 名单补充：纳入全部有效用户标识，strat 为 NULL、空字符串或纯空格均不剔除。
--- 日历起点：{RECALL_DATE}；{scope_description}
+-- 日历起点：{RECALL_DATE}。{cohort_note(batch)}
+-- 放款和到期使用统计区间内提单对应的订单。
 -- 放款日：优先 o.remit_date::date（无该列时用 o.apply_date::date）
 -- 本文件当前放款日表达式：{remit_day}
 -- 本周：DATE_TRUNC('week', CURRENT_DATE - 1)::date（周一）
@@ -683,7 +623,7 @@ WHERE table_schema = 'wangchuanliang'
 -- ---------------------------------------------------------------------------
 -- 1) 召回名单（去重用户）
 -- ---------------------------------------------------------------------------
-{membership_sql}DROP TABLE IF EXISTS tmp_t7_u;
+DROP TABLE IF EXISTS tmp_t7_u;
 CREATE TEMP TABLE tmp_t7_u AS
 {u_body};
 
@@ -699,15 +639,13 @@ apply_u AS (
     SELECT DISTINCT o.user_id
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-    CROSS JOIN params p
-    WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of
+    WHERE {APPLY_SCOPE}
 ),
 first_apply AS (
     SELECT o.user_id, MIN(o.apply_date) AS first_dt
     FROM tmp_t7_u u
     INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-    CROSS JOIN params p
-    WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of
+    WHERE {APPLY_SCOPE}
     GROUP BY 1
 )
 SELECT
@@ -719,51 +657,47 @@ SELECT
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE {APPLY_SCOPE} AND o.apply_date >= p.week_start AND o.apply_date <= p.as_of) AS n_apply_week,
+     WHERE {APPLY_SCOPE} AND o.apply_date >= p.week_start) AS n_apply_week,
     (SELECT COUNT(*) FROM first_apply f CROSS JOIN params p
      WHERE f.first_dt >= p.week_start AND f.first_dt <= p.as_of) AS n_first_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND {remit_day} <= p.as_of) AS n_remit,
+     WHERE {APPLY_SCOPE} AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND {remit_day} <= p.as_of) AS n_remit,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
      CROSS JOIN params p
-     WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_remit = 1
+     WHERE {APPLY_SCOPE} AND o.is_remit = 1
        AND COALESCE(o.remit_amt, 0) > 0
        AND {remit_day} >= p.week_start AND {remit_day} <= p.as_of) AS n_remit_week,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS n_due,
+     WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS n_due,
     (SELECT COUNT(*)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
-               AND o.due_date < CURRENT_DATE) AS n_due_od,
+     WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0 AND o.loan_status_code = 8
+       AND o.due_date < CURRENT_DATE) AS n_due_od,
     (SELECT SUM(COALESCE(o.repaid_amt, 0))
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS due_repaid,
+     WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS due_repaid,
     (SELECT SUM(o.remit_amt)
      FROM tmp_t7_u u
      INNER JOIN order_loan_f_v2_copy o ON o.user_id = u.user_id
-     CROSS JOIN params p
-             WHERE {APPLY_SCOPE} AND o.apply_date <= p.as_of AND o.is_due = 1 AND o.is_remit = 1
-               AND COALESCE(o.remit_amt, 0) > 0
-               AND o.due_date < CURRENT_DATE) AS due_remit,
+     WHERE {APPLY_SCOPE} AND o.is_due = 1 AND o.is_remit = 1
+       AND COALESCE(o.remit_amt, 0) > 0
+       AND o.due_date < CURRENT_DATE) AS due_remit,
     (SELECT week_start FROM params) AS week_start,
     (SELECT as_of FROM params) AS as_of;
 
@@ -771,13 +705,13 @@ SELECT
 -- 逾期率 = n_due_od / n_due
 
 -- ---------------------------------------------------------------------------
--- 3) {first_scope}提单日分布（累计人数、累计提单率）
+-- 3) 召回后首次提单日分布（累计人数、累计提单率）
 -- ---------------------------------------------------------------------------
 WITH fa AS (
   SELECT o.user_id, MIN(o.apply_date) AS first_apply
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE}
   GROUP BY 1
 )
 SELECT first_apply::text AS d, COUNT(*) AS n
@@ -793,7 +727,7 @@ SELECT o.apply_date::text AS d,
        COUNT(DISTINCT o.user_id) AS n_user
 FROM tmp_t7_u u
 INNER JOIN order_loan_f_v2_copy o
-  ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+  ON o.user_id = u.user_id AND {APPLY_SCOPE}
 GROUP BY 1
 ORDER BY 1;
 
@@ -838,7 +772,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE}
 ) a ON a.user_id = u.user_id
 GROUP BY 1
 ORDER BY n_user DESC;
@@ -862,7 +796,7 @@ LEFT JOIN (
   SELECT DISTINCT o.user_id
   FROM tmp_t7_u u
   INNER JOIN order_loan_f_v2_copy o
-    ON o.user_id = u.user_id AND {APPLY_SCOPE} AND o.apply_date <= (CURRENT_DATE - 1)
+    ON o.user_id = u.user_id AND {APPLY_SCOPE}
 ) a ON a.user_id = u.user_id
 GROUP BY 1;
 """
@@ -901,18 +835,12 @@ def write_html(data, batch):
     md = md_label(RECALL_DATE)
     due_note = (f"到期 {k['n_due']:,} 单" if k['n_due'] else "尚无到期订单") if batch['slug'] in ('1010','1016') else "到期订单"
     list_note = ""
-    period_label = "有效召回窗口内" if batch.get("cumulative") else md + "批次"
-    scope_note = f'<p class="meta">{cohort_note(batch)}</p>' if cohort_note(batch) else ""
-    if not batch.get("cumulative"):
-        scope_note += '<p class="meta">按提单前最近一次有效召回归属；下一次召回当日起的提单归后批。放款及到期数据跟随原提单归属。</p>'
-    apply_window = (
-        '<code>apply_date</code> 落在用户任一有效召回窗口内，且不超过 <code>CURRENT_DATE-1</code>。'
-        if batch.get("cumulative")
-        else f'<code>apply_date</code> 落在召回日起 {batch.get("observation_days", 3)} 个自然日内，且早于下一次有效召回日。'
-    )
-    total_apply_note = "有效窗口内提单用户去重" if batch.get("cumulative") else "本批归属提单用户去重"
-    first_apply_note = "召回后首次提单" if batch.get("cumulative") else "本批归属首次提单"
-    due_order_note = "召回后提单" if batch.get("cumulative") else "提单归属本批"
+    period_label = "首次召回后" if batch.get("cumulative") else md + "至今"
+    scope_note = f'<p class="meta">{cohort_note(batch)}</p>'
+    apply_window = '<code>apply_date</code> 从名单中的召回日期累计到 <code>CURRENT_DATE-1</code>，含起止日。'
+    total_apply_note = "区间内提单用户去重"
+    first_apply_note = "召回后首次提单"
+    due_order_note = "区间内提单"
     HTML_PATH = HERE / f"t7-{batch['slug']}.html"
     json_name = f"t7_{batch['slug']}_dashboard_data.json"
 
@@ -1243,8 +1171,8 @@ def panel_body(data, batch, pfx):
     rd = batch["recall_date"]
     due_note = (f"到期 {k['n_due']:,} 单" if k['n_due'] else "尚无到期订单") if batch['slug'] in ('1010','1016') else "到期订单"
     list_note = ""
-    period_label = "有效召回窗口内" if batch.get("cumulative") else md + "批次"
-    scope_note = f'<p class="meta">{cohort_note(batch)}</p>' if cohort_note(batch) else ""
+    period_label = "首次召回后" if batch.get("cumulative") else md + "至今"
+    scope_note = f'<p class="meta">{cohort_note(batch)}</p>'
     return f"""
 <div class="top">
   <div class="kicker">DASHBOARD · T7+ RECALL · {'累计召回' if batch.get('cumulative') else rd}</div>
@@ -1369,12 +1297,13 @@ def monthly_panel_body():
     return """
 <div class="empty-state" id="selection-empty" role="status" hidden>尚未选择批次，请点击上方批次胶囊，或选择“全选”。</div>
 <div id="selection-data">
+<p class="meta">每批使用当批新增名单，从各自召回日起累计至统计日。多批次汇总时，同一用户及订单可计入各自对应的批次。</p>
 <section class="kpis" aria-label="已选批次汇总指标">
   <article class="card"><div class="label">提单率</div><div class="num a" data-metric="apply_rate"></div><div class="sub" id="selection-rate-note"></div></article>
   <article class="card"><div class="label">总提单人次</div><div class="num g" data-metric="n_apply"></div><div class="sub">每批次内去重，跨批次累计</div></article>
   <article class="card"><div class="label">本周提单人次</div><div class="num" data-metric="n_apply_week"></div><div class="sub">本周有过提单的召回人次</div></article>
   <article class="card"><div class="label">本周新增提单人次</div><div class="num p" data-metric="n_first_week"></div><div class="sub">各批次首次提单落在本周</div></article>
-  <article class="card"><div class="label">放款单量</div><div class="num g" data-metric="n_remit"></div><div class="sub">归属于已选批次的放款订单</div></article>
+  <article class="card"><div class="label">放款单量</div><div class="num g" data-metric="n_remit"></div><div class="sub">各选中批次放款订单加总</div></article>
   <article class="card"><div class="label">本周新增放款单量</div><div class="num" data-metric="n_remit_week"></div><div class="sub">本周新放款订单数</div></article>
   <article class="card"><div class="label">订单盈利率</div><div class="num a" data-metric="profit_pct"></div><div class="sub selection-due-note"></div></article>
   <article class="card"><div class="label">订单逾期率</div><div class="num p" data-metric="overdue_pct"></div><div class="sub selection-due-note"></div></article>
@@ -1385,7 +1314,7 @@ def monthly_panel_body():
 </div>
 <div class="grid" style="margin-top:14px">
   <div class="card chart"><h3>每日提单人次</h3><p>每批次内当日提单用户去重，跨批次累计</p><div class="box"><canvas id="selection_c3"></canvas></div></div>
-  <div class="card chart"><h3>每日放款单量与累计</h3><p>按提单归属批次统计放款订单</p><div class="box"><canvas id="selection_c4"></canvas></div></div>
+  <div class="card chart"><h3>每日放款单量与累计</h3><p>各批次在其统计区间内提单对应的放款订单</p><div class="box"><canvas id="selection_c4"></canvas></div></div>
 </div>
 <div class="grid" style="margin-top:14px">
   <div class="card chart"><h3>按到期日的盈利率</h3><p>当天到期单 vs 累计到期单，按放款本金加权</p><div class="box"><canvas id="selection_c5"></canvas></div></div>
